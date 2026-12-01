@@ -1,6 +1,7 @@
 import unittest
 from werkzeug.security import generate_password_hash
 
+import tests.support  # noqa: F401  (must run before application import)
 from application import app, _tokenize_sentence_text
 from connections import get_db_connection
 from helpers import initialize_user_pet_unlocks

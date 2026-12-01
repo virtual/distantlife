@@ -3,6 +3,7 @@ import unittest
 
 from werkzeug.security import generate_password_hash
 
+import tests.support  # noqa: F401  (must run before application import)
 from application import app
 from connections import get_db_connection
 

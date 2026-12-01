@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import tests.support  # noqa: F401  (provides an isolated SQLITE_DB_PATH)
 import scripts.vocab_importer as vocab_importer
 
 

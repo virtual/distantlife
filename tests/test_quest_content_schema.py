@@ -1,6 +1,8 @@
 import unittest
 from pathlib import Path
 
+import tests.support  # noqa: F401  (provides an isolated SQLITE_DB_PATH)
+
 from quest_content import (
     load_quest_content,
     validate_quest_file,

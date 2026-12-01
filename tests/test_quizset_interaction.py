@@ -1,4 +1,5 @@
 import unittest
+import tests.support  # noqa: F401  (must run before application import)
 from application import app
 from connections import get_db_connection
 from helpers import initialize_user_pet_unlocks

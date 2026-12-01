@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from werkzeug.security import generate_password_hash
 
+import tests.support  # noqa: F401  (must run before application import)
 from application import app
 from connections import get_db_connection
 from helpers import canonical_vocab_enabled, get_word_translation, resolve_canonical_sense_id

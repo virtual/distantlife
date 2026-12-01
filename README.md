@@ -325,6 +325,38 @@ memurai.exe --service-start # run once to ensure service is started
 bash scripts/dev.sh
 ```
 
+### Testing and a clean database
+
+The test suite builds its own disposable database, so it does not touch
+`distantlife.db` and does not require Redis:
+
+```sh
+bash scripts/bootstrap.sh # one-time setup (venv, Python deps, npm deps, seed DB)
+bash scripts/test.sh      # full suite
+bash scripts/test.sh --fast
+```
+
+`scripts/bootstrap.sh` creates `.local/dev.db` from `schema_current.sql` plus
+`tests/fixtures/min_seed.sql`. To run the app against it without Redis:
+
+```sh
+export SQLITE_DB_PATH=.local/dev.db
+export SESSION_TYPE=filesystem
+export RATELIMIT_STORAGE_URI=memory://
+flask --app application run
+```
+
+`schema_current.sql` is the canonical structure-only schema for new databases.
+The older `schema.sql` is retained for history. See
+`docs/phase2-db-test-ci-plan.md` for the database/test workflow details.
+
+## OpenCode
+
+```sh
+wsl -d Ubuntu
+opencode
+```
+
 ## Story generation
 
 Jupyter (llama 3.1 and dictalm2.0)

@@ -140,11 +140,13 @@ if not configured_secret and flask_env == "production":
     raise RuntimeError("SECRET_KEY must be set in non-development environments")
 app.secret_key = configured_secret or "dev-only-insecure-secret-key"
 
-# Configure Redis for storing the session data on the server-side
-app.config['SESSION_TYPE'] = 'redis'
+# Configure server-side sessions. Redis remains the production default; tests
+# and Redis-free local development can select the filesystem backend.
+SESSION_TYPE = (os.environ.get("SESSION_TYPE") or "redis").strip().lower()
+app.config['SESSION_TYPE'] = SESSION_TYPE
 app.config['SESSION_PERMANENT'] = False
 app.config['SESSION_USE_SIGNER'] = True
-app.config['SESSION_REDIS'] = r
+app.config['SESSION_REDIS'] = r if SESSION_TYPE == "redis" else None
 
 csrf = CSRFProtect(app)
 
@@ -169,11 +171,16 @@ def inject_language_dir():
 def inject_password_rules():
     return {"password_rules": PASSWORD_RULES}
 
+limiter_storage_uri = (os.environ.get("RATELIMIT_STORAGE_URI") or REDIS_URL).strip()
+ratelimit_enabled = (os.environ.get("RATELIMIT_ENABLED", "1").strip().lower()
+                     not in {"0", "false", "no", "off"})
+
 limiter = Limiter(
     key_func=get_remote_address,
     app=app,
     default_limits=[],
-    storage_uri=REDIS_URL,
+    storage_uri=limiter_storage_uri,
+    enabled=ratelimit_enabled,
 )
 
 Session(app)
