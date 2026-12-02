@@ -1,8 +1,8 @@
 import sqlite3
 import unittest
 
-import tests.support  # noqa: F401  (provides an isolated SQLITE_DB_PATH)
 import scripts.vocab_importer as vocab_importer
+import tests.support  # noqa: F401  (provides an isolated SQLITE_DB_PATH)
 
 
 class VocabImporterTestCase(unittest.TestCase):

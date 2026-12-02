@@ -1,6 +1,6 @@
 import io
-import unittest
 import os
+import unittest
 from unittest.mock import patch
 
 from werkzeug.security import generate_password_hash

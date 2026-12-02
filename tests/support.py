@@ -54,7 +54,11 @@ def _configure_environment(db_path: Path) -> None:
     # production settings (for example FLASK_ENV=production).
     os.environ["SESSION_TYPE"] = "filesystem"
     os.environ["RATELIMIT_STORAGE_URI"] = "memory://"
-    os.environ["RATELIMIT_ENABLED"] = "0"
+    if os.environ.get("DISTANTLIFE_TEST_RATELIMIT") == "1":
+        # Used by the rate-limit behavior test, which starts a fresh process.
+        os.environ["RATELIMIT_ENABLED"] = "1"
+    else:
+        os.environ["RATELIMIT_ENABLED"] = "0"
     os.environ["DISTANTLIFE_VOCAB_LOG"] = "off"
     os.environ["FLASK_ENV"] = "testing"
     os.environ["SECRET_KEY"] = "test-only-secret"

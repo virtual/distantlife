@@ -1,7 +1,7 @@
 import json
+import logging
 import os
 from pathlib import Path
-import logging
 
 # Vocabulary-resolution logging is opt-in.  Importing this module used to create
 # vocab_resolution.log as a side effect, which polluted test runs and the repo.
@@ -835,7 +835,7 @@ def can_user_access_quest(user_id, quest_id, locale="en"):
     Admin users always bypass restrictions.
     """
     # Import here to avoid circular dependency
-    from helpers import is_admin, get_active_pet_for_user
+    from helpers import get_active_pet_for_user, is_admin
     
     if is_admin():
         return (True, "admin_bypass")

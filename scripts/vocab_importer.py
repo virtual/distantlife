@@ -30,7 +30,6 @@ if str(ROOT_DIR) not in sys.path:
 from connections import get_db_connection
 from normalization import compute_search_key, has_nikkud, normalize_lemma_form_value, strip_nikkud
 
-
 DEFAULT_LANGUAGE_CODE = "he"
 DEFAULT_POS = "noun"
 DEFAULT_RELATION_TYPE = "exact"

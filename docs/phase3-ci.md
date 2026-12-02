@@ -83,9 +83,9 @@ npm run build:css           -> no diff in static/styles.css
 - The worktree is normalized to LF via `.gitattributes` and `.editorconfig`.
   If a Windows editor reintroduces CRLF, run `git add --renormalize .` to
   restage the LF versions.
-- `pip-audit` is intentionally advisory for now. Wiring it into CI would make
-  the build fail on unrelated transitive advisories; schedule it as a periodic
-  job once the dependency update workflow exists.
+- `pip-audit` runs in the weekly `.github/workflows/audit.yml` job rather than
+  on every pull request, so an unrelated advisory does not block unrelated
+  changes.
 - Hashes are intentionally omitted from `requirements.lock`. Pip's
   hash-checking mode applies to a whole install, so hashing the runtime lock
   would reject the unhashed dev tools and the Linux-only uWSGI server layered on

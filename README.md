@@ -335,6 +335,9 @@ bash scripts/dev.sh
 - Enable `TRUST_PROXY=1` only when running behind a trusted reverse proxy.
 - Request bodies (including CSV uploads) are limited to 2 MiB by default;
   adjust with `MAX_UPLOAD_BYTES`.
+- Write-heavy routes have per-user/IP rate limits, and responses include a
+  report-only Content-Security-Policy. See
+  `docs/phase5-hardening-followups.md`.
 - Redis remains the production default for sessions and rate limiting.
 
 See `docs/phase4-hardening.md` for the full checklist.
@@ -355,7 +358,8 @@ Dependencies are pinned: `requirements.txt` lists the runtime packages and
 `requirements.lock` is the fully resolved set used by CI.
 `requirements-dev.txt` adds Ruff and pip-audit. The GitHub Actions workflow in
 `.github/workflows/ci.yml` runs the test suite on Python 3.12, lints, and
-verifies that `static/styles.css` is rebuilt from the Sass sources.
+verifies that `static/styles.css` is rebuilt from the Sass sources. A weekly
+workflow audits the runtime lock with `pip-audit`.
 
 Line endings are normalized to LF by `.gitattributes` and `.editorconfig`
 (Windows batch scripts would use CRLF). If an editor or tool reintroduces

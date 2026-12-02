@@ -1,29 +1,68 @@
 import os
 import random
 import re
-import sqlite3
 import secrets
+import sqlite3
 import unicodedata
 from datetime import datetime, timezone
+from tempfile import mkdtemp
 from urllib.parse import urlencode
 
-from flask import Flask, flash, redirect, render_template, request, session, has_request_context
-from flask_session import Session
-from tempfile import mkdtemp
+from flask import Flask, flash, has_request_context, redirect, render_template, request, session
+from flask_babel import Babel
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from flask_session import Session
 from flask_wtf.csrf import CSRFProtect, generate_csrf
-from werkzeug.exceptions import default_exceptions, HTTPException, InternalServerError
+from werkzeug.exceptions import HTTPException, InternalServerError, default_exceptions
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
-from flask_babel import Babel
-from connections import REDIS_URL, get_db_connection, get_redis_client, close_db_connection
-from quest_content import get_quest_board_entries, load_and_personalize_quest, can_user_access_quest, load_episode_from_quest, get_vocabulary_with_translations
-from helpers import apology, login_required, adopted_pet_required, admin_required, usd, set_active_pet_in_session, set_languages, get_sets, get_set_by_id, get_words_by_set_id, get_role, get_word_translation, update_experience, session_get_int, resolve_canonical_sense_id, record_set_learned, record_words_learned, get_learning_progress, initialize_user_pet_unlocks, can_user_adopt_pet_type, get_adoptable_pet_types_for_user, get_active_pet_for_user, table_columns, choose_pet_gender, get_pet_gender_label, get_pet_gender_icon_class, get_learning_language_charcode, is_admin, has_completed_episode, record_episode_completed, get_level_from_exp, PASSWORD_RULES
+from connections import REDIS_URL, close_db_connection, get_db_connection, get_redis_client
 from fileparser import save_words
+from helpers import (
+    PASSWORD_RULES,
+    admin_required,
+    adopted_pet_required,
+    apology,
+    can_user_adopt_pet_type,
+    choose_pet_gender,
+    get_active_pet_for_user,
+    get_adoptable_pet_types_for_user,
+    get_learning_language_charcode,
+    get_learning_progress,
+    get_level_from_exp,
+    get_pet_gender_icon_class,
+    get_pet_gender_label,
+    get_role,
+    get_set_by_id,
+    get_sets,
+    get_word_translation,
+    get_words_by_set_id,
+    has_completed_episode,
+    initialize_user_pet_unlocks,
+    is_admin,
+    login_required,
+    record_episode_completed,
+    record_set_learned,
+    record_words_learned,
+    resolve_canonical_sense_id,
+    session_get_int,
+    set_active_pet_in_session,
+    set_languages,
+    table_columns,
+    update_experience,
+    usd,
+)
 from normalization import compute_search_key, has_nikkud, normalize_lemma_form_value
+from quest_content import (
+    can_user_access_quest,
+    get_quest_board_entries,
+    get_vocabulary_with_translations,
+    load_and_personalize_quest,
+    load_episode_from_quest,
+)
 
 r = get_redis_client()
 
@@ -39,6 +78,22 @@ def env_flag(name, default=False):
 
 
 app.config["TEMPLATES_AUTO_RELOAD"] = True
+
+# Report-only to start: templates still use inline handlers, Google Fonts, and
+# the Font Awesome kit. Promote to an enforced policy once those move to
+# static assets or nonces.
+CONTENT_SECURITY_POLICY_REPORT_ONLY = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' https://kit.fontawesome.com; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://ka-f.fontawesome.com; "
+    "font-src 'self' data: https://fonts.gstatic.com https://ka-f.fontawesome.com; "
+    "img-src 'self' data: https:; "
+    "connect-src 'self' https://ka-f.fontawesome.com; "
+    "frame-ancestors 'self'; "
+    "base-uri 'self'; "
+    "form-action 'self'; "
+    "object-src 'none'"
+)
 
 LANGUAGES = {
     'en': 'English',
@@ -118,6 +173,9 @@ def after_request(response):
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault(
         "Permissions-Policy", "camera=(), geolocation=(), microphone=()"
+    )
+    response.headers.setdefault(
+        "Content-Security-Policy-Report-Only", CONTENT_SECURITY_POLICY_REPORT_ONLY
     )
     if app.config.get("SESSION_COOKIE_SECURE"):
         response.headers.setdefault(
@@ -343,6 +401,15 @@ def password_limit_key():
     ip = get_remote_address() or "unknown"
     user_id = session_get_int("user_id")
     return f"{ip}:{user_id or 'anonymous'}"
+
+
+def user_or_ip_limit_key():
+    """Key write limits by user when signed in, otherwise by client address."""
+    user_id = session_get_int("user_id")
+    if user_id is not None:
+        return f"user:{user_id}"
+    return f"ip:{get_remote_address() or 'unknown'}"
+
 
 @app.route("/")
 def index():
@@ -958,6 +1025,7 @@ def quiz_episode(quest_id, episode_id):
 
 
 @app.route("/quiz/<quest_id>/<episode_id>/submit", methods=["POST"])
+@limiter.limit("60 per minute", key_func=user_or_ip_limit_key)
 @adopted_pet_required
 def quiz_episode_submit(quest_id, episode_id):
     """Advance or review a single quiz step in the quiz wizard."""
@@ -1161,6 +1229,7 @@ def edit_word():
 
 
 @app.route("/quiz/set/", methods=["GET", "POST"])
+@limiter.limit("60 per minute", key_func=user_or_ip_limit_key, methods=["POST"])
 @adopted_pet_required
 def quizset():
     """Shows a quiz for a given set of words, one word at a time. Experience is added on completion."""
@@ -1231,6 +1300,7 @@ def quizset():
 
 
 @app.route("/create/set/", methods=["GET", "POST"])
+@limiter.limit("20 per minute", key_func=user_or_ip_limit_key, methods=["POST"])
 @login_required
 @admin_required
 def createset():
@@ -1941,6 +2011,7 @@ def admin_vocabulary_create():
 
 
 @app.route("/admin/upload/", methods=["GET", "POST"])
+@limiter.limit("10 per minute", key_func=user_or_ip_limit_key, methods=["POST"])
 @login_required
 @admin_required
 def admin_upload():
@@ -2048,6 +2119,7 @@ def public_profile(identifier):
 
 
 @app.route("/uploadwordset", methods=["POST"])
+@limiter.limit("10 per minute", key_func=user_or_ip_limit_key)
 @login_required
 @admin_required
 def uploadFiles():
@@ -2214,6 +2286,7 @@ def updatepassword():
 
 
 @app.route("/adopt", methods=["GET", "POST"])
+@limiter.limit("20 per minute", key_func=user_or_ip_limit_key, methods=["POST"])
 @login_required
 def adopt():
     """Allows a user to add a new pet to their account """
@@ -2318,6 +2391,7 @@ def abandon():
 
 
 @app.route("/activate/", methods=["POST"])
+@limiter.limit("30 per minute", key_func=user_or_ip_limit_key)
 @login_required
 def activate():
     """Allows a user to change their active pet"""

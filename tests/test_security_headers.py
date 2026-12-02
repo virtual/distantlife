@@ -24,6 +24,16 @@ class SecurityConfigTestCase(unittest.TestCase):
         )
         self.assertIn("Permissions-Policy", response.headers)
 
+    def test_report_only_content_security_policy(self):
+        response = self.client.get("/login")
+        policy = response.headers.get("Content-Security-Policy-Report-Only")
+        self.assertIsNotNone(policy)
+        self.assertIn("default-src 'self'", policy)
+        self.assertIn("object-src 'none'", policy)
+        # The enforced header stays off until the templates stop using inline
+        # handlers and the external font/icon kits.
+        self.assertNotIn("Content-Security-Policy", response.headers)
+
     def test_secure_transport_headers_are_off_for_http_tests(self):
         response = self.client.get("/login")
         self.assertNotIn("Strict-Transport-Security", response.headers)

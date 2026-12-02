@@ -56,12 +56,14 @@ bash scripts/test.sh                              -> 60 tests, OK
 ruff check .                                      -> All checks passed
 ```
 
-## Remaining hardening (not in this phase)
+## Follow-ups
 
-- Add a Content-Security-Policy. The templates load Google Fonts, Font Awesome,
-  and inline handlers, so a policy needs template changes first.
-- Add per-endpoint rate limits for expensive routes and a global default.
-- Add `pip-audit` to a scheduled CI job once the dependency update process is
-  agreed.
-- Enable import sorting and the broader formatter rules now that line endings
-  are normalized.
+Phase 5 (`docs/phase5-hardening-followups.md`) added per-endpoint rate limits,
+a report-only CSP, import sorting, and a scheduled pip-audit workflow.
+
+Remaining:
+
+- Enforce the CSP after moving inline handlers and scripts into static assets.
+- Run `ruff format .` in a dedicated commit and add `ruff format --check` to CI.
+- Add a global default rate limit once proxy/`TRUST_PROXY` deployment is
+  documented for every environment.
