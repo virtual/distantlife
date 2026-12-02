@@ -1,4 +1,4 @@
--r requirements.txt
+-r requirements.lock
 
 # Linux/hosting WSGI servers
 uwsgi

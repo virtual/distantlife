@@ -32,12 +32,13 @@ fi
 
 echo "Installing Python dependencies..."
 "$VENV_PYTHON" -m pip install --upgrade pip
-"$VENV_PYTHON" -m pip install -r requirements.txt
+"$VENV_PYTHON" -m pip install -r requirements-dev.txt
 
 if command -v npm >/dev/null 2>&1; then
   echo "Installing frontend dependencies..."
-  if ! npm install; then
-    echo "warning: npm install failed; SCSS build commands may not work" >&2
+  if ! npm ci; then
+    echo "warning: npm ci failed; falling back to npm install" >&2
+    npm install || echo "warning: npm install failed; SCSS build commands may not work" >&2
   fi
 else
   echo "warning: npm not found; skipping SCSS dependencies" >&2
@@ -62,4 +63,5 @@ echo
 echo "Bootstrap complete."
 echo "  Activate:  source .venv/bin/activate   # Windows Git Bash: source .venv/Scripts/activate"
 echo "  Test:      bash scripts/test.sh"
+echo "  Lint:      ruff check ."
 echo "  Dev DB:    SQLITE_DB_PATH=.local/dev.db flask --app application run"

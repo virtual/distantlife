@@ -105,15 +105,13 @@ during verification.
 
 ## Follow-ups (Phase 3 and 4)
 
-- Add `.github/workflows/ci.yml` using the commands above; no Redis service is
-  needed.
-- Add `requirements-dev.txt` (pytest/ruff/pip-audit), pin runtime dependencies,
-  and add `pyproject.toml` with Ruff/Pytest settings.
-- Add a CSS drift check (`npm ci && npm run build:css && git diff --exit-code`).
+- Phase 3 is implemented; see `docs/phase3-ci.md` for pinned dependencies, the
+  Ruff baseline, and `.github/workflows/ci.yml`.
+- Phase 4 remaining work: application hardening (security headers, upload
+  limits, reverse-proxy handling, cookie policy). The production secret check
+  is already in place.
 - Normalize line endings (`.gitattributes`/`.editorconfig`) before enabling
   formatters.
-- Application hardening (cookies, headers, upload limits, fail-closed secret,
-  reverse-proxy handling) remains Phase 4.
 
 ## Notes and caveats
 
@@ -123,5 +121,6 @@ during verification.
   when tests need new fixture words, but never copy production user data into it.
 - The full suite takes ~48 seconds, mostly password hashing in integration
   tests; use `--fast` while iterating on validation/quest parsing.
-- Line endings and the large pre-existing `git diff` churn are handled in
-  Phase 1, not here.
+- Line endings are normalized to LF in the repository and working tree by
+  `.gitattributes`; `.editorconfig` keeps new edits consistent. Run
+  `git add --renormalize .` if a Windows editor reintroduces CRLF.

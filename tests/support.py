@@ -50,14 +50,14 @@ def _resolve_db_path() -> Path:
 def _configure_environment(db_path: Path) -> None:
     os.environ["SQLITE_DB_PATH"] = str(db_path)
 
-    # Tests do not need Redis: sessions use the filesystem backend and the rate
-    # limiter uses in-process memory.  Production defaults are unchanged.
-    os.environ.setdefault("SESSION_TYPE", "filesystem")
-    os.environ.setdefault("RATELIMIT_STORAGE_URI", "memory://")
-    os.environ.setdefault("RATELIMIT_ENABLED", "0")
-    os.environ.setdefault("DISTANTLIFE_VOCAB_LOG", "off")
-    os.environ.setdefault("FLASK_ENV", "testing")
-    os.environ.setdefault("SECRET_KEY", "test-only-secret")
+    # Force the test-only backends even if the developer's shell exports
+    # production settings (for example FLASK_ENV=production).
+    os.environ["SESSION_TYPE"] = "filesystem"
+    os.environ["RATELIMIT_STORAGE_URI"] = "memory://"
+    os.environ["RATELIMIT_ENABLED"] = "0"
+    os.environ["DISTANTLIFE_VOCAB_LOG"] = "off"
+    os.environ["FLASK_ENV"] = "testing"
+    os.environ["SECRET_KEY"] = "test-only-secret"
 
 
 def _ensure_database(db_path: Path) -> None:

@@ -14,6 +14,7 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 from werkzeug.exceptions import default_exceptions, HTTPException, InternalServerError
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
@@ -21,13 +22,21 @@ from flask_babel import Babel
 from connections import REDIS_URL, get_db_connection, get_redis_client, close_db_connection
 from quest_content import get_quest_board_entries, load_and_personalize_quest, can_user_access_quest, load_episode_from_quest, get_vocabulary_with_translations
 from helpers import apology, login_required, adopted_pet_required, admin_required, usd, set_active_pet_in_session, set_languages, get_sets, get_set_by_id, get_words_by_set_id, get_role, get_word_translation, update_experience, session_get_int, resolve_canonical_sense_id, record_set_learned, record_words_learned, get_learning_progress, initialize_user_pet_unlocks, can_user_adopt_pet_type, get_adoptable_pet_types_for_user, get_active_pet_for_user, table_columns, choose_pet_gender, get_pet_gender_label, get_pet_gender_icon_class, get_learning_language_charcode, is_admin, has_completed_episode, record_episode_completed, get_level_from_exp, PASSWORD_RULES
-import helpers
 from fileparser import save_words
 from normalization import compute_search_key, has_nikkud, normalize_lemma_form_value
 
 r = get_redis_client()
 
 app = Flask(__name__)
+
+
+def env_flag(name, default=False):
+    """Read a boolean environment variable (0/1, true/false, on/off)."""
+    value = os.environ.get(name)
+    if value is None or not value.strip():
+        return default
+    return value.strip().lower() not in {"0", "false", "no", "off"}
+
 
 app.config["TEMPLATES_AUTO_RELOAD"] = True
 
@@ -104,6 +113,16 @@ def after_request(response):
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     response.headers["Expires"] = 0
     response.headers["Pragma"] = "no-cache"
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(), geolocation=(), microphone=()"
+    )
+    if app.config.get("SESSION_COOKIE_SECURE"):
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
     return response
 
 
@@ -126,9 +145,11 @@ def ensure_language_session():
 
 UPLOAD_FOLDER = 'static/files'
 ALLOWED_UPLOAD_EXTENSIONS = {'.csv'}
+MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES") or 2 * 1024 * 1024)
 USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]{3,30}$")
 PET_NAME_PATTERN = re.compile(r"^[A-Za-z0-9 _'\-]{1,50}$")
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = MAX_UPLOAD_BYTES
 app.jinja_env.filters["usd"] = usd
 app.config["SESSION_FILE_DIR"] = mkdtemp()
 
@@ -139,6 +160,19 @@ is_dev_mode = flask_env == "development" or app.debug
 if not configured_secret and flask_env == "production":
     raise RuntimeError("SECRET_KEY must be set in non-development environments")
 app.secret_key = configured_secret or "dev-only-insecure-secret-key"
+
+# Cookie policy: HttpOnly and SameSite by default, Secure (and HSTS) whenever
+# the app is served over HTTPS.  Local HTTP development and tests stay usable.
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE=os.environ.get("SESSION_COOKIE_SAMESITE", "Lax"),
+    SESSION_COOKIE_SECURE=env_flag("SESSION_COOKIE_SECURE", flask_env == "production"),
+)
+
+# Trust X-Forwarded-* headers only when explicitly placed behind a reverse
+# proxy.  Otherwise clients could spoof the rate-limit key and request scheme.
+if env_flag("TRUST_PROXY", False):
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
 
 # Configure server-side sessions. Redis remains the production default; tests
 # and Redis-free local development can select the filesystem backend.
@@ -1383,7 +1417,7 @@ def admin_vocabulary():
     image_select = "l.image_path AS image_path" if has_image else "NULL AS image_path"
     state_select = "l.state AS state" if has_state else "'published' AS state"
     preferred_lang_id = session.get("language", {}).get("preferred") or 1
-    translation_select = f"""
+    translation_select = """
         (
             SELECT lf2.value
             FROM sense s
@@ -1673,8 +1707,8 @@ def admin_vocabulary_edit(lemma_id):
                 """,
                 (new_value, compute_search_key(new_value, lemma["lang_code"]), lemma_id),
             )
-        except sqlite3.IntegrityError as e:
-            flash(f"Cannot update primary form: this value already exists. Please choose a different form or delete the conflicting entry.", 400)
+        except sqlite3.IntegrityError:
+            flash("Cannot update primary form: this value already exists. Please choose a different form or delete the conflicting entry.", 400)
             return render_template(
                 "admin/vocabulary_edit.html",
                 lemma=lemma,
