@@ -41,13 +41,23 @@ def get_sense_forms(db, sense_id):
     )
 
 
-def get_sense_translations(db, source_sense_id, target_language_id=None):
-    """Return translated senses for a source sense, optionally filtered by language."""
+def get_sense_translations(
+    db, source_sense_id, target_language_id=None, published_only=False
+):
+    """Return translated senses for a source sense.
+
+    Args:
+        source_sense_id: sense to translate from
+        target_language_id: optional target language filter
+        published_only: when True, only return published target lemmas
+    """
     params = [source_sense_id]
     language_filter = ""
     if target_language_id is not None:
         language_filter = " AND l.language_id = ?"
         params.append(target_language_id)
+
+    state_filter = " AND l.state = 'published'" if published_only else ""
 
     return _query_all(
         db,
@@ -62,7 +72,7 @@ def get_sense_translations(db, source_sense_id, target_language_id=None):
         FROM sense_translation st
         JOIN sense s ON s.id = st.target_sense_id
         JOIN lemma l ON l.id = s.lemma_id
-        WHERE st.source_sense_id = ?{language_filter}
+        WHERE st.source_sense_id = ?{language_filter}{state_filter}
         ORDER BY st.id ASC
         """,
         tuple(params),

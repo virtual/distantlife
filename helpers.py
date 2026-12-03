@@ -416,13 +416,14 @@ def resolve_canonical_sense_id(word_ref):
     return None
 
 
-def get_word_translation(word_id, orig_lang='', trans_lang=''):
+def get_word_translation(word_id, orig_lang='', trans_lang='', include_unpublished=False):
     """
     Given word_id, returns translated word in original (native) language
 
       :param int word_id - word ID in translated language
       :param int orig_lang - the language to return the given word in
       :param int trans_lang - the language the word is in
+      :param bool include_unpublished - admin view: allow draft translation targets
       :returns: 
           - string - word translated into orig_lang
     """
@@ -437,7 +438,12 @@ def get_word_translation(word_id, orig_lang='', trans_lang=''):
         if source_sense_id is None:
             return ''
 
-        translated_senses = get_sense_translations(db, source_sense_id, orig_lang)
+        translated_senses = get_sense_translations(
+            db,
+            source_sense_id,
+            orig_lang,
+            published_only=not include_unpublished,
+        )
 
         if len(translated_senses) == 0:
             return ''
@@ -452,12 +458,13 @@ def get_word_translation(word_id, orig_lang='', trans_lang=''):
     return translation[0]['wordstr']
 
 
-def get_sets(language_id='', trans_lang=''):
+def get_sets(language_id='', trans_lang='', published_only=True):
     """
     Returns all word sets for a given language
 
       :param int language_id - the language to return the given word in
       :param int trans_lang - the language the word is in
+      :param bool published_only - learner view: hide draft set names/items
       :returns: 
           - list of words
     """
@@ -466,8 +473,38 @@ def get_sets(language_id='', trans_lang=''):
     if (language_id == ''):
         language_id = session.get('language')['preferred']
 
+    filters = ["word_sets.language_id = ?"]
+    params = [trans_lang]
+    if published_only:
+        # Hide sets whose name lemma is unpublished, and sets with no
+        # published items.  NULL set_name_sense_id means the name is not a
+        # canonical lemma (older rows), which we keep visible.
+        filters.append(
+            """
+            (word_sets.set_name_sense_id IS NULL OR EXISTS (
+                SELECT 1
+                FROM sense ns
+                JOIN lemma nl ON nl.id = ns.lemma_id
+                WHERE ns.id = word_sets.set_name_sense_id
+                  AND nl.state = 'published'
+            ))
+            """
+        )
+        filters.append(
+            """
+            EXISTS (
+                SELECT 1
+                FROM set_item si
+                JOIN sense s ON s.id = si.sense_id
+                JOIN lemma l ON l.id = s.lemma_id
+                WHERE si.word_set_id = word_sets.id
+                  AND l.state = 'published'
+            )
+            """
+        )
+
     setsqry = db.execute(
-        """
+        f"""
         SELECT word_sets.id AS id,
                word_sets.imgsrc AS imgsrc,
                word_sets.set_name_sense_id AS setnameid,
@@ -475,20 +512,39 @@ def get_sets(language_id='', trans_lang=''):
         FROM word_sets
         LEFT JOIN sense s ON s.id = word_sets.set_name_sense_id
         LEFT JOIN lemma_form lf ON lf.lemma_id = s.lemma_id AND lf.is_primary = 1
-        WHERE word_sets.language_id = ?
+        WHERE {' AND '.join(filters)}
         """,
-        (trans_lang,),
+        tuple(params),
     ).fetchall()
 
     sets = []
     for setinfo in setsqry:
-        translation = get_word_translation(
-            int(setinfo['setnameid']), language_id, trans_lang)
+        if setinfo['setnameid'] is not None:
+            translation = get_word_translation(
+                int(setinfo['setnameid']),
+                language_id,
+                trans_lang,
+                include_unpublished=not published_only,
+            )
+        else:
+            translation = ''
 
-        totalcount = db.execute(
-            "select count(*) as count from set_item where word_set_id =  ?",
-            (setinfo['id'],),
-        ).fetchall()
+        if published_only:
+            totalcount = db.execute(
+                """
+                SELECT COUNT(*) AS count
+                FROM set_item si
+                JOIN sense s ON s.id = si.sense_id
+                JOIN lemma l ON l.id = s.lemma_id
+                WHERE si.word_set_id = ? AND l.state = 'published'
+                """,
+                (setinfo['id'],),
+            ).fetchall()
+        else:
+            totalcount = db.execute(
+                "select count(*) as count from set_item where word_set_id =  ?",
+                (setinfo['id'],),
+            ).fetchall()
 
         learnedcount = 0
         if session_get_int('user_id') is not None:
@@ -514,27 +570,32 @@ def get_sets(language_id='', trans_lang=''):
     return sets
 
 
-def get_set_by_id(set_id):
+def get_set_by_id(set_id, published_only=True):
     """
       Returns set information for a specific word set 
 
       :param int set_id: word set ID
+      :param bool published_only: learner view: hide draft set names
       :returns: 
           - id - word set ID
           - wordstr - name of word set
           - setnameid - word ID of wordstr
           - imgsrc - image path for set cover image
     """
+    state_filter = ""
+    if published_only:
+        state_filter = " AND (s.id IS NULL OR l.state = 'published')"
     setsqry = db.execute(
-        """
+        f"""
         SELECT word_sets.id AS id,
                lf.value AS wordstr,
                word_sets.set_name_sense_id AS setnameid,
                word_sets.imgsrc AS imgsrc
         FROM word_sets
         LEFT JOIN sense s ON s.id = word_sets.set_name_sense_id
+        LEFT JOIN lemma l ON l.id = s.lemma_id
         LEFT JOIN lemma_form lf ON lf.lemma_id = s.lemma_id AND lf.is_primary = 1
-        WHERE word_sets.language_id = ? AND word_sets.id = ?
+        WHERE word_sets.language_id = ? AND word_sets.id = ?{state_filter}
         """,
         (session.get('language')['learning'], set_id),
     ).fetchall()
@@ -542,16 +603,18 @@ def get_set_by_id(set_id):
     return setsqry[0]
 
 
-def get_words_by_set_id(set_id):
+def get_words_by_set_id(set_id, published_only=True):
     """
     Returns all words in a single set
 
       :param int set_id: word set ID
+      :param bool published_only: learner view: hide draft lemmas
       :returns: 
           - list of words
     """
+    state_filter = " AND l.state = 'published'" if published_only else ""
     words = db.execute(
-        """
+        f"""
         SELECT s.id AS id,
                lf.value AS wordstr,
                COALESCE(l.pronunciation, '') AS pronunciation,
@@ -562,7 +625,7 @@ def get_words_by_set_id(set_id):
         JOIN lemma l ON l.id = s.lemma_id
         LEFT JOIN lemma_form lf ON lf.lemma_id = l.id AND lf.is_primary = 1
         LEFT JOIN word_type ON word_type.id = s.part_of_speech
-        WHERE set_item.word_set_id = ?
+        WHERE set_item.word_set_id = ?{state_filter}
         ORDER BY set_item.id ASC
         """,
         (set_id,),
@@ -570,7 +633,9 @@ def get_words_by_set_id(set_id):
 
     words_with_translation = []
     for word in words:
-        word_translation = get_word_translation(int(word["id"]))
+        word_translation = get_word_translation(
+            int(word["id"]), include_unpublished=not published_only
+        )
         word_with_translation = dict(word)
         word_with_translation["translation"] = word_translation
         words_with_translation.append(word_with_translation)

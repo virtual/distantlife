@@ -1195,13 +1195,13 @@ def edit_set():
     role = get_role()
     if request.args.get('set_id') is not None:
         set_id = int(request.args.get('set_id'))
-        set_info = get_set_by_id(set_id)
-        words = get_words_by_set_id(set_id)
+        set_info = get_set_by_id(set_id, published_only=False)
+        words = get_words_by_set_id(set_id, published_only=False)
         sets = get_sets(session.get('language')[
-                        'learning'], session.get('language')['preferred'])
+                        'learning'], session.get('language')['preferred'], published_only=False)
         return render_template("editset.html", set_info=set_info, role=role, words=words, sets=sets)
     else:
-        sets = get_sets()
+        sets = get_sets(published_only=False)
         return render_template("editsets.html", sets=sets, role=role)
 
 
@@ -1389,7 +1389,7 @@ def createset():
 
             else:
                 flash("Error creating new set")
-            sets = get_sets()
+            sets = get_sets(published_only=False)
         return render_template("editsets.html", sets=sets)
     else:
         language_options = db.execute("SELECT * FROM languages").fetchall()
@@ -1663,6 +1663,7 @@ def admin_vocabulary_edit(lemma_id):
     lemma_columns = table_columns("lemma")
     has_image = "image_path" in lemma_columns
     has_state = "state" in lemma_columns
+    has_archived_at = "archived_at" in lemma_columns
 
     pos_options = db.execute(
         "SELECT id, type FROM word_type ORDER BY type ASC"
@@ -1728,6 +1729,18 @@ def admin_vocabulary_edit(lemma_id):
         image_path = (request.form.get("image_path") or "").strip()
         new_state = (request.form.get("state") or "published").strip()
 
+        if new_state not in state_options:
+            flash("Choose a valid status.")
+            return render_template(
+                "admin/vocabulary_edit.html",
+                lemma=lemma,
+                pos_options=pos_options,
+                state_options=state_options,
+                has_image=has_image,
+                vocalization=vocalization_row["value"] if vocalization_row is not None else "",
+                definition=lemma["definition"] or "",
+            )
+
         if not new_value:
             flash("Lemma value is required.")
             return render_template(
@@ -1754,7 +1767,27 @@ def admin_vocabulary_edit(lemma_id):
         if (lemma["lang_code"] or "").lower() in {"en", "eng", "english"}:
             new_value = normalize_lemma_form_value(new_value, lemma["lang_code"])
 
-        db.execute("UPDATE lemma SET pos_id = ?, state = ? WHERE id = ?", (new_pos_id, new_state, lemma_id))
+        if has_state:
+            if has_archived_at:
+                db.execute(
+                    """
+                    UPDATE lemma
+                    SET pos_id = ?, state = ?,
+                        archived_at = CASE
+                            WHEN ? = 'archived' THEN COALESCE(archived_at, CURRENT_TIMESTAMP)
+                            ELSE NULL
+                        END
+                    WHERE id = ?
+                    """,
+                    (new_pos_id, new_state, new_state, lemma_id),
+                )
+            else:
+                db.execute(
+                    "UPDATE lemma SET pos_id = ?, state = ? WHERE id = ?",
+                    (new_pos_id, new_state, lemma_id),
+                )
+        else:
+            db.execute("UPDATE lemma SET pos_id = ? WHERE id = ?", (new_pos_id, lemma_id))
 
         if has_image:
             db.execute("UPDATE lemma SET image_path = ? WHERE id = ?", (image_path or None, lemma_id))
@@ -1894,6 +1927,7 @@ def admin_vocabulary_create():
     """Admin: Create a new canonical vocabulary lemma."""
     lemma_columns = table_columns("lemma")
     has_image = "image_path" in lemma_columns
+    has_archived_at = "archived_at" in lemma_columns
 
     languages = db.execute(
         "SELECT id, name, charcode FROM languages ORDER BY name ASC"
@@ -1914,6 +1948,18 @@ def admin_vocabulary_create():
 
         if not lemma_value or not language_id or not pos_id:
             flash("Lemma, language, and part of speech are required.")
+            return render_template(
+                "admin/vocabulary_create.html",
+                languages=languages,
+                pos_options=pos_options,
+                state_options=state_options,
+                has_image=has_image,
+                vocalization=vocalization,
+                definition=definition,
+            )
+
+        if state not in state_options:
+            flash("Choose a valid status.")
             return render_template(
                 "admin/vocabulary_create.html",
                 languages=languages,
@@ -1993,7 +2039,18 @@ def admin_vocabulary_create():
             (lemma_id, pos_id, 1, definition or None),
         )
 
-        db.execute("UPDATE lemma SET state = ? WHERE id = ?", (state, lemma_id))
+        if has_archived_at:
+            db.execute(
+                """
+                UPDATE lemma
+                SET state = ?,
+                    archived_at = CASE WHEN ? = 'archived' THEN CURRENT_TIMESTAMP ELSE NULL END
+                WHERE id = ?
+                """,
+                (state, state, lemma_id),
+            )
+        else:
+            db.execute("UPDATE lemma SET state = ? WHERE id = ?", (state, lemma_id))
 
         con.commit()
         flash("Vocabulary created.")
@@ -2016,7 +2073,7 @@ def admin_vocabulary_create():
 @admin_required
 def admin_upload():
     """Admin: CSV upload entry point for vocabulary sets."""
-    sets = get_sets()
+    sets = get_sets(published_only=False)
     if request.method == "POST":
         return _handle_uploadwordset_post()
     return render_template("admin/upload.html", sets=sets)

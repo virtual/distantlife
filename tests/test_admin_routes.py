@@ -209,6 +209,43 @@ class AdminRouteTestCase(unittest.TestCase):
         finally:
             self._delete_temp_lemma(lemma_id)
 
+    def test_admin_vocabulary_bulk_publish_clears_archived_at(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        lemma_columns = self._lemma_columns()
+        if "state" not in lemma_columns or "archived_at" not in lemma_columns:
+            self.skipTest("lemma state archival columns are not available in this schema")
+
+        lemma_id = self._create_temp_lemma(self._suffix())
+        try:
+            self.db.execute(
+                "UPDATE lemma SET state = 'archived', archived_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (lemma_id,),
+            )
+            self.db.commit()
+
+            response = self.client.post(
+                "/admin/vocabulary/bulk-action/",
+                data={
+                    "action": "publish",
+                    "lemma_ids": [str(lemma_id)],
+                    "page": "1",
+                    "per_page": "20",
+                    "q": "",
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+
+            row = self.db.execute(
+                "SELECT state, archived_at FROM lemma WHERE id = ?", (lemma_id,)
+            ).fetchone()
+            self.assertIsNotNone(row)
+            self.assertEqual("published", row["state"])
+            self.assertIsNone(row["archived_at"])
+        finally:
+            self._delete_temp_lemma(lemma_id)
+
     def test_admin_vocabulary_create_saves_vocalization_and_definition(self):
         self._login_as(self.admin_id, self.admin_username)
 
