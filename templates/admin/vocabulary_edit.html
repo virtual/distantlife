@@ -1,6 +1,8 @@
 {% extends "layout.html" %}
 {% from "./macros.html" import csrf_field with context %}
 {% set secondary_wide = True %}
+{% set breadcrumb_href = '/admin/vocabulary/' %}
+{% set breadcrumb_label = 'Vocabulary' %}
 {% block title %}Admin — Edit Vocabulary{% endblock %}
 {% block main %}
 <h1>Edit Vocabulary</h1>
@@ -28,11 +30,18 @@
     <textarea id="definition" name="definition" rows="4">{{ definition or '' }}</textarea>
   </div>
 
-  <div>
-    <label for="translation_word">Link translation (preferred language)</label><br>
-    <input id="translation_word" name="translation_word" type="text" value="" placeholder="Type primary form in preferred language (e.g. 'earth')">
-    <p class="help">Enter the primary word in the preferred language to link a sense translation. Leave blank to keep existing links.</p>
+  {% if target_language %}
+  <div class="translation-link-picker"
+       data-search-url="/admin/vocabulary/search/"
+       data-language-id="{{ target_language['id'] }}"
+       data-language-dir="{{ target_language['dir'] or 'auto' }}">
+    <label for="translation_search">Link translation ({{ target_language['name'] }})</label><br>
+    <input id="translation_search" name="translation_word" type="text" autocomplete="off" placeholder="Search {{ target_language['name'] }}…">
+    <input id="translation_lemma_id" name="translation_lemma_id" type="hidden" value="">
+    <ul id="translation-search-results" class="translation-search-results" hidden></ul>
+    <p class="help">Start typing a {{ target_language['name'] }} word, then choose a result. Leave blank to keep existing links.</p>
   </div>
+  {% endif %}
 
   <div>
     <label for="pos_id">Part of Speech</label><br>
@@ -64,4 +73,40 @@
     <a href="/admin/vocabulary/">Back to list</a>
   </div>
 </form>
+
+{% if translation_links %}
+<section class="admin-linked-translations">
+  <h2>Linked translations</h2>
+  {% for sense in translation_links %}
+    {% if translation_links|length > 1 %}
+    <h3>
+      {% if sense['is_primary'] %}Primary sense{% else %}Sense {{ loop.index }}{% endif %}
+      {% if sense['gloss'] %}{{ sense['gloss'] }}{% endif %}
+    </h3>
+    {% endif %}
+    {% if sense['links'] %}
+    <ul>
+      {% for link in sense['links'] %}
+      <li>
+        <span class="translation-language">{{ link['language_name'] }} ({{ link['language_code'] }}):</span>
+        <a href="/admin/vocabulary/edit/{{ link['target_lemma_id'] }}/" dir="{{ link['language_dir'] or 'auto' }}">{{ link['target_word'] }}</a>
+        <span class="badge {% if link['target_state'] == 'published' %}badge-success{% elif link['target_state'] == 'archived' %}badge-danger{% else %}badge-warning{% endif %}">{{ link['target_state'] }}</span>
+        <form method="post" action="/admin/vocabulary/unlink-translation/" class="inline-form">
+          {{ csrf_field() }}
+          <input type="hidden" name="source_sense_id" value="{{ sense['sense_id'] }}">
+          <input type="hidden" name="target_sense_id" value="{{ link['target_sense_id'] }}">
+          <input type="hidden" name="lemma_id" value="{{ lemma['lemma_id'] }}">
+          <button type="submit" class="btn-sm btn-danger">Unlink</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="help">No linked translations for this sense.</p>
+    {% endif %}
+  {% endfor %}
+</section>
+{% endif %}
+
+<script defer src="{{ url_for('static', filename='admin-vocabulary-link.js') }}"></script>
 {% endblock %}

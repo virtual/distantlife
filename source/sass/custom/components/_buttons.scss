@@ -87,11 +87,22 @@ button, .btn {
   font-size: 24px;
   min-width: 24px;
 }
+
 .btn.btn-secondary {
   background-color: rgba(5, 5, 23, .5)
 }
+
 .btn-danger {
   background-color: #d95a01;
+}
+
+.btn-light {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+
+  &:hover, &:focus, &:active {
+    color: var(--color-secondary);
+  }
 }
 
 .btn-icon {

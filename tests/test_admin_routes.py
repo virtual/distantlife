@@ -94,6 +94,54 @@ class AdminRouteTestCase(unittest.TestCase):
         self.db.commit()
         return int(lemma_id)
 
+    def _primary_sense_id(self, lemma_id):
+        row = self.db.execute(
+            "SELECT id FROM sense WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
+            (int(lemma_id),),
+        ).fetchone()
+        self.assertIsNotNone(row)
+        return int(row["id"])
+
+    def _link_senses(self, source_sense_id, target_sense_id):
+        for src, tgt in (
+            (source_sense_id, target_sense_id),
+            (target_sense_id, source_sense_id),
+        ):
+            self.db.execute(
+                """
+                INSERT OR IGNORE INTO sense_translation
+                    (source_sense_id, target_sense_id, relation_type)
+                VALUES (?, ?, 'exact')
+                """,
+                (int(src), int(tgt)),
+            )
+        self.db.commit()
+
+    def _translation_link_count(self, first_sense_id, second_sense_id):
+        row = self.db.execute(
+            """
+            SELECT COUNT(*) AS count
+            FROM sense_translation
+            WHERE (source_sense_id = ? AND target_sense_id = ?)
+               OR (source_sense_id = ? AND target_sense_id = ?)
+            """,
+            (
+                int(first_sense_id),
+                int(second_sense_id),
+                int(second_sense_id),
+                int(first_sense_id),
+            ),
+        ).fetchone()
+        return int(row["count"])
+
+    def _primary_form_value(self, lemma_id):
+        row = self.db.execute(
+            "SELECT value FROM lemma_form WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
+            (int(lemma_id),),
+        ).fetchone()
+        self.assertIsNotNone(row)
+        return row["value"]
+
     def _delete_temp_lemma(self, lemma_id):
         self.db.execute("DELETE FROM set_item WHERE sense_id IN (SELECT id FROM sense WHERE lemma_id = ?)", (int(lemma_id),))
         self.db.execute("DELETE FROM sense_translation WHERE source_sense_id IN (SELECT id FROM sense WHERE lemma_id = ?) OR target_sense_id IN (SELECT id FROM sense WHERE lemma_id = ?)", (int(lemma_id), int(lemma_id)))
@@ -245,6 +293,198 @@ class AdminRouteTestCase(unittest.TestCase):
             self.assertIsNone(row["archived_at"])
         finally:
             self._delete_temp_lemma(lemma_id)
+
+    def test_admin_edit_shows_linked_translations(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix()
+        english_id = self._create_temp_lemma(
+            suffix, language_id=1, value_prefix="linked-en"
+        )
+        hebrew_id = self._create_temp_lemma(
+            suffix, language_id=2, value_prefix="מקושר"
+        )
+        try:
+            hebrew_word = self._primary_form_value(hebrew_id)
+            self._link_senses(
+                self._primary_sense_id(english_id),
+                self._primary_sense_id(hebrew_id),
+            )
+
+            response = self.client.get(f"/admin/vocabulary/edit/{english_id}/")
+            self.assertEqual(response.status_code, 200)
+            body = response.get_data(as_text=True)
+
+            self.assertIn("Linked translations", body)
+            self.assertIn(hebrew_word, body)
+            self.assertIn(f"/admin/vocabulary/edit/{hebrew_id}/", body)
+            self.assertIn('name="source_sense_id"', body)
+            self.assertIn(
+                'aria-current="page" href="/admin/vocabulary/"', body
+            )
+        finally:
+            self._delete_temp_lemma(english_id)
+            self._delete_temp_lemma(hebrew_id)
+
+    def test_admin_can_link_translation_from_english_lemma(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix()
+        english_id = self._create_temp_lemma(
+            suffix, language_id=1, value_prefix="link-from-en"
+        )
+        hebrew_id = self._create_temp_lemma(
+            suffix, language_id=2, value_prefix="קישור"
+        )
+        try:
+            response = self.client.post(
+                f"/admin/vocabulary/edit/{english_id}/",
+                data={
+                    "lemma_value": self._primary_form_value(english_id),
+                    "vocalization": "",
+                    "definition": "",
+                    "pos_id": "1",
+                    "state": "published",
+                    "image_path": "",
+                    "translation_lemma_id": str(hebrew_id),
+                    "translation_word": "",
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+
+            self.assertEqual(
+                2,
+                self._translation_link_count(
+                    self._primary_sense_id(english_id),
+                    self._primary_sense_id(hebrew_id),
+                ),
+            )
+        finally:
+            self._delete_temp_lemma(english_id)
+            self._delete_temp_lemma(hebrew_id)
+
+    def test_admin_edit_lists_multiple_translation_links(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix()
+        english_id = self._create_temp_lemma(
+            suffix, language_id=1, value_prefix="multi-en"
+        )
+        first_hebrew = self._create_temp_lemma(
+            suffix, language_id=2, value_prefix="ראשון"
+        )
+        second_hebrew = self._create_temp_lemma(
+            suffix, language_id=2, value_prefix="שני"
+        )
+        try:
+            english_sense = self._primary_sense_id(english_id)
+            self._link_senses(english_sense, self._primary_sense_id(first_hebrew))
+            self._link_senses(english_sense, self._primary_sense_id(second_hebrew))
+
+            response = self.client.get(f"/admin/vocabulary/edit/{english_id}/")
+            body = response.get_data(as_text=True)
+            self.assertIn(self._primary_form_value(first_hebrew), body)
+            self.assertIn(self._primary_form_value(second_hebrew), body)
+            self.assertEqual(2, body.count('action="/admin/vocabulary/unlink-translation/"'))
+        finally:
+            self._delete_temp_lemma(english_id)
+            self._delete_temp_lemma(first_hebrew)
+            self._delete_temp_lemma(second_hebrew)
+
+    def test_admin_can_link_translation_by_exact_word_fallback(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix()
+        english_id = self._create_temp_lemma(
+            suffix, language_id=1, value_prefix="fallback-en"
+        )
+        hebrew_id = self._create_temp_lemma(
+            suffix, language_id=2, value_prefix="גיבוי"
+        )
+        try:
+            response = self.client.post(
+                f"/admin/vocabulary/edit/{english_id}/",
+                data={
+                    "lemma_value": self._primary_form_value(english_id),
+                    "vocalization": "",
+                    "definition": "",
+                    "pos_id": "1",
+                    "state": "published",
+                    "image_path": "",
+                    "translation_word": self._primary_form_value(hebrew_id),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(
+                2,
+                self._translation_link_count(
+                    self._primary_sense_id(english_id),
+                    self._primary_sense_id(hebrew_id),
+                ),
+            )
+        finally:
+            self._delete_temp_lemma(english_id)
+            self._delete_temp_lemma(hebrew_id)
+
+    def test_admin_unlink_removes_both_directions(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix()
+        english_id = self._create_temp_lemma(
+            suffix, language_id=1, value_prefix="unlink-en"
+        )
+        hebrew_id = self._create_temp_lemma(
+            suffix, language_id=2, value_prefix="ביטול"
+        )
+        try:
+            english_sense = self._primary_sense_id(english_id)
+            hebrew_sense = self._primary_sense_id(hebrew_id)
+            self._link_senses(english_sense, hebrew_sense)
+            self.assertEqual(2, self._translation_link_count(english_sense, hebrew_sense))
+
+            response = self.client.post(
+                "/admin/vocabulary/unlink-translation/",
+                data={
+                    "source_sense_id": str(english_sense),
+                    "target_sense_id": str(hebrew_sense),
+                    "lemma_id": str(english_id),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(0, self._translation_link_count(english_sense, hebrew_sense))
+        finally:
+            self._delete_temp_lemma(english_id)
+            self._delete_temp_lemma(hebrew_id)
+
+    def test_admin_translation_search_filters_by_language(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix()
+        hebrew_id = self._create_temp_lemma(
+            suffix, language_id=2, value_prefix="חיפוש"
+        )
+        try:
+            hebrew_word = self._primary_form_value(hebrew_id)
+
+            response = self.client.get(
+                "/admin/vocabulary/search/",
+                query_string={"q": hebrew_word, "language_id": "2"},
+            )
+            self.assertEqual(response.status_code, 200)
+            results = response.get_json()["results"]
+            self.assertIn(hebrew_id, [row["lemma_id"] for row in results])
+
+            wrong_language = self.client.get(
+                "/admin/vocabulary/search/",
+                query_string={"q": hebrew_word, "language_id": "1"},
+            )
+            wrong_results = wrong_language.get_json()["results"]
+            self.assertNotIn(hebrew_id, [row["lemma_id"] for row in wrong_results])
+        finally:
+            self._delete_temp_lemma(hebrew_id)
 
     def test_admin_vocabulary_create_saves_vocalization_and_definition(self):
         self._login_as(self.admin_id, self.admin_username)

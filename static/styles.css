@@ -1661,6 +1661,14 @@ button .btn-lg, .btn .btn-lg {
   background-color: #d95a01;
 }
 
+.btn-light {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+.btn-light:hover, .btn-light:focus, .btn-light:active {
+  color: var(--color-secondary);
+}
+
 .btn-icon {
   padding: 0.5rem 0.75rem;
   font-size: 1rem;
@@ -2155,7 +2163,8 @@ figure .figure-img {
   display: inline-block;
   letter-spacing: 0;
   line-height: 1;
-  margin-right: 8px;
+  margin-left: 4px;
+  margin-right: 4px;
   bottom: 1px;
   position: relative;
 }
@@ -2598,6 +2607,78 @@ figure .figure-img {
 
 .admin-form-actions {
   margin-top: 12px;
+}
+
+.translation-link-picker {
+  position: relative;
+  max-width: 520px;
+}
+
+.translation-search-results {
+  position: absolute;
+  z-index: 20;
+  width: 100%;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+}
+.translation-search-results li {
+  margin: 0;
+}
+.translation-search-results button {
+  width: 100%;
+  text-align: left;
+  font-weight: 400;
+  padding: 8px 16px;
+}
+
+.admin-linked-translations {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.admin-linked-translations ul {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-linked-translations li {
+  display: -webkit-box;
+  display: -moz-box;
+  display: -ms-flexbox;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -moz-box-align: center;
+  -ms-flex-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: start;
+  -moz-box-pack: start;
+  -ms-flex-pack: start;
+  -webkit-justify-content: flex-start;
+  justify-content: flex-start;
+  flex-grow: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (min-width: 375px) {
+  .admin-linked-translations li {
+    flex-wrap: nowrap;
+  }
+}
+.admin-linked-translations li a,
+.admin-linked-translations li .translation-language {
+  display: block;
+  text-wrap: nowrap;
 }
 
 .signup-intro {

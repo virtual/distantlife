@@ -60,8 +60,7 @@
   {% if show_image %}
     <img width="200" height="200" src="{{ url_for('static', filename=pet.imgsrc) }}" alt="{{ image_alt or pet.pet_type }}" />
   {% endif %}
-  <h3>{{ pet.name }}
-  
+  <h3><span class="pet-name">{{ pet.name }}</span>  
     {% if show_gender and (pet.gender_label is defined or pet.gender_icon_class is defined) %}
       <span class="pet-gender">
         <span class="badge badge-info">

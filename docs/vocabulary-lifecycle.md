@@ -40,3 +40,14 @@ Admin screens pass `published_only=False` (and
 `include_unpublished=True` for translations) so drafts remain editable. Quest
 vocabulary remains content-authored: a quest resolves the exact sense IDs it
 references, independent of the set browser.
+
+## Translation links
+
+The admin vocabulary edit page shows every sense of the lemma with its linked
+senses, including the language, target state, and an edit link. Links are read
+in both directions, so a legacy one-sided row still appears.
+
+New links are chosen with a type-ahead search over the opposite language
+(`GET /admin/vocabulary/search/?q=...&language_id=...`). The visible text input
+also works without JavaScript as an exact primary-form fallback. Linking writes
+both directions; unlinking removes both directions.

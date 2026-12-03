@@ -8,7 +8,16 @@ from datetime import datetime, timezone
 from tempfile import mkdtemp
 from urllib.parse import urlencode
 
-from flask import Flask, flash, has_request_context, redirect, render_template, request, session
+from flask import (
+    Flask,
+    flash,
+    has_request_context,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+)
 from flask_babel import Babel
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -55,6 +64,7 @@ from helpers import (
     update_experience,
     usd,
 )
+from lexicon import get_lemma_translation_links, search_lemmas
 from normalization import compute_search_key, has_nikkud, normalize_lemma_form_value
 from quest_content import (
     can_user_access_quest,
@@ -1599,6 +1609,19 @@ def admin_vocabulary():
     )
 
 
+@app.route("/admin/vocabulary/search/")
+@login_required
+@admin_required
+def admin_vocabulary_search():
+    """Admin: type-ahead search for translation link targets."""
+    query = (request.args.get("q") or "").strip()
+    language_id = request.args.get("language_id", type=int) or 0
+    if len(query) < 2 or not language_id:
+        return jsonify(results=[])
+
+    return jsonify(results=search_lemmas(db, query, language_id, limit=15))
+
+
 @app.route("/admin/vocabulary/bulk-action/", methods=["POST"])
 @login_required
 @admin_required
@@ -1720,6 +1743,33 @@ def admin_vocabulary_edit(lemma_id):
         vocalization_row = fallback_vocalization_row
 
     state_options = ["draft", "review", "approved", "published", "archived"]
+    translation_links = get_lemma_translation_links(db, lemma_id)
+    target_language = db.execute(
+        """
+        SELECT id, name, charcode, dir
+        FROM languages
+        WHERE id != ?
+        ORDER BY CASE WHEN id = 1 THEN 0 ELSE 1 END
+        LIMIT 1
+        """,
+        (int(lemma["language_id"]),),
+    ).fetchone()
+
+    def render_edit(**overrides):
+        context = {
+            "lemma": lemma,
+            "pos_options": pos_options,
+            "state_options": state_options,
+            "has_image": has_image,
+            "vocalization": (
+                vocalization_row["value"] if vocalization_row is not None else ""
+            ),
+            "definition": lemma["definition"] or "",
+            "translation_links": translation_links,
+            "target_language": target_language,
+        }
+        context.update(overrides)
+        return render_template("admin/vocabulary_edit.html", **context)
 
     if request.method == "POST":
         new_value = (request.form.get("lemma_value") or "").strip()
@@ -1731,38 +1781,15 @@ def admin_vocabulary_edit(lemma_id):
 
         if new_state not in state_options:
             flash("Choose a valid status.")
-            return render_template(
-                "admin/vocabulary_edit.html",
-                lemma=lemma,
-                pos_options=pos_options,
-                state_options=state_options,
-                has_image=has_image,
-                vocalization=vocalization_row["value"] if vocalization_row is not None else "",
-                definition=lemma["definition"] or "",
-            )
+            return render_edit()
 
         if not new_value:
             flash("Lemma value is required.")
-            return render_template(
-                "admin/vocabulary_edit.html",
-                lemma=lemma,
-                pos_options=pos_options,
-                has_image=has_image,
-                vocalization=vocalization,
-                definition=definition,
-            )
+            return render_edit(vocalization=vocalization, definition=definition)
 
         if has_nikkud(new_value):
             flash("Primary form cannot contain vowel marks (nikkud). Please use the vocalization field for vowelized forms.")
-            return render_template(
-                "admin/vocabulary_edit.html",
-                lemma=lemma,
-                pos_options=pos_options,
-                state_options=state_options,
-                has_image=has_image,
-                vocalization=vocalization_row["value"] if vocalization_row is not None else "",
-                definition=lemma["definition"] or "",
-            )
+            return render_edit()
 
         if (lemma["lang_code"] or "").lower() in {"en", "eng", "english"}:
             new_value = normalize_lemma_form_value(new_value, lemma["lang_code"])
@@ -1812,15 +1839,7 @@ def admin_vocabulary_edit(lemma_id):
             )
         except sqlite3.IntegrityError:
             flash("Cannot update primary form: this value already exists. Please choose a different form or delete the conflicting entry.", 400)
-            return render_template(
-                "admin/vocabulary_edit.html",
-                lemma=lemma,
-                pos_options=pos_options,
-                state_options=state_options,
-                has_image=has_image,
-                vocalization=vocalization_row["value"] if vocalization_row is not None else "",
-                definition=lemma["definition"] or "",
-            )
+            return render_edit()
 
         if vocalization:
             if vocalization_row is not None:
@@ -1856,68 +1875,114 @@ def admin_vocabulary_edit(lemma_id):
             (definition or None, int(lemma["sense_id"])),
         )
 
-        # Admin helper: link a translation by primary form in the preferred language
+        # Link a translation in the opposite language.  The visible input
+        # submits translation_word as a no-JS fallback; the type-ahead widget
+        # also submits the exact translation_lemma_id.
+        translation_lemma_id = request.form.get("translation_lemma_id", type=int)
         translation_word = (request.form.get("translation_word") or "").strip()
-        if translation_word:
-            # Prefer English as the admin helper target; fall back to any available 'en' row
-            pref_row = db.execute("SELECT id FROM languages WHERE charcode = 'en' LIMIT 1").fetchone()
-            if pref_row:
-                pref_lang_id = pref_row["id"]
-                target_lemma_row = db.execute(
+        link_error = None
+        target_lemma = None
+
+        if translation_lemma_id:
+            target_lemma = db.execute(
+                """
+                SELECT l.id, l.language_id, l.state, s.id AS sense_id
+                FROM lemma l
+                JOIN sense s ON s.lemma_id = l.id AND s.is_primary = 1
+                WHERE l.id = ?
+                LIMIT 1
+                """,
+                (int(translation_lemma_id),),
+            ).fetchone()
+            if target_lemma is None:
+                link_error = "The selected translation no longer exists."
+            elif int(target_lemma["id"]) == int(lemma_id):
+                link_error = "A word cannot be linked to itself."
+                target_lemma = None
+            elif target_language is not None and int(target_lemma["language_id"]) != int(
+                target_language["id"]
+            ):
+                link_error = f"Choose a {target_language['name']} word."
+                target_lemma = None
+        elif translation_word and target_language is not None:
+            target_lemma = db.execute(
+                """
+                SELECT l.id, l.language_id, l.state, s.id AS sense_id
+                FROM lemma l
+                JOIN lemma_form lf ON lf.lemma_id = l.id AND lf.is_primary = 1
+                JOIN sense s ON s.lemma_id = l.id AND s.is_primary = 1
+                WHERE l.language_id = ? AND LOWER(lf.search_key) = LOWER(?)
+                LIMIT 1
+                """,
+                (
+                    int(target_language["id"]),
+                    compute_search_key(
+                        translation_word, target_language["charcode"]
+                    ),
+                ),
+            ).fetchone()
+            if target_lemma is None:
+                link_error = (
+                    f"No {target_language['name']} word matches "
+                    f"“{translation_word}”."
+                )
+            elif int(target_lemma["id"]) == int(lemma_id):
+                link_error = "A word cannot be linked to itself."
+                target_lemma = None
+
+        if target_lemma is not None:
+            source_sense_id = int(lemma["sense_id"])
+            target_sense_id = int(target_lemma["sense_id"])
+            for src_id, tgt_id in (
+                (source_sense_id, target_sense_id),
+                (target_sense_id, source_sense_id),
+            ):
+                db.execute(
                     """
-                    SELECT lf.lemma_id
-                    FROM lemma_form lf
-                    WHERE lf.language_id = ? AND lf.is_primary = 1 AND LOWER(lf.value) = LOWER(?)
-                    LIMIT 1
+                    INSERT OR IGNORE INTO sense_translation
+                        (source_sense_id, target_sense_id, relation_type)
+                    VALUES (?, ?, 'exact')
                     """,
-                    (pref_lang_id, translation_word),
-                ).fetchone()
-                if target_lemma_row is not None:
-                    target_lemma_id = int(target_lemma_row["lemma_id"])
-                    source_sense_row = db.execute(
-                        "SELECT id FROM sense WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
-                        (lemma_id,),
-                    ).fetchone()
-                    target_sense_row = db.execute(
-                        "SELECT id FROM sense WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
-                        (target_lemma_id,),
-                    ).fetchone()
-                    if source_sense_row and target_sense_row:
-                        src_id = int(source_sense_row["id"])
-                        tgt_id = int(target_sense_row["id"])
-                        exists = db.execute(
-                            "SELECT 1 FROM sense_translation WHERE source_sense_id = ? AND target_sense_id = ? LIMIT 1",
-                            (src_id, tgt_id),
-                        ).fetchone()
-                        if not exists:
-                            db.execute(
-                                "INSERT INTO sense_translation (source_sense_id, target_sense_id, relation_type) VALUES (?, ?, ?)",
-                                (src_id, tgt_id, "exact"),
-                            )
-                        # ensure reciprocal mapping exists
-                        rev_exists = db.execute(
-                            "SELECT 1 FROM sense_translation WHERE source_sense_id = ? AND target_sense_id = ? LIMIT 1",
-                            (tgt_id, src_id),
-                        ).fetchone()
-                        if not rev_exists:
-                            db.execute(
-                                "INSERT INTO sense_translation (source_sense_id, target_sense_id, relation_type) VALUES (?, ?, ?)",
-                                (tgt_id, src_id, "exact"),
-                            )
+                    (src_id, tgt_id),
+                )
 
         con.commit()
-        flash("Vocabulary updated.")
+        if link_error:
+            flash(link_error, 400)
+        else:
+            flash("Vocabulary updated.")
         return redirect(f"/admin/vocabulary/edit/{lemma_id}/")
 
-    return render_template(
-        "admin/vocabulary_edit.html",
-        lemma=lemma,
-        pos_options=pos_options,
-        state_options=state_options,
-        has_image=has_image,
-        vocalization=vocalization_row["value"] if vocalization_row is not None else "",
-        definition=lemma["definition"] or "",
+    return render_edit()
+
+
+@app.route("/admin/vocabulary/unlink-translation/", methods=["POST"])
+@login_required
+@admin_required
+def admin_vocabulary_unlink_translation():
+    """Admin: remove both directions of a sense translation link."""
+    source_sense_id = request.form.get("source_sense_id", type=int)
+    target_sense_id = request.form.get("target_sense_id", type=int)
+    lemma_id = request.form.get("lemma_id", type=int)
+    redirect_url = (
+        f"/admin/vocabulary/edit/{lemma_id}/" if lemma_id else "/admin/vocabulary/"
     )
+
+    if not source_sense_id or not target_sense_id:
+        flash("Choose a valid translation link.", 400)
+        return redirect(redirect_url)
+
+    db.execute(
+        """
+        DELETE FROM sense_translation
+        WHERE (source_sense_id = ? AND target_sense_id = ?)
+           OR (source_sense_id = ? AND target_sense_id = ?)
+        """,
+        (source_sense_id, target_sense_id, target_sense_id, source_sense_id),
+    )
+    con.commit()
+    flash("Translation link removed.")
+    return redirect(redirect_url)
 
 
 @app.route("/admin/vocabulary/create/", methods=["GET", "POST"])
