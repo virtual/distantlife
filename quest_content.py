@@ -119,128 +119,220 @@ def get_locale_view(quest_obj, locale):
     return view
 
 
+def _prefers_vocalized_forms(db, language_id):
+    """Return True when display forms in this language use vowel marks."""
+    row = db.execute(
+        "SELECT charcode FROM languages WHERE id = ? LIMIT 1",
+        (int(language_id),),
+    ).fetchone()
+    return bool(row and str(row["charcode"]).lower() == "he")
+
+
+def _select_form(rows, prefer_vocalized=False):
+    """Pick the best display form from lemma_form rows."""
+    from normalization import has_nikkud
+
+    if prefer_vocalized:
+        for row in rows:
+            value = row["value"]
+            if value and not int(row["is_primary"] or 0) and has_nikkud(value):
+                return value
+
+    for row in rows:
+        if int(row["is_primary"] or 0) == 1 and row["value"]:
+            return row["value"]
+
+    for row in rows:
+        if row["value"]:
+            return row["value"]
+
+    return None
+
+
+def _form_for_sense(db, sense_id, language_id, prefer_vocalized=False):
+    """Return the display form for a sense in a language, or None."""
+    rows = db.execute(
+        """
+        SELECT lf.value, lf.is_primary
+        FROM sense s
+        JOIN lemma_form lf ON lf.lemma_id = s.lemma_id AND lf.language_id = ?
+        WHERE s.id = ?
+        ORDER BY lf.is_primary DESC, lf.id ASC
+        """,
+        (int(language_id), int(sense_id)),
+    ).fetchall()
+    return _select_form(rows, prefer_vocalized)
+
+
+def _sense_language_id(db, sense_id):
+    """Return the language ID of the lemma owning a sense, or None."""
+    row = db.execute(
+        """
+        SELECT l.language_id
+        FROM sense s
+        JOIN lemma l ON l.id = s.lemma_id
+        WHERE s.id = ?
+        LIMIT 1
+        """,
+        (int(sense_id),),
+    ).fetchone()
+    return int(row["language_id"]) if row is not None else None
+
+
+def _first_translated_sense(db, sense_id, language_id):
+    """Return the first sense linked to sense_id in the requested language."""
+    from lexicon import get_sense_translations
+
+    translations = get_sense_translations(db, int(sense_id), int(language_id))
+    if not translations:
+        return None
+    return int(translations[0]["sense_id"])
+
+
+def _resolve_vocabulary_target(db, target, learning_lang_id):
+    """Resolve a quest target to ``(sense_id, surface_text)``.
+
+    Numeric targets are canonical sense IDs; legacy word IDs and lemma IDs are
+    still accepted through ``resolve_canonical_sense_id``. Text targets are
+    matched against surface forms.
+    """
+    from helpers import resolve_canonical_sense_id
+
+    if isinstance(target, int):
+        return resolve_canonical_sense_id(target), None
+    if isinstance(target, str) and target.strip().isdigit():
+        return resolve_canonical_sense_id(int(target.strip())), None
+
+    text = str(target or "").strip()
+    if not text:
+        return None, None
+
+    result = db.execute(
+        """
+        SELECT lf.lemma_id
+        FROM lemma_form lf
+        WHERE lf.language_id = ? AND LOWER(lf.value) = LOWER(?)
+        ORDER BY lf.is_primary DESC, lf.id ASC
+        LIMIT 1
+        """,
+        (int(learning_lang_id), text),
+    ).fetchone()
+    if result is None:
+        result = db.execute(
+            """
+            SELECT lf.lemma_id
+            FROM lemma_form lf
+            WHERE LOWER(lf.value) = LOWER(?)
+            ORDER BY lf.is_primary DESC, lf.id ASC
+            LIMIT 1
+            """,
+            (text,),
+        ).fetchone()
+    if result is None:
+        return None, text
+
+    sense = db.execute(
+        "SELECT id FROM sense WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
+        (int(result["lemma_id"]),),
+    ).fetchone()
+    return (int(sense["id"]) if sense is not None else None), text
+
+
 def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, preferred_lang_id):
     """
-    Get vocabulary targets with translations using the lemma-based schema.
-    
+    Get vocabulary targets with translations using the sense-based schema.
+
+    Targets may be sense IDs (preferred), legacy word IDs, lemma IDs, or
+    surface text. Each target resolves to a sense, then maps into the
+    learner's language through ``sense_translation``. This makes content
+    authored from either language side resolve correctly in both directions.
+
     Args:
-        vocabulary_targets: list of words in the learning language
+        vocabulary_targets: list of sense IDs or surface forms
         learning_lang_id: language ID of the learning language
-        preferred_lang_id: language ID of the preferred language
-    
+        preferred_lang_id: language ID of the preferred (native) language
+
     Returns:
         list of dicts with 'word' (learning lang) and 'translation' (preferred lang)
     """
     from connections import get_db_connection
-    from normalization import has_nikkud
-    
+
     db = get_db_connection()
-    logger.info("get_vocabulary_with_translations called: targets=%s learning_lang_id=%s preferred_lang_id=%s", vocabulary_targets, learning_lang_id, preferred_lang_id)
+    logger.info(
+        "get_vocabulary_with_translations called: targets=%s learning_lang_id=%s preferred_lang_id=%s",
+        vocabulary_targets,
+        learning_lang_id,
+        preferred_lang_id,
+    )
+
+    prefer_vocalized = _prefers_vocalized_forms(db, learning_lang_id)
     vocabulary_with_translations = []
-    
+
     for target in vocabulary_targets:
-        lemma_id = None
-        word_str = None
-
-        # New canonical contract: vocabulary target is a lemma ID.
-        if isinstance(target, int):
-            lemma_id = target
-        elif isinstance(target, str) and target.strip().isdigit():
-            lemma_id = int(target.strip())
-        else:
-            word_str = str(target)
-
-        if lemma_id is not None:
-            # Get primary (unvocalized) form
-            primary_form = db.execute(
-                """
-                SELECT value
-                FROM lemma_form
-                WHERE lemma_id = ? AND language_id = ? AND is_primary = 1
-                LIMIT 1
-                """,
-                (lemma_id, learning_lang_id),
-            ).fetchone()
-
-            # Look for a vocalized (nikkud) form in non-primary lemma_form rows
-            vocalized_form = None
-            vocal_rows = db.execute(
-                """
-                SELECT value
-                FROM lemma_form
-                WHERE lemma_id = ? AND language_id = ? AND (is_primary = 0 OR is_primary IS NULL)
-                ORDER BY id ASC
-                """,
-                (lemma_id, learning_lang_id),
-            ).fetchall()
-            for vr in vocal_rows:
-                if vr and vr['value'] and has_nikkud(vr['value']):
-                    vocalized_form = vr['value']
-                    break
-
-            if vocalized_form:
-                word_str = vocalized_form
-            elif primary_form is not None:
-                word_str = primary_form['value']
-            else:
-                # Keep deterministic fallback text in UI for bad references.
-                word_str = f"#{lemma_id}"
-        else:
-            # Legacy contract: vocabulary target is surface text.
-            result = db.execute("""
-                SELECT lf.lemma_id
-                FROM lemma_form lf
-                WHERE lf.language_id = ? AND LOWER(lf.value) = LOWER(?)
-                LIMIT 1
-            """, (learning_lang_id, word_str)).fetchone()
-            if result is not None:
-                lemma_id = int(result['lemma_id'])
-
-        logger.info("Resolving target=%s -> lemma_id=%s word_str=%s", target, lemma_id, word_str)
-        
+        sense_id, surface_text = _resolve_vocabulary_target(
+            db, target, learning_lang_id
+        )
+        word = None
         translation = None
-        if lemma_id is not None:
-            # Get the primary sense for this lemma.
-            sense_result = db.execute("""
-                SELECT s.id
-                FROM sense s
-                WHERE s.lemma_id = ? AND s.is_primary = 1
-                LIMIT 1
-            """, (int(lemma_id),)).fetchone()
-            
-            if sense_result:
-                source_sense_id = sense_result['id']
-                
-                # Find the translated sense via sense_translation
-                trans_sense_result = db.execute("""
-                    SELECT st.target_sense_id
-                    FROM sense_translation st
-                    WHERE st.source_sense_id = ?
-                    LIMIT 1
-                """, (source_sense_id,)).fetchone()
-                
-                if trans_sense_result:
-                    target_sense_id = trans_sense_result['target_sense_id']
-                    
-                    # Get the lemma for the target sense and find its form in preferred language
-                    trans_form_result = db.execute("""
-                        SELECT lf.value
-                        FROM lemma_form lf
-                        JOIN sense s ON s.lemma_id = lf.lemma_id
-                        WHERE s.id = ? AND lf.language_id = ? AND lf.is_primary = 1
-                        LIMIT 1
-                    """, (target_sense_id, preferred_lang_id)).fetchone()
-                    
-                    if trans_form_result:
-                        translation = trans_form_result['value']
-        
-        # TODO: also return the vocalized form in the learning language if available 
-        vocabulary_with_translations.append({
-            'word': word_str,
-            'translation': translation or '?'
-        })
-        logger.info("Result for target=%s: lemma_id=%s word=%s translation=%s", target, lemma_id, word_str, translation or '?')
-    
+
+        if sense_id is not None:
+            sense_language_id = _sense_language_id(db, sense_id)
+
+            if sense_language_id == learning_lang_id:
+                learning_sense_id = sense_id
+            else:
+                learning_sense_id = _first_translated_sense(
+                    db, sense_id, learning_lang_id
+                )
+
+            if learning_sense_id is not None:
+                word = _form_for_sense(
+                    db, learning_sense_id, learning_lang_id, prefer_vocalized
+                )
+
+            if sense_language_id == preferred_lang_id:
+                translation = _form_for_sense(db, sense_id, preferred_lang_id)
+            else:
+                preferred_sense_id = _first_translated_sense(
+                    db, sense_id, preferred_lang_id
+                )
+                if preferred_sense_id is not None:
+                    translation = _form_for_sense(
+                        db, preferred_sense_id, preferred_lang_id
+                    )
+
+            if word is None and surface_text:
+                # Fall back to the authored surface form before showing an ID.
+                word = surface_text
+
+            if word is None:
+                # Keep bad references visible instead of silently dropping them.
+                word = f"#{int(sense_id)}"
+                logger.warning(
+                    "Vocabulary target %s has no form in learning language %s",
+                    target,
+                    learning_lang_id,
+                )
+        elif surface_text:
+            word = surface_text
+
+        if word is None:
+            word = "?"
+
+        vocabulary_with_translations.append(
+            {
+                "word": word,
+                "translation": translation or "?",
+            }
+        )
+        logger.info(
+            "Result for target=%s: sense_id=%s word=%s translation=%s",
+            target,
+            sense_id,
+            word,
+            translation or "?",
+        )
+
     return vocabulary_with_translations
 
 

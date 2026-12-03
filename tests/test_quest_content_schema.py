@@ -2,9 +2,11 @@ import unittest
 from pathlib import Path
 
 import tests.support  # noqa: F401  (provides an isolated SQLITE_DB_PATH)
+from normalization import strip_nikkud
 from quest_content import (
     apply_personalization,
     get_locale_view,
+    get_vocabulary_with_translations,
     load_and_personalize_quest,
     load_episode_from_quest,
     load_quest_content,
@@ -153,6 +155,41 @@ class QuestRuntimeTestCase(unittest.TestCase):
         self.assertIn("resolved_vocabulary_target_ids", episode)
         self.assertIsInstance(episode["resolved_vocabulary_target_ids"], list)
         self.assertGreater(len(episode["resolved_vocabulary_target_ids"]), 0)
+
+
+class QuestVocabularyDirectionTestCase(unittest.TestCase):
+    """Quest targets must resolve into the learner's language, both ways."""
+
+    # Garden Adventure targets: sense IDs authored on the Hebrew side.
+    TARGETS = [136, 138, 140, 142, 150]
+    ENGLISH = ["hunger", "basket", "garden", "seed", "carrot"]
+    HEBREW = ["רעב", "סל", "גן", "זרע", "גזר"]
+
+    def test_english_learner_resolves_hebrew_targets(self):
+        vocabulary = get_vocabulary_with_translations(
+            self.TARGETS, learning_lang_id=1, preferred_lang_id=2
+        )
+        self.assertEqual(self.ENGLISH, [item["word"] for item in vocabulary])
+        self.assertEqual(self.HEBREW, [item["translation"] for item in vocabulary])
+
+    def test_hebrew_learner_still_resolves_hebrew_targets(self):
+        vocabulary = get_vocabulary_with_translations(
+            self.TARGETS, learning_lang_id=2, preferred_lang_id=1
+        )
+        self.assertEqual(
+            self.HEBREW,
+            [strip_nikkud(item["word"]) for item in vocabulary],
+        )
+        self.assertEqual(self.ENGLISH, [item["translation"] for item in vocabulary])
+
+    def test_no_target_falls_back_to_an_id_placeholder(self):
+        for learning, preferred in ((1, 2), (2, 1)):
+            vocabulary = get_vocabulary_with_translations(
+                self.TARGETS, learning_lang_id=learning, preferred_lang_id=preferred
+            )
+            for item in vocabulary:
+                self.assertNotIn("#", item["word"])
+                self.assertNotEqual("?", item["translation"])
 
 
 class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):

@@ -30,7 +30,7 @@
       </div>
       <div class="quiz-actions">
         {% if next_episode_url %}
-          <a class="btn btn-primary btn-lg" href="{{ next_episode_url }}">{{ _('ui.quests.next_episode_continue') or 'Continue to next episode' }}</a>
+          <a class="btn btn-primary btn-lg" href="{{ next_episode_url }}">{{ _('ui.quests.next_episode_continue') }}</a>
         {% endif %}
         <form method="get" action="{{ url_for('quiz_episode', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" style="display:inline;">
           <input type="hidden" name="restart" value="1" />
@@ -102,7 +102,7 @@
                 {% if quiz_step.prompt %}
                   <legend class="sr-only">{{ quiz_step.prompt }}</legend>
                 {% else %}
-                  <legend class="sr-only">{{ _('ui.quests.choose_answer') or 'Choose an answer' }}</legend>
+                  <legend class="sr-only">{{ _('ui.quests.choose_answer') }}</legend>
                 {% endif %}
                 <div class="quiz-choice-group" role="radiogroup" aria-labelledby="">
                   {% for option in quiz_step.question.options or [] %}
@@ -115,7 +115,7 @@
               </fieldset>
             {% elif quiz_step.step_type == 'count_sequence' %}
               <fieldset class="quiz-choice-fieldset">
-                <legend class="sr-only">{{ _('ui.quests.choose_sequence') or 'Choose a sequence' }}</legend>
+                <legend class="sr-only">{{ _('ui.quests.choose_sequence') }}</legend>
                 <div class="quiz-choice-group" role="radiogroup" aria-labelledby="">
                   {% for option in quiz_step.question.options or [] %}
                     {% if option is iterable and option is not string %}

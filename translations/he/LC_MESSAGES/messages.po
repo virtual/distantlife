@@ -139,6 +139,10 @@ msgstr "עריכה"
 msgid "ui.remove_word_from_set"
 msgstr "הסר מרשימת מילים"
 
+#: templates/editset.html:40
+msgid "ui.remove_word_confirm"
+msgstr "להסיר?"
+
 #: templates/editset.html:40 templates/editset.html:42
 msgid "ui.delete"
 msgstr "מחיקה"
@@ -198,6 +202,10 @@ msgstr "שנה שם"
 #: templates/list.html:48 templates/petedit.html:50
 msgid "ui.abandon"
 msgstr "נטוש חיה"
+
+#: templates/list.html:46 templates/petedit.html:45
+msgid "ui.abandon_pet_confirm"
+msgstr "האם אתה בטוח שברצונך להסיר את החיה שלך?"
 
 #: templates/login.html:4 templates/login.html:18
 msgid "ui.auth.log_in"
@@ -592,6 +600,10 @@ msgstr "בחן את הידע שלך"
 msgid "ui.quests.next_episode"
 msgstr "הפרק הבא"
 
+#: templates/quiz.html:33
+msgid "ui.quests.next_episode_continue"
+msgstr "המשך לפרק הבא"
+
 #: templates/quiz.html:8
 msgid "ui.quests.submit_quiz"
 msgstr "הגש בחינה"
@@ -603,6 +615,14 @@ msgstr "שאלה"
 #: templates/quiz.html:20
 msgid "ui.quests.type_answer"
 msgstr "הקלד את תשובתך..."
+
+#: templates/quiz.html:105
+msgid "ui.quests.choose_answer"
+msgstr "בחר תשובה"
+
+#: templates/quiz.html:118
+msgid "ui.quests.choose_sequence"
+msgstr "בחר רצף"
 
 #: templates/quiz.html:35
 msgid "ui.quests.select_correct_order"
