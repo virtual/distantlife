@@ -76,10 +76,14 @@ The importer keeps Hebrew as the primary lemma form, stores vocalized Hebrew as 
 At `/admin/vocabulary/`, admins can:
 
 - **Search & Filter**: Find vocabulary by lemma value with pagination (20/50/100 rows per page)
-- **Create**: Add new vocabulary entries with language, part-of-speech, optional image path
+- **Create**: Add new vocabulary entries with language, part-of-speech, optional image path, and a duplicate check before save
 - **Edit**: Modify existing primary form, vocalization, definition, Part of Speech (POS), and image paths
 - **Bulk Actions**: Select multiple vocabulary items and publish or archive in batch
 - **View Usage**: See how many word sets each vocabulary item appears in
+
+Creating a lemma shows similar existing vocabulary as you type. Saving an exact
+duplicate of an existing primary form in the same language is blocked unless the
+admin explicitly chooses **Create anyway** for an intentional homonym.
 
 #### Upload Vocabulary CSV
 

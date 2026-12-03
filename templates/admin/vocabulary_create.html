@@ -9,7 +9,30 @@
   {{ csrf_field() }}
   <div>
     <label for="lemma_value">Primary form</label><br>
-    <input id="lemma_value" name="lemma_value" type="text" required>
+    <input id="lemma_value" name="lemma_value" type="text" value="{{ lemma_value or '' }}" required>
+  </div>
+
+  <div class="admin-duplicate-panel" data-duplicate-search-url="/admin/vocabulary/search/">
+    <p class="help">Choose a language and type a primary form to see similar existing vocabulary.</p>
+    <ul class="admin-duplicate-results panel panel-light" data-duplicate-results aria-live="polite" hidden></ul>
+
+    {% if duplicate_matches %}
+    <div class="admin-duplicate-warning alert alert-warning" role="alert">
+      <p><strong>This primary form already exists:</strong></p>
+      <ul>
+        {% for match in duplicate_matches %}
+        <li>
+          <a href="/admin/vocabulary/edit/{{ match['lemma_id'] }}/">{{ match['word'] }}</a>
+          <span class="admin-duplicate-meta">{{ match['state'] }}{% if match['gloss'] %}: {{ match['gloss'] }}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <label class="admin-duplicate-override">
+        <input type="checkbox" name="allow_duplicate" value="1">
+        Create anyway (different sense)
+      </label>
+    </div>
+    {% endif %}
   </div>
 
   <div>
@@ -27,7 +50,7 @@
     <select id="language_id" name="language_id" required>
       <option value="">Choose language</option>
       {% for language in languages %}
-      <option value="{{ language['id'] }}">{{ language['name'] }}{% if language['charcode'] %} ({{ language['charcode'] }}){% endif %}</option>
+      <option value="{{ language['id'] }}" {% if language['id']|int == language_id %}selected="selected"{% endif %}>{{ language['name'] }}{% if language['charcode'] %} ({{ language['charcode'] }}){% endif %}</option>
       {% endfor %}
     </select>
   </div>
@@ -37,7 +60,7 @@
     <select id="pos_id" name="pos_id" required>
       <option value="">Choose part of speech</option>
       {% for pos in pos_options %}
-      <option value="{{ pos['id'] }}">{{ pos['type'] }}</option>
+      <option value="{{ pos['id'] }}" {% if pos['id']|int == pos_id %}selected="selected"{% endif %}>{{ pos['type'] }}</option>
       {% endfor %}
     </select>
   </div>
@@ -46,7 +69,7 @@
     <label for="state">Status</label><br>
     <select id="state" name="state">
       {% for st in state_options %}
-      <option value="{{ st }}" {% if st == 'draft' %}selected="selected"{% endif %}>{{ st }}</option>
+      <option value="{{ st }}" {% if st == state %}selected="selected"{% endif %}>{{ st }}</option>
       {% endfor %}
     </select>
   </div>
@@ -54,7 +77,7 @@
   {% if has_image %}
   <div>
     <label for="image_path">Image Path</label><br>
-    <input id="image_path" name="image_path" type="text" placeholder="/files/...">
+    <input id="image_path" name="image_path" type="text" value="{{ image_path or '' }}" placeholder="/files/...">
   </div>
   {% endif %}
 
@@ -63,4 +86,5 @@
     <a href="/admin/vocabulary/">Back to list</a>
   </div>
 </form>
+<script defer src="{{ url_for('static', filename='admin-vocabulary-duplicates.js') }}"></script>
 {% endblock %}

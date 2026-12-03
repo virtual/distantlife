@@ -64,8 +64,8 @@ from helpers import (
     update_experience,
     usd,
 )
-from lexicon import get_lemma_translation_links, search_lemmas
-from normalization import compute_search_key, has_nikkud, normalize_lemma_form_value
+from lexicon import find_duplicate_lemmas, get_lemma_translation_links, search_lemmas
+from normalization import compute_search_key, has_nikkud, normalize_lemma_form_value, strip_nikkud
 from pos import parse_pos_id, pos_id_exists
 from quest_content import (
     can_user_access_quest,
@@ -2013,6 +2013,24 @@ def admin_vocabulary_create():
     ).fetchall()
     state_options = ["draft", "review", "approved", "published", "archived"]
 
+    def render_create(**overrides):
+        context = {
+            "languages": languages,
+            "pos_options": pos_options,
+            "state_options": state_options,
+            "has_image": has_image,
+            "lemma_value": "",
+            "vocalization": "",
+            "definition": "",
+            "language_id": 0,
+            "pos_id": 0,
+            "state": "draft",
+            "image_path": "",
+            "duplicate_matches": [],
+        }
+        context.update(overrides)
+        return render_template("admin/vocabulary_create.html", **context)
+
     if request.method == "POST":
         lemma_value = (request.form.get("lemma_value") or "").strip()
         vocalization = (request.form.get("vocalization") or "").strip()
@@ -2022,29 +2040,23 @@ def admin_vocabulary_create():
         image_path = (request.form.get("image_path") or "").strip()
         state = (request.form.get("state") or "draft").strip()
 
+        form_values = {
+            "lemma_value": lemma_value,
+            "vocalization": vocalization,
+            "definition": definition,
+            "language_id": language_id,
+            "pos_id": pos_id,
+            "state": state,
+            "image_path": image_path,
+        }
+
         if not lemma_value or not language_id or not pos_id or not pos_id_exists(db, pos_id):
             flash("Lemma, language, and a valid part of speech are required.")
-            return render_template(
-                "admin/vocabulary_create.html",
-                languages=languages,
-                pos_options=pos_options,
-                state_options=state_options,
-                has_image=has_image,
-                vocalization=vocalization,
-                definition=definition,
-            )
+            return render_create(**form_values)
 
         if state not in state_options:
             flash("Choose a valid status.")
-            return render_template(
-                "admin/vocabulary_create.html",
-                languages=languages,
-                pos_options=pos_options,
-                state_options=state_options,
-                has_image=has_image,
-                vocalization=vocalization,
-                definition=definition,
-            )
+            return render_create(**form_values)
 
         language_row = db.execute(
             "SELECT id, charcode FROM languages WHERE id = ? LIMIT 1",
@@ -2052,19 +2064,25 @@ def admin_vocabulary_create():
         ).fetchone()
         if language_row is None:
             flash("Invalid language.")
-            return render_template(
-                "admin/vocabulary_create.html",
-                languages=languages,
-                pos_options=pos_options,
-                state_options=state_options,
-                has_image=has_image,
-                vocalization=vocalization,
-                definition=definition,
-            )
+            return render_create(**form_values)
 
         lang_code = (language_row["charcode"] or "")
+        if has_nikkud(lemma_value):
+            flash("Primary form cannot contain vowel marks (nikkud). Please use the vocalization field for vowelized forms.")
+            return render_create(**form_values)
+
         if lang_code.lower() in {"en", "eng", "english"}:
             lemma_value = normalize_lemma_form_value(lemma_value, lang_code)
+            form_values["lemma_value"] = lemma_value
+
+        duplicate_matches = find_duplicate_lemmas(db, lemma_value, language_id)
+        allow_duplicate = request.form.get("allow_duplicate") == "1"
+        if duplicate_matches and not allow_duplicate:
+            flash(
+                "A lemma with this primary form already exists. Review the matches "
+                "below, or choose “Create anyway” if this is a different sense."
+            )
+            return render_create(**form_values, duplicate_matches=duplicate_matches)
 
         lemma_id = db.execute(
             "INSERT INTO lemma (language_id, pos_id, pronunciation, audiopath) VALUES (?, ?, ?, ?)",
@@ -2132,15 +2150,7 @@ def admin_vocabulary_create():
         flash("Vocabulary created.")
         return redirect(f"/admin/vocabulary/edit/{lemma_id}/")
 
-    return render_template(
-        "admin/vocabulary_create.html",
-        languages=languages,
-        pos_options=pos_options,
-        state_options=state_options,
-        has_image=has_image,
-        vocalization="",
-        definition="",
-    )
+    return render_create()
 
 
 @app.route("/admin/upload/", methods=["GET", "POST"])

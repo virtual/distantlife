@@ -176,6 +176,55 @@ def get_lemma_translation_links(db, lemma_id):
     ]
 
 
+def find_duplicate_lemmas(db, text, language_id, exclude_lemma_id=None, limit=10):
+    """Return lemmas whose primary form has the same normalized search key.
+
+    The comparison is language-specific and uses the same search key as normal
+    lookups, so English case and Hebrew niqqud do not create false negatives.
+    """
+    text = (text or "").strip()
+    if not text or not language_id or limit < 1:
+        return []
+
+    language = _query_one(
+        db, "SELECT charcode FROM languages WHERE id = ?", (int(language_id),)
+    )
+    if language is None:
+        return []
+
+    key = compute_search_key(text, language["charcode"])
+    if not key:
+        return []
+
+    params = [int(language_id), key]
+    exclude_sql = ""
+    if exclude_lemma_id is not None:
+        exclude_sql = " AND l.id != ?"
+        params.append(int(exclude_lemma_id))
+    params.append(limit)
+
+    rows = _query_all(
+        db,
+        f"""
+        SELECT l.id AS lemma_id,
+               lf.value AS word,
+               l.state,
+               (SELECT s.gloss
+                  FROM sense s
+                 WHERE s.lemma_id = l.id AND s.is_primary = 1
+                 LIMIT 1) AS gloss
+        FROM lemma l
+        JOIN lemma_form lf ON lf.lemma_id = l.id AND lf.is_primary = 1
+        WHERE l.language_id = ?
+          AND lf.search_key = ?{exclude_sql}
+        ORDER BY l.id ASC
+        LIMIT ?
+        """,
+        tuple(params),
+    )
+    return [dict(row) for row in rows]
+
+
 def search_lemmas(db, text, language_id, limit=15):
     """Search primary forms in one language and return one row per lemma."""
     text = (text or "").strip()

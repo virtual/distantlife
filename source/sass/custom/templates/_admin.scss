@@ -39,6 +39,22 @@
   }
 }
  
+.admin-duplicate-panel {
+  max-width: 520px;
+  margin: 8px 0 16px;
+}
+
+.admin-duplicate-results {
+  li {
+    padding: $gutter * .5 $gutter;
+    border-bottom: 1px solid $theme-card-border;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+}
+
 .admin-linked-translations {
   margin-top: 30px;
   padding-top: 20px;

@@ -77,6 +77,7 @@ class AdminRouteTestCase(unittest.TestCase):
         return [row["name"] for row in rows]
 
     def _create_temp_lemma(self, value_suffix, language_id=1, pos_id=1, value_prefix="bulk"):
+        value = f"{value_prefix}-{value_suffix}"
         lemma_id = self.db.execute(
             "INSERT INTO lemma (language_id, pos_id, pronunciation, audiopath) VALUES (?, ?, ?, ?)",
             (int(language_id), int(pos_id), "", None),
@@ -86,7 +87,7 @@ class AdminRouteTestCase(unittest.TestCase):
             INSERT INTO lemma_form (lemma_id, language_id, form_type, script, value, search_key, is_primary)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (lemma_id, int(language_id), "surface", "Latn", f"{value_prefix}-{value_suffix}", f"{value_prefix}-{value_suffix}", 1),
+            (lemma_id, int(language_id), "surface", "Latn", value, value.lower(), 1),
         )
         self.db.execute(
             "INSERT INTO sense (lemma_id, part_of_speech, is_primary) VALUES (?, ?, ?)",
@@ -486,6 +487,153 @@ class AdminRouteTestCase(unittest.TestCase):
             self.assertNotIn(hebrew_id, [row["lemma_id"] for row in wrong_results])
         finally:
             self._delete_temp_lemma(hebrew_id)
+
+    def test_admin_vocabulary_create_page_has_duplicate_check(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        response = self.client.get("/admin/vocabulary/create/")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("admin-duplicate-panel", body)
+        self.assertIn("admin-vocabulary-duplicates.js", body)
+
+    def test_admin_vocabulary_create_blocks_exact_duplicate(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix().lower()
+        value = f"dupe-{suffix}"
+        noun_id = self._get_word_type_id("noun")
+        existing_id = self._create_temp_lemma(
+            suffix,
+            language_id=1,
+            pos_id=noun_id,
+            value_prefix="dupe",
+        )
+        try:
+            response = self.client.post(
+                "/admin/vocabulary/create/",
+                data={
+                    "lemma_value": value,
+                    "vocalization": "",
+                    "definition": "",
+                    "language_id": "1",
+                    "pos_id": str(noun_id),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 200)
+            body = response.get_data(as_text=True)
+            self.assertIn("already exists", body)
+            self.assertIn(f"/admin/vocabulary/edit/{existing_id}/", body)
+            self.assertIn('name="allow_duplicate"', body)
+
+            count = self.db.execute(
+                "SELECT COUNT(*) AS count FROM lemma_form WHERE value = ?",
+                (value,),
+            ).fetchone()["count"]
+            self.assertEqual(1, count)
+        finally:
+            self._delete_temp_lemma(existing_id)
+
+    def test_admin_vocabulary_create_allows_duplicate_with_override(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix().lower()
+        value = f"dupe-override-{suffix}"
+        noun_id = self._get_word_type_id("noun")
+        existing_id = self._create_temp_lemma(
+            suffix,
+            language_id=1,
+            pos_id=noun_id,
+            value_prefix="dupe-override",
+        )
+        new_id = None
+        try:
+            response = self.client.post(
+                "/admin/vocabulary/create/",
+                data={
+                    "lemma_value": value,
+                    "vocalization": "",
+                    "definition": "",
+                    "language_id": "1",
+                    "pos_id": str(noun_id),
+                    "allow_duplicate": "1",
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+
+            location = response.headers.get("Location", "")
+            new_id = int(location.rstrip("/").split("/")[-1])
+            count = self.db.execute(
+                "SELECT COUNT(*) AS count FROM lemma_form WHERE value = ?",
+                (value,),
+            ).fetchone()["count"]
+            self.assertEqual(2, count)
+        finally:
+            if new_id is not None:
+                self._delete_temp_lemma(new_id)
+            self._delete_temp_lemma(existing_id)
+
+    def test_admin_vocabulary_create_allows_same_form_in_other_language(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix().lower()
+        value = f"cross-lang-{suffix}"
+        noun_id = self._get_word_type_id("noun")
+        existing_id = self._create_temp_lemma(
+            suffix,
+            language_id=1,
+            pos_id=noun_id,
+            value_prefix="cross-lang",
+        )
+        new_id = None
+        try:
+            response = self.client.post(
+                "/admin/vocabulary/create/",
+                data={
+                    "lemma_value": value,
+                    "vocalization": "",
+                    "definition": "",
+                    "language_id": "2",
+                    "pos_id": str(noun_id),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+
+            location = response.headers.get("Location", "")
+            new_id = int(location.rstrip("/").split("/")[-1])
+        finally:
+            if new_id is not None:
+                self._delete_temp_lemma(new_id)
+            self._delete_temp_lemma(existing_id)
+
+    def test_admin_vocabulary_create_rejects_nikkud_primary(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        response = self.client.post(
+            "/admin/vocabulary/create/",
+            data={
+                "lemma_value": "שָׁלוֹם",
+                "vocalization": "",
+                "definition": "",
+                "language_id": "2",
+                "pos_id": str(self._get_word_type_id("noun")),
+            },
+            follow_redirects=False,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            "cannot contain vowel marks",
+            response.get_data(as_text=True),
+        )
+
+        count = self.db.execute(
+            "SELECT COUNT(*) AS count FROM lemma_form WHERE value = ?",
+            ("שָׁלוֹם",),
+        ).fetchone()["count"]
+        self.assertEqual(0, count)
 
     def test_admin_vocabulary_create_saves_vocalization_and_definition(self):
         self._login_as(self.admin_id, self.admin_username)
