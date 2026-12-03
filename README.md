@@ -325,6 +325,68 @@ memurai.exe --service-start # run once to ensure service is started
 bash scripts/dev.sh
 ```
 
+### Deployment notes
+
+- Set `FLASK_ENV=production` and a strong `SECRET_KEY`; the app refuses to
+  start in production without one.
+- Sessions are `HttpOnly` and `SameSite=Lax`. Secure cookies and HSTS are
+  enabled by default in production; override with `SESSION_COOKIE_SECURE=0`
+  only for plain-HTTP deployments.
+- Enable `TRUST_PROXY=1` only when running behind a trusted reverse proxy.
+- Request bodies (including CSV uploads) are limited to 2 MiB by default;
+  adjust with `MAX_UPLOAD_BYTES`.
+- Write-heavy routes have per-user/IP rate limits, and responses include a
+  report-only Content-Security-Policy. See
+  `docs/phase5-hardening-followups.md`.
+- Redis remains the production default for sessions and rate limiting.
+
+See `docs/phase4-hardening.md` for the full checklist.
+
+### Testing and a clean database
+
+The test suite builds its own disposable database, so it does not touch
+`distantlife.db` and does not require Redis:
+
+```sh
+bash scripts/bootstrap.sh # one-time setup (venv, Python deps, npm deps, seed DB)
+bash scripts/test.sh      # full suite
+bash scripts/test.sh --fast
+ruff check .              # lint
+```
+
+Dependencies are pinned: `requirements.txt` lists the runtime packages and
+`requirements.lock` is the fully resolved set used by CI.
+`requirements-dev.txt` adds Ruff and pip-audit. The GitHub Actions workflow in
+`.github/workflows/ci.yml` runs the test suite on Python 3.12, lints, and
+verifies that `static/styles.css` is rebuilt from the Sass sources. A weekly
+workflow audits the runtime lock with `pip-audit`.
+
+Line endings are normalized to LF by `.gitattributes` and `.editorconfig`
+(Windows batch scripts would use CRLF). If an editor or tool reintroduces
+CRLF, run `git add --renormalize .` to restage the LF versions.
+
+`scripts/bootstrap.sh` creates `.local/dev.db` from `schema_current.sql` plus
+`tests/fixtures/min_seed.sql`. To run the app against it without Redis:
+
+```sh
+export SQLITE_DB_PATH=.local/dev.db
+export SESSION_TYPE=filesystem
+export RATELIMIT_STORAGE_URI=memory://
+flask --app application run
+```
+
+`schema_current.sql` is the canonical structure-only schema for new databases.
+The older `schema.sql` is retained for history. See
+`docs/phase2-db-test-ci-plan.md` and `docs/phase3-ci.md` for the database, test,
+and CI workflow details.
+
+## OpenCode
+
+```sh
+wsl -d Ubuntu
+opencode
+```
+
 ## Story generation
 
 Jupyter (llama 3.1 and dictalm2.0)

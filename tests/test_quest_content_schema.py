@@ -1,17 +1,18 @@
 import unittest
 from pathlib import Path
 
+import tests.support  # noqa: F401  (provides an isolated SQLITE_DB_PATH)
 from quest_content import (
-    load_quest_content,
-    validate_quest_file,
-    validate_quest_content,
-    resolve_gender_variant,
-    replace_tokens,
     apply_personalization,
+    get_locale_view,
     load_and_personalize_quest,
     load_episode_from_quest,
+    load_quest_content,
+    replace_tokens,
+    resolve_gender_variant,
+    validate_quest_content,
+    validate_quest_file,
 )
-from quest_content import get_locale_view
 
 
 class QuestContentSchemaTestCase(unittest.TestCase):

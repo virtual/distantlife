@@ -1,18 +1,18 @@
-from flask import flash, redirect, render_template, session
-from functools import wraps
-from datetime import datetime
 import math
-import random
-from flask_babel import gettext as _
 import os
+import random
 import re
-from connections import get_db_connection, get_redis_client
+from datetime import datetime
+from functools import wraps
+
+from flask import flash, redirect, render_template, session
+from flask_babel import gettext as _
+
+from connections import get_db_connection
 from lexicon import get_primary_form_for_sense, get_sense_translations
 
 con = get_db_connection()
 db = con
-
-r = get_redis_client()
 
 
 STARTER_PET_TYPE_IDS = (1, 6, 10, 26, 16) # Dragon, Genie, Faun, Cerberus, Cyclops

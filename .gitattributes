@@ -1,0 +1,28 @@
+# Keep text files normalized to LF in the repository and in every working
+# tree. This makes Linux/WSL checkouts byte-identical to the stored blobs and
+# prevents CRLF-only diffs when the same files are edited on Windows.
+* text=auto eol=lf
+
+# Windows-only scripts need CRLF to run under cmd.exe. Add future files here.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets: never convert or diff as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.mo binary
+*.map binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.db binary
+*.sqlite binary
+*.sqlite3 binary

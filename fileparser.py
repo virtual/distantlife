@@ -1,10 +1,10 @@
 import csv
-from connections import get_db_connection, get_redis_client
+
+from connections import get_db_connection
 from normalization import compute_search_key, normalize_lemma_form_value
+
 con = get_db_connection()
 db = con
-
-r = get_redis_client()
 
 
 def save_words(csvf, word_set_id, orig_set_id=''):

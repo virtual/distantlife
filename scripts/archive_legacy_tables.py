@@ -9,10 +9,9 @@ Usage: python scripts/archive_legacy_tables.py --db distantlife.db --backup-dir 
 import argparse
 import csv
 import os
+import re
 import sqlite3
 from datetime import datetime
-import re
-
 
 LEGACY_TABLES = [
     "words",

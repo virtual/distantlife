@@ -1,14 +1,23 @@
 import json
-from pathlib import Path
 import logging
+import os
+from pathlib import Path
 
-# Logger for vocabulary resolution debugging
+# Vocabulary-resolution logging is opt-in.  Importing this module used to create
+# vocab_resolution.log as a side effect, which polluted test runs and the repo.
+# Set DISTANTLIFE_VOCAB_LOG=vocab_resolution.log to enable it.
 logger = logging.getLogger("distantlife.vocab")
-if not logger.handlers:
-    fh = logging.FileHandler("vocab_resolution.log", encoding="utf-8")
-    fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
-    logger.addHandler(fh)
+_vocab_log_path = (os.environ.get("DISTANTLIFE_VOCAB_LOG") or "").strip()
+if _vocab_log_path and _vocab_log_path.lower() not in {"0", "false", "no", "off", "none"}:
+    if not any(isinstance(handler, logging.FileHandler) for handler in logger.handlers):
+        fh = logging.FileHandler(_vocab_log_path, encoding="utf-8")
+        fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        logger.addHandler(fh)
     logger.setLevel(logging.INFO)
+else:
+    if not logger.handlers:
+        logger.addHandler(logging.NullHandler())
+    logger.setLevel(logging.WARNING)
 
 
 REQUIRED_QUEST_KEYS = {
@@ -826,7 +835,7 @@ def can_user_access_quest(user_id, quest_id, locale="en"):
     Admin users always bypass restrictions.
     """
     # Import here to avoid circular dependency
-    from helpers import is_admin, get_active_pet_for_user
+    from helpers import get_active_pet_for_user, is_admin
     
     if is_admin():
         return (True, "admin_bypass")

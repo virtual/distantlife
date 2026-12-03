@@ -1,33 +1,73 @@
 #!/usr/bin/env bash
-# Test runner script with isolated database
-# This script ensures tests don't modify the development database by:
-# 1. Creating a temporary copy of the database
-# 2. Running all tests against the copy
-# 3. Automatically cleaning up the copy when done (even if tests fail)
+# Run the Distant Life test suite against a disposable database.
+#
+# No Redis is required: sessions use the filesystem backend and the rate
+# limiter uses in-process memory.  Production defaults are unchanged.
+#
+# Usage:
+#   bash scripts/test.sh          # full suite
+#   bash scripts/test.sh --fast   # database-free validation tests only
+set -euo pipefail
 
-set -e  # Exit immediately if any command fails
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
 
-# Generate a unique temp database filename using the process ID ($$)
-# This allows multiple test runs to run in parallel without conflicts
-TEST_DB=".local/distantlife_test_$$.db"
+if [[ -n "${PYTHON:-}" ]]; then
+  PYTHON_BIN="$PYTHON"
+elif [[ -x .venv/bin/python ]]; then
+  PYTHON_BIN=.venv/bin/python
+elif [[ -x .venv/Scripts/python.exe ]]; then
+  PYTHON_BIN=.venv/Scripts/python.exe
+elif command -v python3 >/dev/null 2>&1; then
+  PYTHON_BIN=python3
+elif command -v python >/dev/null 2>&1; then
+  PYTHON_BIN=python
+else
+  echo "error: python3/python not found on PATH" >&2
+  exit 1
+fi
 
-# Define cleanup function to remove the temporary test database
+MODE="full"
+if [[ "${1:-}" == "--fast" ]]; then
+  MODE="fast"
+  shift
+fi
+if [[ $# -gt 0 ]]; then
+  echo "error: unknown argument: $1" >&2
+  exit 2
+fi
+
+mkdir -p .local
+TEST_DB="${TEST_DB_PATH:-.local/distantlife_test_$$.db}"
+case "$(basename "$TEST_DB")" in
+  distantlife.db|distantlife_local.db|distantlifebk.db)
+    echo "error: TEST_DB_PATH must not point at a developer database" >&2
+    exit 1
+    ;;
+esac
 cleanup() {
-	rm -f "$TEST_DB"
+  rm -f "$TEST_DB" "$TEST_DB-wal" "$TEST_DB-shm"
 }
-
-# Register cleanup function to run on script exit (successful or failed)
-# This ensures the temp database is deleted even if tests fail
 trap cleanup EXIT
+cleanup
 
-# Copy the development database to the temporary location
-# This gives tests a fresh copy to work with
-cp "distantlife.db" "$TEST_DB"
+"$PYTHON_BIN" scripts/db_init.py init --db "$TEST_DB" --seed tests/fixtures/min_seed.sql
 
-# Export SQLITE_DB_PATH environment variable pointing to the temp copy
-# The connections.py file reads this variable to override the default DB path
 export SQLITE_DB_PATH="$TEST_DB"
+export FLASK_ENV=testing
+export SECRET_KEY=test-only-secret
+export SESSION_TYPE=filesystem
+export RATELIMIT_STORAGE_URI=memory://
+export RATELIMIT_ENABLED=0
+export DISTANTLIFE_VOCAB_LOG=off
 
-# Discover and run all test files matching test_*.py in the tests/ directory
-# The -v flag enables verbose output showing test names and results
-python -m unittest discover -s tests -p "test_*.py" -v
+if [[ "$MODE" == "fast" ]]; then
+  echo "Running fast tests (no Flask app or Redis)..."
+  "$PYTHON_BIN" -m unittest -v \
+    tests.test_quest_content_schema \
+    tests.test_migration_report \
+    tests.test_vocab_importer
+else
+  echo "Running full test suite against $TEST_DB..."
+  "$PYTHON_BIN" -m unittest discover -s tests -t . -p "test_*.py" -v
+fi
