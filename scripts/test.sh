@@ -67,7 +67,8 @@ if [[ "$MODE" == "fast" ]]; then
     tests.test_quest_content_schema \
     tests.test_translations \
     tests.test_migration_report \
-    tests.test_vocab_importer
+    tests.test_vocab_importer \
+    tests.test_pos
 else
   echo "Running full test suite against $TEST_DB..."
   "$PYTHON_BIN" -m unittest discover -s tests -t . -p "test_*.py" -v

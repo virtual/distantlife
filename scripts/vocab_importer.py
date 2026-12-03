@@ -29,6 +29,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from connections import get_db_connection
 from normalization import compute_search_key, has_nikkud, normalize_lemma_form_value, strip_nikkud
+from pos import resolve_pos_id
 
 DEFAULT_LANGUAGE_CODE = "he"
 DEFAULT_POS = "noun"
@@ -123,13 +124,10 @@ def _language_row(db: sqlite3.Connection, code_or_name: str):
 
 
 def _ensure_word_type_id(db: sqlite3.Connection, pos_name: str) -> int:
-    value = _normalize_text(pos_name) or DEFAULT_POS
-    row = db.execute("SELECT id FROM word_type WHERE lower(type) = lower(?) LIMIT 1", (value,)).fetchone()
-    if row is not None:
-        return int(row["id"])
-
-    inserted = db.execute("INSERT INTO word_type (type) VALUES (?)", (value,))
-    return int(inserted.lastrowid)
+    pos_id = resolve_pos_id(db, pos_name or DEFAULT_POS)
+    if pos_id is None:
+        pos_id = resolve_pos_id(db, DEFAULT_POS)
+    return int(pos_id)
 
 
 def _script_for_language_code(lang_code: str) -> str:

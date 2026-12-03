@@ -41,6 +41,7 @@ class AdminRouteTestCase(unittest.TestCase):
         return int(user_id), username
 
     def _delete_user(self, user_id):
+        self.db.execute("DELETE FROM user_pet_unlocks WHERE user_id = ?", (int(user_id),))
         self.db.execute("DELETE FROM users WHERE id = ?", (int(user_id),))
 
     def _suffix(self):
@@ -558,6 +559,30 @@ class AdminRouteTestCase(unittest.TestCase):
             if lemma_id is not None:
                 self._delete_temp_lemma(lemma_id)
 
+    def test_admin_vocabulary_create_rejects_unknown_pos(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        lemma_value = f"bad-pos-{self._suffix()}"
+        response = self.client.post(
+            "/admin/vocabulary/create/",
+            data={
+                "lemma_value": lemma_value,
+                "vocalization": "",
+                "definition": "",
+                "language_id": "1",
+                "pos_id": "not-a-number",
+            },
+            follow_redirects=False,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("valid part of speech", response.get_data(as_text=True))
+
+        row = self.db.execute(
+            "SELECT COUNT(*) AS count FROM lemma_form WHERE value = ?",
+            (lemma_value,),
+        ).fetchone()
+        self.assertEqual(0, row["count"])
+
     def test_admin_vocabulary_edit_updates_vocalization_and_definition(self):
         self._login_as(self.admin_id, self.admin_username)
 
@@ -593,6 +618,81 @@ class AdminRouteTestCase(unittest.TestCase):
             self.assertTrue(any(row["value"].startswith("עָדְכָן-") for row in vocalization_rows))
         finally:
             self._delete_temp_lemma(lemma_id)
+
+    def test_admin_vocabulary_edit_syncs_primary_sense_pos(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        noun_id = self._get_word_type_id("noun")
+        verb_id = self._get_word_type_id("verb")
+        lemma_id = self._create_temp_lemma(
+            self._suffix(),
+            language_id=1,
+            pos_id=noun_id,
+            value_prefix="edit-pos",
+        )
+        try:
+            primary_value = self.db.execute(
+                "SELECT value FROM lemma_form WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
+                (lemma_id,),
+            ).fetchone()["value"]
+
+            response = self.client.post(
+                f"/admin/vocabulary/edit/{lemma_id}/",
+                data={"lemma_value": primary_value, "pos_id": str(verb_id)},
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+
+            lemma_row = self.db.execute(
+                "SELECT pos_id FROM lemma WHERE id = ?",
+                (lemma_id,),
+            ).fetchone()
+            sense_row = self.db.execute(
+                "SELECT part_of_speech FROM sense WHERE lemma_id = ? AND is_primary = 1",
+                (lemma_id,),
+            ).fetchone()
+            self.assertEqual(verb_id, lemma_row["pos_id"])
+            self.assertEqual(verb_id, sense_row["part_of_speech"])
+        finally:
+            self._delete_temp_lemma(lemma_id)
+
+    def test_admin_vocabulary_edit_rejects_unknown_pos(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        noun_id = self._get_word_type_id("noun")
+        lemma_id = self._create_temp_lemma(
+            self._suffix(),
+            language_id=1,
+            pos_id=noun_id,
+            value_prefix="edit-bad-pos",
+        )
+        try:
+            primary_value = self.db.execute(
+                "SELECT value FROM lemma_form WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
+                (lemma_id,),
+            ).fetchone()["value"]
+
+            response = self.client.post(
+                f"/admin/vocabulary/edit/{lemma_id}/",
+                data={"lemma_value": primary_value, "pos_id": "999999"},
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("valid part of speech", response.get_data(as_text=True))
+
+            lemma_row = self.db.execute(
+                "SELECT pos_id FROM lemma WHERE id = ?",
+                (lemma_id,),
+            ).fetchone()
+            self.assertEqual(noun_id, lemma_row["pos_id"])
+        finally:
+            self._delete_temp_lemma(lemma_id)
+
+    def test_admin_vocabulary_list_ignores_invalid_pos_filter(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        response = self.client.get("/admin/vocabulary/?pos_id=not-a-number")
+        self.assertEqual(response.status_code, 200)
 
     def test_admin_vocabulary_filters_by_language_pos_and_search(self):
         self._login_as(self.admin_id, self.admin_username)

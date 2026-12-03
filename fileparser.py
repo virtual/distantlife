@@ -2,6 +2,7 @@ import csv
 
 from connections import get_db_connection
 from normalization import compute_search_key, normalize_lemma_form_value
+from pos import resolve_pos_id
 
 con = get_db_connection()
 db = con
@@ -79,14 +80,10 @@ def save_words(csvf, word_set_id, orig_set_id=''):
         if wt_val == '':
             raise ValueError(f"CSV missing word_type value for row: {w}")
 
-        # Lookup existing word_type; if missing, create it so uploads don't fail.
-        wt_row = db.execute("SELECT id FROM word_type WHERE type = ?", (wt_val,)).fetchone()
-        if wt_row is None:
-            new_wt = db.execute("INSERT INTO word_type (type) VALUES (?)", (wt_val,))
-            con.commit()
-            word_type_id = int(new_wt.lastrowid)
-        else:
-            word_type_id = int(wt_row['id'])
+        # Lookup the canonical word_type; create it if this is a new POS label.
+        word_type_id = resolve_pos_id(db, wt_val)
+        if word_type_id is None:
+            raise ValueError(f"CSV has an invalid word_type value for row: {w}")
 
         orig_value = normalize_lemma_form_value(w[lang1], orig_lang_code)
         trans_value = normalize_lemma_form_value(w[lang2], trans_lang_code)

@@ -42,6 +42,7 @@ class CsvUploadTestCase(unittest.TestCase):
         return int(user_id), username
 
     def _delete_user(self, user_id):
+        self.db.execute("DELETE FROM user_pet_unlocks WHERE user_id = ?", (int(user_id),))
         self.db.execute("DELETE FROM users WHERE id = ?", (int(user_id),))
 
     def _user_suffix(self):

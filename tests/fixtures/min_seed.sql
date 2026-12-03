@@ -11,11 +11,10 @@ INSERT INTO languages (id, charcode, dir, name, bodyclass, localization) VALUES 
 INSERT INTO languages (id, charcode, dir, name, bodyclass, localization) VALUES (2, 'he', 'rtl', 'עברית', NULL, 'he_IL');
 
 INSERT INTO word_type (id, type) VALUES (1, 'noun');
-INSERT INTO word_type (id, type) VALUES (2, 'adjective');
+INSERT INTO word_type (id, type) VALUES (2, 'adj');
 INSERT INTO word_type (id, type) VALUES (3, 'verb');
 INSERT INTO word_type (id, type) VALUES (4, 'adv');
 INSERT INTO word_type (id, type) VALUES (5, 'prep');
-INSERT INTO word_type (id, type) VALUES (6, 'adj');
 
 INSERT INTO pet_types (id, imgsrc, pet_type, exp_required, default_unlocked, default_gender) VALUES (1, '/pets/002-dragon.png', 'Dragon', 0, 1, 'random');
 INSERT INTO pet_types (id, imgsrc, pet_type, exp_required, default_unlocked, default_gender) VALUES (2, '/pets/004-ufo.png', 'UFO', 0, 0, 'random');

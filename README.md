@@ -127,18 +127,22 @@ Optional extra columns are currently ignored by the importer, so you can include
 
 POS values are stored in the `word_type` table and referenced by `lemma.pos_id` and `sense.part_of_speech`. The front end now resolves the display label from `word_type.type` for both new and existing vocabulary, so old entries and new imports use the same logic.
 
-Current POS rows in the database are:
+Canonical POS rows are:
 
 | ID | `word_type.type` |
 | --- | --- |
 | 1 | `noun` |
-| 2 | `adjective` |
+| 2 | `adj` |
 | 3 | `verb` |
 | 4 | `adv` |
 | 5 | `prep` |
-| 6 | `adj` |
 
-For new vocabulary imports, prefer the shorter labels already used by the starter CSV and UI: `noun`, `verb`, `adj`, `adv`, and `prep`. If a row has a POS ID with no matching label, the UI falls back to showing the numeric ID instead of breaking.
+Imports and admin forms accept common aliases (`adjective`, `adverb`,
+`preposition`, ...) and normalize them to these short labels. `word_type.type`
+is case-insensitively unique, and `lemma.pos_id` must agree with the lemma's
+primary `sense.part_of_speech`; the database validation script checks both.
+If a row has a POS ID with no matching label, the UI falls back to showing the
+numeric ID instead of breaking.
 
 ### 🪐 Localization and Internationalization
 

@@ -132,6 +132,62 @@ def init_db(
         print(f"seeded from {seed_path}")
 
 
+def _validate_pos_integrity(connection: sqlite3.Connection) -> None:
+    """Check that POS labels and references are internally consistent."""
+    empty = connection.execute(
+        "SELECT COUNT(*) FROM word_type WHERE type IS NULL OR trim(type) = ''"
+    ).fetchone()[0]
+    if empty:
+        raise DbInitError("word_type contains empty labels")
+
+    duplicates = connection.execute(
+        """
+        SELECT lower(trim(type)) AS label, COUNT(*) AS count
+        FROM word_type
+        GROUP BY lower(trim(type))
+        HAVING COUNT(*) > 1
+        """
+    ).fetchall()
+    if duplicates:
+        labels = ", ".join(row["label"] for row in duplicates)
+        raise DbInitError(f"duplicate word_type labels: {labels}")
+
+    orphan_lemmas = connection.execute(
+        """
+        SELECT COUNT(*)
+        FROM lemma l
+        LEFT JOIN word_type wt ON wt.id = l.pos_id
+        WHERE l.pos_id IS NOT NULL AND wt.id IS NULL
+        """
+    ).fetchone()[0]
+    orphan_senses = connection.execute(
+        """
+        SELECT COUNT(*)
+        FROM sense s
+        LEFT JOIN word_type wt ON wt.id = s.part_of_speech
+        WHERE s.part_of_speech IS NOT NULL AND wt.id IS NULL
+        """
+    ).fetchone()[0]
+    if orphan_lemmas or orphan_senses:
+        raise DbInitError(
+            "word_type references are missing: "
+            f"{orphan_lemmas} lemma row(s), {orphan_senses} sense row(s)"
+        )
+
+    drift = connection.execute(
+        """
+        SELECT COUNT(*)
+        FROM lemma l
+        JOIN sense s ON s.lemma_id = l.id AND s.is_primary = 1
+        WHERE l.pos_id IS NOT s.part_of_speech
+        """
+    ).fetchone()[0]
+    if drift:
+        raise DbInitError(
+            f"{drift} lemma row(s) disagree with their primary sense POS"
+        )
+
+
 def validate_db(connection: sqlite3.Connection, require_seed: bool = False) -> None:
     tables = {
         row["name"]
@@ -146,6 +202,8 @@ def validate_db(connection: sqlite3.Connection, require_seed: bool = False) -> N
     integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
     if integrity != "ok":
         raise DbInitError(f"sqlite integrity_check failed: {integrity}")
+
+    _validate_pos_integrity(connection)
 
     if require_seed:
         languages = {

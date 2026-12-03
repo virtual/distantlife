@@ -16,7 +16,7 @@ CREATE TABLE `languages` (
 CREATE TABLE lemma (
     id INTEGER PRIMARY KEY,
     language_id INTEGER NOT NULL,
-    pos_id INTEGER,
+    pos_id INTEGER REFERENCES word_type(id),
     pronunciation TEXT,
     audiopath TEXT,
     legacy_word_id INTEGER UNIQUE,
@@ -63,7 +63,7 @@ CREATE TABLE sense (
     id INTEGER PRIMARY KEY,
     lemma_id INTEGER NOT NULL,
     gloss TEXT,
-    part_of_speech INTEGER,
+    part_of_speech INTEGER REFERENCES word_type(id),
     is_primary INTEGER NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -142,7 +142,7 @@ CREATE TABLE `word_sets` (
 
 CREATE TABLE `word_type` (
   `id` integer,
-  `type` varchar(255),
+  `type` varchar(255) COLLATE NOCASE NOT NULL UNIQUE,
   PRIMARY KEY(id)
 );
 

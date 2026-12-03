@@ -66,6 +66,7 @@ from helpers import (
 )
 from lexicon import get_lemma_translation_links, search_lemmas
 from normalization import compute_search_key, has_nikkud, normalize_lemma_form_value
+from pos import parse_pos_id, pos_id_exists
 from quest_content import (
     can_user_access_quest,
     get_quest_board_entries,
@@ -1482,7 +1483,7 @@ def admin_vocabulary():
     per_page = int(request.args.get('per_page') or 20)
     search = (request.args.get('q') or '').strip()
     language_id = int(request.args.get('language_id') or 0)
-    pos_id = int(request.args.get('pos_id') or 0)
+    pos_id = parse_pos_id(request.args.get('pos_id')) or 0
     status = (request.args.get('status') or '').strip().lower()
     sort = (request.args.get('sort') or 'name-asc').strip().lower()
 
@@ -1775,9 +1776,15 @@ def admin_vocabulary_edit(lemma_id):
         new_value = (request.form.get("lemma_value") or "").strip()
         vocalization = (request.form.get("vocalization") or "").strip()
         definition = (request.form.get("definition") or "").strip()
-        new_pos_id = int(request.form.get("pos_id") or lemma["pos_id"])
+        raw_pos_id = request.form.get("pos_id")
+        new_pos_id = parse_pos_id(raw_pos_id) if raw_pos_id not in (None, "") else lemma["pos_id"]
         image_path = (request.form.get("image_path") or "").strip()
         new_state = (request.form.get("state") or "published").strip()
+
+        if new_pos_id is None or not pos_id_exists(db, int(new_pos_id)):
+            flash("Choose a valid part of speech.")
+            return render_edit()
+        new_pos_id = int(new_pos_id)
 
         if new_state not in state_options:
             flash("Choose a valid status.")
@@ -1873,6 +1880,10 @@ def admin_vocabulary_edit(lemma_id):
         db.execute(
             "UPDATE sense SET gloss = ? WHERE id = ?",
             (definition or None, int(lemma["sense_id"])),
+        )
+        db.execute(
+            "UPDATE sense SET part_of_speech = ? WHERE lemma_id = ? AND is_primary = 1",
+            (new_pos_id, lemma_id),
         )
 
         # Link a translation in the opposite language.  The visible input
@@ -2007,12 +2018,12 @@ def admin_vocabulary_create():
         vocalization = (request.form.get("vocalization") or "").strip()
         definition = (request.form.get("definition") or "").strip()
         language_id = int(request.form.get("language_id") or 0)
-        pos_id = int(request.form.get("pos_id") or 0)
+        pos_id = parse_pos_id(request.form.get("pos_id")) or 0
         image_path = (request.form.get("image_path") or "").strip()
         state = (request.form.get("state") or "draft").strip()
 
-        if not lemma_value or not language_id or not pos_id:
-            flash("Lemma, language, and part of speech are required.")
+        if not lemma_value or not language_id or not pos_id or not pos_id_exists(db, pos_id):
+            flash("Lemma, language, and a valid part of speech are required.")
             return render_template(
                 "admin/vocabulary_create.html",
                 languages=languages,
