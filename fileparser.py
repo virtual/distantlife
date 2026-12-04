@@ -2,12 +2,13 @@ import csv
 
 from connections import get_db_connection
 from normalization import compute_search_key, normalize_lemma_form_value
+from pos import resolve_pos_id
 
 con = get_db_connection()
 db = con
 
 
-def save_words(csvf, word_set_id, orig_set_id=''):
+def save_words(csvf, word_set_id, orig_set_id=""):
     """Open the CSV file and read its contents into memory
 
     Args:
@@ -22,19 +23,19 @@ def save_words(csvf, word_set_id, orig_set_id=''):
     headings = []
     additional_set_id = None
 
-    if orig_set_id not in ('', None):
+    if orig_set_id not in ("", None):
         try:
             additional_set_id = int(orig_set_id)
         except (TypeError, ValueError):
             additional_set_id = None
 
-    with open(csvf, "r", encoding='utf-8-sig') as file:
-        reader = csv.reader(file, delimiter=',')
+    with open(csvf, "r", encoding="utf-8-sig") as file:
+        reader = csv.reader(file, delimiter=",")
 
         # Create dictionary keys
         for row in reader:
             i = 0
-            while (i < len(row)):
+            while i < len(row):
                 headings.append(row[i])
                 i += 1
             break
@@ -44,7 +45,7 @@ def save_words(csvf, word_set_id, orig_set_id=''):
             i = 0
             word = {}
 
-            while (i < len(row)):
+            while i < len(row):
                 key = str(headings[i])
                 value = row[i]
                 word[key] = value
@@ -68,25 +69,21 @@ def save_words(csvf, word_set_id, orig_set_id=''):
         (lang2,),
     ).fetchone()
 
-    orig_lang_id = int(orig_lang_row['id'])
-    trans_lang_id = int(trans_lang_row['id'])
-    orig_lang_code = (orig_lang_row['charcode'] or '').lower()
-    trans_lang_code = (trans_lang_row['charcode'] or '').lower()
+    orig_lang_id = int(orig_lang_row["id"])
+    trans_lang_id = int(trans_lang_row["id"])
+    orig_lang_code = (orig_lang_row["charcode"] or "").lower()
+    trans_lang_code = (trans_lang_row["charcode"] or "").lower()
 
     for w in words:
         # Normalize and validate word_type value from CSV row.
-        wt_val = (w.get(wtype) or '').strip()
-        if wt_val == '':
+        wt_val = (w.get(wtype) or "").strip()
+        if wt_val == "":
             raise ValueError(f"CSV missing word_type value for row: {w}")
 
-        # Lookup existing word_type; if missing, create it so uploads don't fail.
-        wt_row = db.execute("SELECT id FROM word_type WHERE type = ?", (wt_val,)).fetchone()
-        if wt_row is None:
-            new_wt = db.execute("INSERT INTO word_type (type) VALUES (?)", (wt_val,))
-            con.commit()
-            word_type_id = int(new_wt.lastrowid)
-        else:
-            word_type_id = int(wt_row['id'])
+        # Lookup the canonical word_type; create it if this is a new POS label.
+        word_type_id = resolve_pos_id(db, wt_val)
+        if word_type_id is None:
+            raise ValueError(f"CSV has an invalid word_type value for row: {w}")
 
         orig_value = normalize_lemma_form_value(w[lang1], orig_lang_code)
         trans_value = normalize_lemma_form_value(w[lang2], trans_lang_code)
@@ -100,8 +97,8 @@ def save_words(csvf, word_set_id, orig_set_id=''):
             (
                 new_orig_lemma_id,
                 orig_lang_id,
-                'surface',
-                'Hebr' if orig_lang_code == 'he' else 'Latn',
+                "surface",
+                "Hebr" if orig_lang_code == "he" else "Latn",
                 orig_value,
                 compute_search_key(orig_value, orig_lang_code),
                 1,
@@ -121,8 +118,8 @@ def save_words(csvf, word_set_id, orig_set_id=''):
             (
                 new_trans_lemma_id,
                 trans_lang_id,
-                'surface',
-                'Hebr' if trans_lang_code == 'he' else 'Latn',
+                "surface",
+                "Hebr" if trans_lang_code == "he" else "Latn",
                 trans_value,
                 compute_search_key(trans_value, trans_lang_code),
                 1,
@@ -137,24 +134,24 @@ def save_words(csvf, word_set_id, orig_set_id=''):
 
         db.execute(
             "INSERT INTO set_item (word_set_id, sense_id, prompt_mode) VALUES (?, ?, ?)",
-            (int(word_set_id), new_trans_sense_id, 'show_all_forms'),
+            (int(word_set_id), new_trans_sense_id, "show_all_forms"),
         )
 
-        # If an additional original set ID was provided and is valid, 
+        # If an additional original set ID was provided and is valid,
         # add the original sense to that set as well.
         if additional_set_id is not None:
             db.execute(
                 "INSERT INTO set_item (word_set_id, sense_id, prompt_mode) VALUES (?, ?, ?)",
-                (additional_set_id, new_orig_sense_id, 'show_all_forms'),
+                (additional_set_id, new_orig_sense_id, "show_all_forms"),
             )
 
         db.execute(
             "INSERT INTO sense_translation (source_sense_id, target_sense_id, relation_type) VALUES (?, ?, ?)",
-            (new_orig_sense_id, new_trans_sense_id, 'exact'),
+            (new_orig_sense_id, new_trans_sense_id, "exact"),
         )
         db.execute(
             "INSERT INTO sense_translation (source_sense_id, target_sense_id, relation_type) VALUES (?, ?, ?)",
-            (new_trans_sense_id, new_orig_sense_id, 'exact'),
+            (new_trans_sense_id, new_orig_sense_id, "exact"),
         )
         con.commit()
     file.close()

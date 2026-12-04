@@ -6,9 +6,9 @@
 
 {% block main %}
 <article class="quiz-container card">
-  <form method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-close-form" onsubmit="return confirm('Leave quiz? Your progress will be lost.');" aria-label="Leave quiz">
+  <form method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-close-form" aria-label="Leave quiz">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-    <button type="submit" name="action" value="forfeit" class="quiz-close btn btn-icon" aria-label="Close quiz"><span class="fa fa-solid fa-times-circle" aria-hidden="true"></span></button>
+    <button type="submit" name="action" value="forfeit" class="quiz-close btn btn-icon" aria-label="Close quiz" data-confirm="Leave quiz? Your progress will be lost."><span class="fa fa-solid fa-times-circle" aria-hidden="true"></span></button>
   </form>
 
   {% if quiz_state.finished %}
@@ -30,9 +30,9 @@
       </div>
       <div class="quiz-actions">
         {% if next_episode_url %}
-          <a class="btn btn-primary btn-lg" href="{{ next_episode_url }}">{{ _('ui.quests.next_episode_continue') or 'Continue to next episode' }}</a>
+          <a class="btn btn-primary btn-lg" href="{{ next_episode_url }}">{{ _('ui.quests.next_episode_continue') }}</a>
         {% endif %}
-        <form method="get" action="{{ url_for('quiz_episode', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" style="display:inline;">
+        <form method="get" action="{{ url_for('quiz_episode', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-restart-form">
           <input type="hidden" name="restart" value="1" />
           <button role="button" type="submit" class="btn btn-secondary">Restart quiz</button>
         </form>
@@ -50,8 +50,8 @@
        </h3> 
       </div>
       <div class="quiz-progress-track" role="progressbar" aria-valuenow="{{ quiz_step.step_number }}" aria-valuemin="1" aria-valuemax="{{ quiz_state.total_steps }}" aria-valuetext="Quiz progress">
-        {% set progress_width = ((quiz_step.step_number - 1) / quiz_state.total_steps * 100) if quiz_state.total_steps else 0 %}
-        <div class="quiz-progress-fill" style="width: {{ progress_width }}%;"></div>
+        {% set progress_width = (((quiz_step.step_number - 1) / quiz_state.total_steps * 100) | round | int) if quiz_state.total_steps else 0 %}
+        <div class="quiz-progress-fill progress-width-{{ progress_width }}"></div>
       </div>
     </section>
 
@@ -102,7 +102,7 @@
                 {% if quiz_step.prompt %}
                   <legend class="sr-only">{{ quiz_step.prompt }}</legend>
                 {% else %}
-                  <legend class="sr-only">{{ _('ui.quests.choose_answer') or 'Choose an answer' }}</legend>
+                  <legend class="sr-only">{{ _('ui.quests.choose_answer') }}</legend>
                 {% endif %}
                 <div class="quiz-choice-group" role="radiogroup" aria-labelledby="">
                   {% for option in quiz_step.question.options or [] %}
@@ -115,7 +115,7 @@
               </fieldset>
             {% elif quiz_step.step_type == 'count_sequence' %}
               <fieldset class="quiz-choice-fieldset">
-                <legend class="sr-only">{{ _('ui.quests.choose_sequence') or 'Choose a sequence' }}</legend>
+                <legend class="sr-only">{{ _('ui.quests.choose_sequence') }}</legend>
                 <div class="quiz-choice-group" role="radiogroup" aria-labelledby="">
                   {% for option in quiz_step.question.options or [] %}
                     {% if option is iterable and option is not string %}
@@ -176,101 +176,6 @@
   {% endif %}
 </article>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  document.querySelectorAll('[data-order-builder]').forEach(function (builder) {
-    var bank = builder.querySelector('[data-order-bank]');
-    var sentenceBox = builder.querySelector('[data-order-sentence]');
-    var form = builder.closest('form');
-    var hiddenInput = form ? form.querySelector('[data-order-input]') : null;
-
-    if (!bank || !sentenceBox || !hiddenInput) {
-      return;
-    }
-
-    var tokens = Array.from(bank.querySelectorAll('[data-order-token]'));
-
-    function createSentenceClone(sourceButton) {
-      var clone = sourceButton.cloneNode(true);
-      clone.type = 'button';
-      clone.disabled = false;
-      clone.classList.remove('btn-secondary');
-      clone.classList.add('btn-outline-secondary');
-      clone.dataset.cloneForTokenIndex = sourceButton.dataset.tokenIndex;
-      return clone;
-    }
-
-    function refreshAnswerInput() {
-      hiddenInput.value = Array.from(sentenceBox.querySelectorAll('[data-order-token]')).map(function (button) {
-        return button.dataset.cloneForTokenIndex || button.dataset.tokenIndex;
-      }).join(',');
-    }
-
-    tokens.forEach(function (button) {
-      button.addEventListener('click', function () {
-        if (button.disabled) {
-          return;
-        }
-        var clone = createSentenceClone(button);
-        clone.addEventListener('click', function (event) {
-          event.stopPropagation();
-          clone.remove();
-          button.disabled = false;
-          button.classList.remove('is-used');
-          button.setAttribute('aria-disabled', 'false');
-          refreshAnswerInput();
-        });
-        sentenceBox.appendChild(clone);
-        button.disabled = true;
-        button.classList.add('is-used');
-        button.setAttribute('aria-disabled', 'true');
-        refreshAnswerInput();
-      });
-
-      button.addEventListener('keydown', function (event) {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          button.click();
-        }
-      });
-    });
-
-    sentenceBox.addEventListener('click', function (event) {
-      var button = event.target.closest('[data-order-token]');
-      if (!button || button.disabled) {
-        return;
-      }
-      var sourceTokenIndex = button.dataset.cloneForTokenIndex || button.dataset.tokenIndex;
-      var sourceButton = bank.querySelector('[data-token-index="' + sourceTokenIndex + '"]');
-      if (sourceButton) {
-        sourceButton.disabled = false;
-        sourceButton.classList.remove('is-used');
-        sourceButton.setAttribute('aria-disabled', 'false');
-      }
-      button.remove();
-      refreshAnswerInput();
-    });
-
-    form.addEventListener('submit', function () {
-      refreshAnswerInput();
-    });
-
-    refreshAnswerInput();
-  });
-});
-</script>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  var feedback = document.getElementById('quiz-feedback');
-  if (feedback) {
-    var focusTarget = feedback.querySelector('button, [href], input, select, textarea');
-    try {
-      (focusTarget || feedback).focus({preventScroll: true});
-    } catch (e) {
-      (focusTarget || feedback).focus();
-    }
-  }
-});
-</script>
+<script defer src="{{ url_for('static', filename='quiz-episode.js') }}"></script>
 {% endblock %}
 

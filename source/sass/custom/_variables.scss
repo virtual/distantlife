@@ -39,6 +39,7 @@ $alert-success: #5DDB6D;
 $alert-info: #3BBDEE;
 $alert-warning: #EDDE43;
 $alert-danger: #E48850;
+$alert-text: $color-gray-dark;
 
 $theme-primary: $color-gray-dark;
 $theme-secondary: $color-primary; 
@@ -51,6 +52,7 @@ $theme-font-line-height: $theme-font-size-base * 1.5;
 $theme-font-family: 'Karla', 'Noto Sans Hebrew', sans-serif;
 $theme-header-font-family: $theme-font-family;
 $theme-body-font-weight: 400;
+$theme-body-font-weight-bold: 700;
 $theme-header-font-weight: 700;
 $theme-link-color: $color-blue-light;
 

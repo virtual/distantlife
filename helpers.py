@@ -15,7 +15,7 @@ con = get_db_connection()
 db = con
 
 
-STARTER_PET_TYPE_IDS = (1, 6, 10, 26, 16) # Dragon, Genie, Faun, Cerberus, Cyclops
+STARTER_PET_TYPE_IDS = (1, 6, 10, 26, 16)  # Dragon, Genie, Faun, Cerberus, Cyclops
 
 XP_EXP_BASE = 16
 XP_EXP_GROWTH = 1.45
@@ -43,6 +43,7 @@ PASSWORD_RULES = {
 #   Level 3: 17 exp total
 #   Level 6: 86 exp total
 
+
 def _level_to_total_xp(level):
     """Convert a target level to the minimum total XP threshold for that level."""
     if level <= 1:
@@ -57,6 +58,7 @@ def _total_xp_to_level(total_exp):
         level += 1
     return level
 
+
 def exp_required_for_level(level):
     """
     Calculate total experience required to reach a given level.
@@ -65,10 +67,10 @@ def exp_required_for_level(level):
             floor(XP_EXP_BASE * (XP_EXP_GROWTH^(level - 1) - 1))
 
     Level 1 requires 0 exp (starting point).
-    
+
     Args:
         level: Target level (1-based)
-    
+
     Returns:
         int: Total experience points needed to reach that level
     """
@@ -89,10 +91,10 @@ def check_level_up(current_level, current_total_xp):
 def get_level_from_exp(total_exp):
     """
     Calculate current level from total experience points.
-    
+
     Args:
         total_exp: Total experience accumulated
-    
+
     Returns:
         int: Current level (minimum 1)
     """
@@ -104,10 +106,10 @@ def get_level_from_exp(total_exp):
 def get_level_progress(total_exp):
     """
     Get current level, experience towards next level, and progress percentage.
-    
+
     Args:
         total_exp: Total experience accumulated
-    
+
     Returns:
         dict with keys:
             - level: Current level
@@ -118,13 +120,13 @@ def get_level_progress(total_exp):
     current_level = get_level_from_exp(total_exp)
     exp_at_current_level = exp_required_for_level(current_level)
     exp_at_next_level = exp_required_for_level(current_level + 1)
-    
+
     current_exp = total_exp - exp_at_current_level
     exp_needed = exp_at_next_level - exp_at_current_level
-    
+
     progress_percent = int((current_exp / exp_needed) * 100) if exp_needed > 0 else 0
     progress_percent = min(100, max(0, progress_percent))  # Clamp 0-100
-    
+
     return {
         "level": current_level,
         "current_exp": current_exp,
@@ -179,11 +181,13 @@ def login_required(f):
 
     https://flask.palletsprojects.com/en/1.1.x/patterns/viewdecorators/
     """
+
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if session_get_int("user_id") is None:
             return redirect("/login")
         return f(*args, **kwargs)
+
     return decorated_function
 
 
@@ -191,6 +195,7 @@ def adopted_pet_required(f):
     """
     Requires user to have an adopted active pet.
     """
+
     @login_required
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -215,6 +220,7 @@ def adopted_pet_required(f):
 
         flash(_("ui.adopt_your_first_pet"))
         return redirect("/adopt")
+
     return decorated_function
 
 
@@ -222,17 +228,20 @@ def admin_required(f):
     """
     Decorate routes to require admin role.
     """
+
     @wraps(f)
     def decorated_function(*args, **kwargs):
         roles = db.execute(
-            "SELECT roles FROM users WHERE id = ?", (session_get_int('user_id'), )).fetchall()
+            "SELECT roles FROM users WHERE id = ?", (session_get_int("user_id"),)
+        ).fetchall()
         if len(roles) != 1:
             return apology("invalid user id", 403)
         else:
-            if (int(roles[0]['roles']) != 9):
+            if int(roles[0]["roles"]) != 9:
                 # Not Admin
                 return redirect("/")
         return f(*args, **kwargs)
+
     return decorated_function
 
 
@@ -246,29 +255,29 @@ def set_active_pet_in_session(user_id):
     Query a user for their active pet and set it in the Session
 
       :param int user_id - user's ID
-      :returns: 
+      :returns:
       - id of active pet
     """
     pet_columns = table_columns("pets")
     gender_column = "pets.gender AS gender" if "gender" in pet_columns else "NULL AS gender"
     active_pet_info = db.execute(
         f"SELECT pets.id, pets.name, pet_types.pet_type, pets.exp, pet_types.imgsrc, {gender_column} FROM pets JOIN users ON users.active_pet_id = pets.id JOIN pet_types ON pet_types.id = pets.type WHERE users.id = ?",
-        (user_id, ),
+        (user_id,),
     ).fetchall()
-    if (len(active_pet_info) == 1):
+    if len(active_pet_info) == 1:
         gender = active_pet_info[0]["gender"] or "neutral"
         active_pet = {
-            "name": active_pet_info[0]['name'],
-            "type": active_pet_info[0]['pet_type'],
-            "exp": active_pet_info[0]['exp'],
-            "id": active_pet_info[0]['id'],
-            "imgsrc": active_pet_info[0]['imgsrc'],
+            "name": active_pet_info[0]["name"],
+            "type": active_pet_info[0]["pet_type"],
+            "exp": active_pet_info[0]["exp"],
+            "id": active_pet_info[0]["id"],
+            "imgsrc": active_pet_info[0]["imgsrc"],
             "gender": gender,
             "gender_label": get_pet_gender_label(gender),
             "gender_icon_class": get_pet_gender_icon_class(gender),
         }
         session["active_pet"] = active_pet
-        return active_pet['id']
+        return active_pet["id"]
 
 
 def normalize_pet_gender(gender):
@@ -313,7 +322,8 @@ def set_languages(user_id):
       :param int user_id - user's ID
     """
 
-    language_info = db.execute("""
+    language_info = db.execute(
+        """
         SELECT 
             users.preferred_lang,
             users.learning_lang,
@@ -326,17 +336,19 @@ def set_languages(user_id):
         JOIN languages pl ON users.preferred_lang = pl.id 
         JOIN languages ll ON users.learning_lang = ll.id 
         WHERE users.id = ?
-    """, (user_id, )).fetchall()
-    
-    if (len(language_info) == 1):
+    """,
+        (user_id,),
+    ).fetchall()
+
+    if len(language_info) == 1:
         language = {
-            "preferred": language_info[0]['preferred_lang'],
-            "learning": language_info[0]['learning_lang'],
-            "dir": language_info[0]['dir'],
-            "learning_dir": language_info[0]['learning_dir'],
-            "charcode": language_info[0]['charcode'],
-            "learning_charcode": language_info[0]['learning_charcode'],
-            "localization": language_info[0]['localization']
+            "preferred": language_info[0]["preferred_lang"],
+            "learning": language_info[0]["learning_lang"],
+            "dir": language_info[0]["dir"],
+            "learning_dir": language_info[0]["learning_dir"],
+            "charcode": language_info[0]["charcode"],
+            "learning_charcode": language_info[0]["learning_charcode"],
+            "localization": language_info[0]["localization"],
         }
         session["language"] = language
         return True
@@ -346,26 +358,29 @@ def get_learning_language_charcode(user_id=None):
     """
     Get the charcode for the user's target learning language.
     Uses session data if available, otherwise queries the database.
-    
+
     :param user_id: User ID (optional, uses current session user if not provided)
     :return: Language charcode (e.g., 'he', 'en') or 'en' as fallback
     """
     # Try to get from session first
     if session.get("language") and session.get("language").get("learning_charcode"):
         return session.get("language").get("learning_charcode")
-    
+
     # Fallback to database query if user_id provided
     if user_id:
-        result = db.execute("""
+        result = db.execute(
+            """
             SELECT ll.charcode 
             FROM users 
             JOIN languages ll ON users.learning_lang = ll.id 
             WHERE users.id = ?
-        """, (user_id,)).fetchone()
+        """,
+            (user_id,),
+        ).fetchone()
         if result:
-            return result['charcode']
-    
-    return 'en'  # Default fallback
+            return result["charcode"]
+
+    return "en"  # Default fallback
 
 
 def resolve_canonical_sense_id(word_ref):
@@ -416,58 +431,101 @@ def resolve_canonical_sense_id(word_ref):
     return None
 
 
-def get_word_translation(word_id, orig_lang='', trans_lang=''):
+def get_word_translation(word_id, orig_lang="", trans_lang="", include_unpublished=False):
     """
     Given word_id, returns translated word in original (native) language
 
       :param int word_id - word ID in translated language
       :param int orig_lang - the language to return the given word in
       :param int trans_lang - the language the word is in
-      :returns: 
+      :param bool include_unpublished - admin view: allow draft translation targets
+      :returns:
           - string - word translated into orig_lang
     """
 
-    if (orig_lang == ''):
-        orig_lang = session.get('language')['preferred']
-    if (trans_lang == ''):
-        trans_lang = session.get('language')['learning']
+    if orig_lang == "":
+        orig_lang = session.get("language")["preferred"]
+    if trans_lang == "":
+        trans_lang = session.get("language")["learning"]
 
     if using_lemma_schema():
         source_sense_id = resolve_canonical_sense_id(word_id)
         if source_sense_id is None:
-            return ''
+            return ""
 
-        translated_senses = get_sense_translations(db, source_sense_id, orig_lang)
+        translated_senses = get_sense_translations(
+            db,
+            source_sense_id,
+            orig_lang,
+            published_only=not include_unpublished,
+        )
 
         if len(translated_senses) == 0:
-            return ''
+            return ""
 
-        form = get_primary_form_for_sense(db, int(translated_senses[0]['sense_id']))
-        return form['value'] if form is not None else ''
+        form = get_primary_form_for_sense(db, int(translated_senses[0]["sense_id"]))
+        return form["value"] if form is not None else ""
 
-    translation = db.execute("SELECT wordstr FROM words where id = (SELECT word_translation.trans_word FROM words JOIN word_translation ON word_translation.orig_word = words.id WHERE words.id = ? AND word_translation.trans_lang = ? AND word_translation.orig_lang = ?)",
-                             (word_id, orig_lang, trans_lang, )).fetchall()
+    translation = db.execute(
+        "SELECT wordstr FROM words where id = (SELECT word_translation.trans_word FROM words JOIN word_translation ON word_translation.orig_word = words.id WHERE words.id = ? AND word_translation.trans_lang = ? AND word_translation.orig_lang = ?)",
+        (
+            word_id,
+            orig_lang,
+            trans_lang,
+        ),
+    ).fetchall()
     if len(translation) == 0:
-        return ''
-    return translation[0]['wordstr']
+        return ""
+    return translation[0]["wordstr"]
 
 
-def get_sets(language_id='', trans_lang=''):
+def get_sets(language_id="", trans_lang="", published_only=True):
     """
     Returns all word sets for a given language
 
       :param int language_id - the language to return the given word in
       :param int trans_lang - the language the word is in
-      :returns: 
+      :param bool published_only - learner view: hide draft set names/items
+      :returns:
           - list of words
     """
-    if (trans_lang == ''):
-        trans_lang = session.get('language')['learning']
-    if (language_id == ''):
-        language_id = session.get('language')['preferred']
+    if trans_lang == "":
+        trans_lang = session.get("language")["learning"]
+    if language_id == "":
+        language_id = session.get("language")["preferred"]
+
+    filters = ["word_sets.language_id = ?"]
+    params = [trans_lang]
+    if published_only:
+        # Hide sets whose name lemma is unpublished, and sets with no
+        # published items.  NULL set_name_sense_id means the name is not a
+        # canonical lemma (older rows), which we keep visible.
+        filters.append(
+            """
+            (word_sets.set_name_sense_id IS NULL OR EXISTS (
+                SELECT 1
+                FROM sense ns
+                JOIN lemma nl ON nl.id = ns.lemma_id
+                WHERE ns.id = word_sets.set_name_sense_id
+                  AND nl.state = 'published'
+            ))
+            """
+        )
+        filters.append(
+            """
+            EXISTS (
+                SELECT 1
+                FROM set_item si
+                JOIN sense s ON s.id = si.sense_id
+                JOIN lemma l ON l.id = s.lemma_id
+                WHERE si.word_set_id = word_sets.id
+                  AND l.state = 'published'
+            )
+            """
+        )
 
     setsqry = db.execute(
-        """
+        f"""
         SELECT word_sets.id AS id,
                word_sets.imgsrc AS imgsrc,
                word_sets.set_name_sense_id AS setnameid,
@@ -475,23 +533,42 @@ def get_sets(language_id='', trans_lang=''):
         FROM word_sets
         LEFT JOIN sense s ON s.id = word_sets.set_name_sense_id
         LEFT JOIN lemma_form lf ON lf.lemma_id = s.lemma_id AND lf.is_primary = 1
-        WHERE word_sets.language_id = ?
+        WHERE {" AND ".join(filters)}
         """,
-        (trans_lang,),
+        tuple(params),
     ).fetchall()
 
     sets = []
     for setinfo in setsqry:
-        translation = get_word_translation(
-            int(setinfo['setnameid']), language_id, trans_lang)
+        if setinfo["setnameid"] is not None:
+            translation = get_word_translation(
+                int(setinfo["setnameid"]),
+                language_id,
+                trans_lang,
+                include_unpublished=not published_only,
+            )
+        else:
+            translation = ""
 
-        totalcount = db.execute(
-            "select count(*) as count from set_item where word_set_id =  ?",
-            (setinfo['id'],),
-        ).fetchall()
+        if published_only:
+            totalcount = db.execute(
+                """
+                SELECT COUNT(*) AS count
+                FROM set_item si
+                JOIN sense s ON s.id = si.sense_id
+                JOIN lemma l ON l.id = s.lemma_id
+                WHERE si.word_set_id = ? AND l.state = 'published'
+                """,
+                (setinfo["id"],),
+            ).fetchall()
+        else:
+            totalcount = db.execute(
+                "select count(*) as count from set_item where word_set_id =  ?",
+                (setinfo["id"],),
+            ).fetchall()
 
         learnedcount = 0
-        if session_get_int('user_id') is not None:
+        if session_get_int("user_id") is not None:
             learnedcount = db.execute(
                 """
                 SELECT COUNT(*) AS count
@@ -499,59 +576,67 @@ def get_sets(language_id='', trans_lang=''):
                 JOIN sets_learned sl ON sl.id = wl.sets_learned_id
                 WHERE sl.user_id = ? AND sl.wordsets = ?
                 """,
-                (session_get_int('user_id'), setinfo['id']),
-            ).fetchone()['count']
+                (session_get_int("user_id"), setinfo["id"]),
+            ).fetchone()["count"]
 
         setinfo = {
-            "id": setinfo['id'],
-            "set_name": setinfo['wordstr'],
-            "imgsrc": setinfo['imgsrc'],
-            "totalcount": totalcount[0]['count'],
-            "completed": int(totalcount[0]['count']) > 0 and int(learnedcount) >= int(totalcount[0]['count']),
-            "translation": translation
+            "id": setinfo["id"],
+            "set_name": setinfo["wordstr"],
+            "imgsrc": setinfo["imgsrc"],
+            "totalcount": totalcount[0]["count"],
+            "completed": int(totalcount[0]["count"]) > 0
+            and int(learnedcount) >= int(totalcount[0]["count"]),
+            "translation": translation,
         }
         sets.append(setinfo)
     return sets
 
 
-def get_set_by_id(set_id):
+def get_set_by_id(set_id, published_only=True):
     """
-      Returns set information for a specific word set 
+    Returns set information for a specific word set
 
-      :param int set_id: word set ID
-      :returns: 
-          - id - word set ID
-          - wordstr - name of word set
-          - setnameid - word ID of wordstr
-          - imgsrc - image path for set cover image
+    :param int set_id: word set ID
+    :param bool published_only: learner view: hide draft set names
+    :returns:
+        - id - word set ID
+        - wordstr - name of word set
+        - setnameid - word ID of wordstr
+        - imgsrc - image path for set cover image
     """
+    state_filter = ""
+    if published_only:
+        state_filter = " AND (s.id IS NULL OR l.state = 'published')"
     setsqry = db.execute(
-        """
+        f"""
         SELECT word_sets.id AS id,
                lf.value AS wordstr,
                word_sets.set_name_sense_id AS setnameid,
                word_sets.imgsrc AS imgsrc
         FROM word_sets
         LEFT JOIN sense s ON s.id = word_sets.set_name_sense_id
+        LEFT JOIN lemma l ON l.id = s.lemma_id
         LEFT JOIN lemma_form lf ON lf.lemma_id = s.lemma_id AND lf.is_primary = 1
-        WHERE word_sets.language_id = ? AND word_sets.id = ?
+        WHERE word_sets.language_id = ? AND word_sets.id = ?{state_filter}
         """,
-        (session.get('language')['learning'], set_id),
+        (session.get("language")["learning"], set_id),
     ).fetchall()
 
     return setsqry[0]
 
 
-def get_words_by_set_id(set_id):
+def get_words_by_set_id(set_id, published_only=True):
     """
     Returns all words in a single set
 
       :param int set_id: word set ID
-      :returns: 
+      :param bool published_only: learner view: hide draft lemmas
+      :returns:
           - list of words
     """
+    state_filter = " AND l.state = 'published'" if published_only else ""
     words = db.execute(
-        """
+        f"""
         SELECT s.id AS id,
                lf.value AS wordstr,
                COALESCE(l.pronunciation, '') AS pronunciation,
@@ -562,7 +647,7 @@ def get_words_by_set_id(set_id):
         JOIN lemma l ON l.id = s.lemma_id
         LEFT JOIN lemma_form lf ON lf.lemma_id = l.id AND lf.is_primary = 1
         LEFT JOIN word_type ON word_type.id = s.part_of_speech
-        WHERE set_item.word_set_id = ?
+        WHERE set_item.word_set_id = ?{state_filter}
         ORDER BY set_item.id ASC
         """,
         (set_id,),
@@ -570,7 +655,9 @@ def get_words_by_set_id(set_id):
 
     words_with_translation = []
     for word in words:
-        word_translation = get_word_translation(int(word["id"]))
+        word_translation = get_word_translation(
+            int(word["id"]), include_unpublished=not published_only
+        )
         word_with_translation = dict(word)
         word_with_translation["translation"] = word_translation
         words_with_translation.append(word_with_translation)
@@ -582,12 +669,13 @@ def get_role():
     """
     Returns the role of the active user
 
-      :returns: 
+      :returns:
           - integer - role ID
     """
     rolesqry = db.execute(
-        "SELECT roles FROM users WHERE id =  ?", (session_get_int('user_id'), )).fetchall()
-    role = rolesqry[0]['roles']
+        "SELECT roles FROM users WHERE id =  ?", (session_get_int("user_id"),)
+    ).fetchall()
+    role = rolesqry[0]["roles"]
     return role
 
 
@@ -595,7 +683,7 @@ def is_admin():
     """
     Returns True if the current user is an admin (role ID 9).
 
-      :returns: 
+      :returns:
           - boolean - True if admin, False otherwise
     """
     return get_role() == 9
@@ -689,7 +777,7 @@ def get_adoptable_pet_types_for_user(user_id):
 def get_active_pet_for_user(user_id):
     """
     Fetch the currently active pet for a user.
-    
+
     Returns a dict with id, type_id, name, and gender when available, or None if no active pet.
 
       :param int user_id - user's ID
@@ -739,7 +827,7 @@ def session_get_int(key):
     """
     Returns the value of a stored session variable converted to integer
 
-      :returns: 
+      :returns:
           - integer
     """
     if session.get(key) is not None:
@@ -767,7 +855,7 @@ def current_timestamp():
     return datetime.now().isoformat(sep=" ", timespec="seconds")
 
 
-def record_set_learned(user_id, set_id, subject='', word_count=0):
+def record_set_learned(user_id, set_id, subject="", word_count=0):
     """Create or refresh a learned-set record for the user."""
     columns = table_columns("sets_learned")
     existing = db.execute(
@@ -784,7 +872,11 @@ def record_set_learned(user_id, set_id, subject='', word_count=0):
     }
 
     if existing is None:
-        insert_columns = [column for column in ["subject", "user_id", "wordsets", "started", "completed"] if column in columns]
+        insert_columns = [
+            column
+            for column in ["subject", "user_id", "wordsets", "started", "completed"]
+            if column in columns
+        ]
         placeholders = ", ".join(["?"] * len(insert_columns))
         db.execute(
             f"INSERT INTO sets_learned ({', '.join(insert_columns)}) VALUES ({placeholders})",
@@ -921,19 +1013,19 @@ def update_experience(amount):
     Updates the experience by the given amount
 
       :param int amount: experience amount to increase or decrease
-      :returns: 
+      :returns:
           - int - a pet's total experience including the added amount
     """
     activepetqry = db.execute(
-        "SELECT active_pet_id FROM users WHERE id =  ?", (session_get_int('user_id'), )).fetchone()
-    active_pet_id = int(activepetqry['active_pet_id'])
-    expqry = db.execute("SELECT exp FROM pets WHERE id =  ?", (active_pet_id, )).fetchall()
-    exp = int(expqry[0]['exp']) + int(amount)
+        "SELECT active_pet_id FROM users WHERE id =  ?", (session_get_int("user_id"),)
+    ).fetchone()
+    active_pet_id = int(activepetqry["active_pet_id"])
+    expqry = db.execute("SELECT exp FROM pets WHERE id =  ?", (active_pet_id,)).fetchall()
+    exp = int(expqry[0]["exp"]) + int(amount)
 
-    updateqry = db.execute(
-        "UPDATE pets SET exp = ? WHERE id = ?", (exp, active_pet_id))
+    updateqry = db.execute("UPDATE pets SET exp = ? WHERE id = ?", (exp, active_pet_id))
     con.commit()
-    if (updateqry.rowcount > 0):
+    if updateqry.rowcount > 0:
         # Update session active pet safely if present
         active_pet = session.get("active_pet")
         if isinstance(active_pet, dict):

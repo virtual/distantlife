@@ -15,6 +15,7 @@ _thread_local = threading.local()
 def _create_sqlite_connection():
     connection = sqlite3.connect(SQLITE_DB_PATH)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
     return connection
 
 

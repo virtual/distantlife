@@ -34,10 +34,7 @@ def build_story_sentences(story_text):
     if not isinstance(story_text, dict):
         return []
 
-    per_gender = {
-        gender: split_sentences(story_text.get(gender, ""))
-        for gender in GENDERS
-    }
+    per_gender = {gender: split_sentences(story_text.get(gender, "")) for gender in GENDERS}
 
     max_len = max((len(values) for values in per_gender.values()), default=0)
     if max_len == 0:
@@ -131,7 +128,9 @@ def migrate_file(path):
         sentence_ids = []
         for idx, sentence in enumerate(episode.get("story_sentences", []), start=1):
             if isinstance(sentence, dict):
-                resolved = sentence.get("neutral") or sentence.get("male") or sentence.get("female") or ""
+                resolved = (
+                    sentence.get("neutral") or sentence.get("male") or sentence.get("female") or ""
+                )
                 resolved_sentences.append(str(resolved))
                 sentence_ids.append(sentence.get("id") or f"s{idx}")
             else:
@@ -162,7 +161,9 @@ def migrate_file(path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="In-place migrate quests to story_sentences schema")
+    parser = argparse.ArgumentParser(
+        description="In-place migrate quests to story_sentences schema"
+    )
     parser.add_argument(
         "--root",
         default="quests",

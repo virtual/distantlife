@@ -138,8 +138,10 @@ On user creation, assign the 5 starter pets:
 def initialize_user_pet_unlocks(user_id):
     starter_pets = [1, 6, 10, 26, 16]  # Dragon, Genie, Faun, Cerberus, Cyclops
     for pet_type_id in starter_pets:
-        db.execute("INSERT INTO user_pet_unlocks (user_id, pet_type_id, unlocked_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
-                   (user_id, pet_type_id))
+        db.execute(
+            "INSERT INTO user_pet_unlocks (user_id, pet_type_id, unlocked_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
+            (user_id, pet_type_id),
+        )
     con.commit()
 ```
 
@@ -167,8 +169,8 @@ else:
     pet_types = db.execute(
         "SELECT pt.* FROM pet_types pt "
         "INNER JOIN user_pet_unlocks upu ON pt.id = upu.pet_type_id "
-        "WHERE upu.user_id = ?", 
-        (session_get_int('user_id'),)
+        "WHERE upu.user_id = ?",
+        (session_get_int("user_id"),),
     ).fetchall()
 ```
 

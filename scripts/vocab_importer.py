@@ -6,7 +6,7 @@ Workflow:
 - `apply`: import a reviewed bilingual CSV/JSON file into the canonical lemma schema.
 
 The importer keeps Hebrew as the anchor language:
-- primary Hebrew forms are stored without niqqud
+- primary Hebrew forms are stored without nikkud
 - vocalized Hebrew forms are stored as non-primary lemma_form rows
 - English translations are stored as translated senses linked via sense_translation
 """
@@ -29,6 +29,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from connections import get_db_connection
 from normalization import compute_search_key, has_nikkud, normalize_lemma_form_value, strip_nikkud
+from pos import resolve_pos_id
 
 DEFAULT_LANGUAGE_CODE = "he"
 DEFAULT_POS = "noun"
@@ -50,7 +51,7 @@ _IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 CSV_ALIASES = {
     "hebrew_primary": {"hebrew_primary", "hebrew", "lemma", "primary", "source"},
-    "hebrew_vocalized": {"hebrew_vocalized", "vocalized", "niqqud", "nikud", "pronunciation"},
+    "hebrew_vocalized": {"hebrew_vocalized", "vocalized", "nikkud", "nikud", "pronunciation"},
     "english": {"english", "translation", "gloss", "target", "en"},
     "pos": {"pos", "part_of_speech", "word_type", "type"},
     "relation_type": {"relation_type", "relation", "translation_relation"},
@@ -123,13 +124,10 @@ def _language_row(db: sqlite3.Connection, code_or_name: str):
 
 
 def _ensure_word_type_id(db: sqlite3.Connection, pos_name: str) -> int:
-    value = _normalize_text(pos_name) or DEFAULT_POS
-    row = db.execute("SELECT id FROM word_type WHERE lower(type) = lower(?) LIMIT 1", (value,)).fetchone()
-    if row is not None:
-        return int(row["id"])
-
-    inserted = db.execute("INSERT INTO word_type (type) VALUES (?)", (value,))
-    return int(inserted.lastrowid)
+    pos_id = resolve_pos_id(db, pos_name or DEFAULT_POS)
+    if pos_id is None:
+        pos_id = resolve_pos_id(db, DEFAULT_POS)
+    return int(pos_id)
 
 
 def _script_for_language_code(lang_code: str) -> str:
@@ -142,7 +140,9 @@ def _load_rows_from_csv(path: Path) -> List[Dict[str, Any]]:
         rows: List[Dict[str, Any]] = []
         for raw_row in reader:
             row: Dict[str, Any] = {}
-            normalized = {_normalize_header(key): value for key, value in raw_row.items() if key is not None}
+            normalized = {
+                _normalize_header(key): value for key, value in raw_row.items() if key is not None
+            }
             for canonical, aliases in CSV_ALIASES.items():
                 value = ""
                 for alias in aliases:
@@ -162,7 +162,9 @@ def _load_rows_from_json(path: Path) -> List[Dict[str, Any]]:
         elif isinstance(payload.get("items"), list):
             payload = payload["items"]
     if not isinstance(payload, list):
-        raise ValueError("JSON import file must contain a list of rows or an object with rows/items")
+        raise ValueError(
+            "JSON import file must contain a list of rows or an object with rows/items"
+        )
 
     rows: List[Dict[str, Any]] = []
     for item in payload:
@@ -227,7 +229,9 @@ def _load_translation_index(path: Optional[Path]) -> Dict[str, Dict[str, Any]]:
     return indexed
 
 
-def prepare_rows(limit: int, language_code: str, translations_file: Optional[Path] = None) -> List[Dict[str, Any]]:
+def prepare_rows(
+    limit: int, language_code: str, translations_file: Optional[Path] = None
+) -> List[Dict[str, Any]]:
     translation_index = _load_translation_index(translations_file)
     rows: List[Dict[str, Any]] = []
 
@@ -240,7 +244,9 @@ def prepare_rows(limit: int, language_code: str, translations_file: Optional[Pat
         relation_type = _normalize_text(merged.get("relation_type")) or DEFAULT_RELATION_TYPE
         source = _normalize_text(merged.get("source")) or "wordfreq"
         confidence = _normalize_text(merged.get("confidence"))
-        review_status = _normalize_text(merged.get("review_status")) or ("reviewed" if english else "needs_translation")
+        review_status = _normalize_text(merged.get("review_status")) or (
+            "reviewed" if english else "needs_translation"
+        )
         notes = _normalize_text(merged.get("notes"))
 
         if not vocalized and has_nikkud(hebrew):
@@ -272,7 +278,9 @@ def write_rows_csv(path: Path, rows: Sequence[Dict[str, Any]]) -> None:
             writer.writerow({field: row.get(field, "") for field in DEFAULT_PREPARE_FIELDS})
 
 
-def _find_existing_lemma_id(db: sqlite3.Connection, language_id: int, lang_code: str, primary_value: str) -> Optional[int]:
+def _find_existing_lemma_id(
+    db: sqlite3.Connection, language_id: int, lang_code: str, primary_value: str
+) -> Optional[int]:
     search_key = compute_search_key(primary_value, lang_code)
     row = db.execute(
         """
@@ -290,7 +298,9 @@ def _find_existing_lemma_id(db: sqlite3.Connection, language_id: int, lang_code:
     return None
 
 
-def _insert_lemma(db: sqlite3.Connection, language_id: int, pos_id: int, pronunciation: str = "") -> int:
+def _insert_lemma(
+    db: sqlite3.Connection, language_id: int, pos_id: int, pronunciation: str = ""
+) -> int:
     columns = set(_table_columns(db, "lemma"))
     insert_columns = ["language_id", "pos_id"]
     values: List[Any] = [language_id, pos_id]
@@ -396,7 +406,11 @@ def _ensure_primary_and_variant_forms(
             variant_value = primary_value
         primary_value = strip_nikkud(primary_value).strip()
 
-    if variant_value and strip_nikkud(variant_value).strip() == primary_value and variant_value != primary_value:
+    if (
+        variant_value
+        and strip_nikkud(variant_value).strip() == primary_value
+        and variant_value != primary_value
+    ):
         _upsert_form(db, lemma_id, language_id, primary_value, 1, lang_code)
         _upsert_form(db, lemma_id, language_id, variant_value, 0, lang_code)
         return
@@ -433,7 +447,9 @@ def _ensure_sense(db: sqlite3.Connection, lemma_id: int, pos_id: int, gloss: str
     return int(inserted.lastrowid)
 
 
-def _ensure_translation(db: sqlite3.Connection, source_sense_id: int, target_sense_id: int, relation_type: str) -> None:
+def _ensure_translation(
+    db: sqlite3.Connection, source_sense_id: int, target_sense_id: int, relation_type: str
+) -> None:
     relation_type = _normalize_text(relation_type) or DEFAULT_RELATION_TYPE
     db.execute(
         "INSERT OR IGNORE INTO sense_translation (source_sense_id, target_sense_id, relation_type) VALUES (?, ?, ?)",
@@ -464,7 +480,11 @@ def import_rows(
     word_set_id: Optional[int] = None,
     dry_run: bool = False,
 ) -> Dict[str, Any]:
-    if not _table_exists(db, "lemma") or not _table_exists(db, "lemma_form") or not _table_exists(db, "sense"):
+    if (
+        not _table_exists(db, "lemma")
+        or not _table_exists(db, "lemma_form")
+        or not _table_exists(db, "sense")
+    ):
         raise RuntimeError("Canonical lemma schema is not available in this database")
 
     source_language = _language_row(db, source_language_code)
@@ -489,12 +509,18 @@ def import_rows(
         for entry in rows:
             primary = _normalize_hebrew_primary(entry.get("hebrew_primary") or entry.get("hebrew"))
             variant = _normalize_text(entry.get("hebrew_vocalized"))
-            english = normalize_lemma_form_value(_normalize_text(entry.get("english")), target_lang_code)
+            english = normalize_lemma_form_value(
+                _normalize_text(entry.get("english")), target_lang_code
+            )
             pos_name = _normalize_text(entry.get("pos")) or default_pos
             relation_type = _normalize_text(entry.get("relation_type")) or DEFAULT_RELATION_TYPE
             pronunciation = _normalize_text(entry.get("pronunciation"))
             if not pronunciation:
-                pronunciation = _normalize_text(entry.get("hebrew_vocalized")) if entry.get("hebrew_vocalized") else ""
+                pronunciation = (
+                    _normalize_text(entry.get("hebrew_vocalized"))
+                    if entry.get("hebrew_vocalized")
+                    else ""
+                )
 
             if not primary:
                 stats["skipped_missing_hebrew"] += 1
@@ -568,23 +594,45 @@ def import_rows(
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Prepare and apply Hebrew-first vocabulary imports")
+    parser = argparse.ArgumentParser(
+        description="Prepare and apply Hebrew-first vocabulary imports"
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     prepare = subparsers.add_parser("prepare", help="Generate a review CSV from wordfreq data")
-    prepare.add_argument("--language", default=DEFAULT_LANGUAGE_CODE, help="Wordfreq language code (default: he)")
+    prepare.add_argument(
+        "--language", default=DEFAULT_LANGUAGE_CODE, help="Wordfreq language code (default: he)"
+    )
     prepare.add_argument("--limit", type=int, default=3000, help="Number of ranked words to export")
-    prepare.add_argument("--translations-file", type=Path, help="Optional bilingual review file to merge")
+    prepare.add_argument(
+        "--translations-file", type=Path, help="Optional bilingual review file to merge"
+    )
     prepare.add_argument("--output", type=Path, required=True, help="Output CSV path")
 
-    apply_parser = subparsers.add_parser("apply", help="Apply a reviewed CSV or JSON file to SQLite")
+    apply_parser = subparsers.add_parser(
+        "apply", help="Apply a reviewed CSV or JSON file to SQLite"
+    )
     apply_parser.add_argument("--input", type=Path, required=True, help="Reviewed CSV/JSON file")
-    apply_parser.add_argument("--db", type=Path, default=None, help="SQLite DB path (defaults to app DB)")
-    apply_parser.add_argument("--word-set-id", type=int, default=None, help="Optional set_item target word_set_id")
-    apply_parser.add_argument("--source-language", default=DEFAULT_LANGUAGE_CODE, help="Source language code (default: he)")
-    apply_parser.add_argument("--target-language", default="en", help="Target language code (default: en)")
-    apply_parser.add_argument("--default-pos", default=DEFAULT_POS, help="Fallback part of speech (default: noun)")
-    apply_parser.add_argument("--dry-run", action="store_true", help="Validate without committing changes")
+    apply_parser.add_argument(
+        "--db", type=Path, default=None, help="SQLite DB path (defaults to app DB)"
+    )
+    apply_parser.add_argument(
+        "--word-set-id", type=int, default=None, help="Optional set_item target word_set_id"
+    )
+    apply_parser.add_argument(
+        "--source-language",
+        default=DEFAULT_LANGUAGE_CODE,
+        help="Source language code (default: he)",
+    )
+    apply_parser.add_argument(
+        "--target-language", default="en", help="Target language code (default: en)"
+    )
+    apply_parser.add_argument(
+        "--default-pos", default=DEFAULT_POS, help="Fallback part of speech (default: noun)"
+    )
+    apply_parser.add_argument(
+        "--dry-run", action="store_true", help="Validate without committing changes"
+    )
 
     return parser
 

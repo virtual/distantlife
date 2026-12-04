@@ -79,14 +79,20 @@ class VocabImporterTestCase(unittest.TestCase):
         )
 
     def _seed_languages(self):
-        self.db.execute("INSERT INTO languages (id, charcode, dir, name) VALUES (1, 'he', 'rtl', 'Hebrew')")
-        self.db.execute("INSERT INTO languages (id, charcode, dir, name) VALUES (2, 'en', 'ltr', 'English')")
+        self.db.execute(
+            "INSERT INTO languages (id, charcode, dir, name) VALUES (1, 'he', 'rtl', 'Hebrew')"
+        )
+        self.db.execute(
+            "INSERT INTO languages (id, charcode, dir, name) VALUES (2, 'en', 'ltr', 'English')"
+        )
         self.db.commit()
 
     def test_prepare_rows_fills_review_fields(self):
         original_loader = vocab_importer._load_wordfreq_candidates
         try:
-            vocab_importer._load_wordfreq_candidates = lambda language_code, limit: [(1, "תפוח", 6.2)]
+            vocab_importer._load_wordfreq_candidates = lambda language_code, limit: [
+                (1, "תפוח", 6.2)
+            ]
             rows = vocab_importer.prepare_rows(1, "he")
         finally:
             vocab_importer._load_wordfreq_candidates = original_loader

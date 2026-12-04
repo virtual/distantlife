@@ -121,7 +121,6 @@ msgid "ui.edit_set"
 msgstr "Edit Set"
 
 #: templates/editset.html:17
-#, fuzzy
 msgid "ui.word"
 msgstr "Word"
 
@@ -139,6 +138,10 @@ msgstr "Edit"
 #: templates/editset.html:40
 msgid "ui.remove_word_from_set"
 msgstr "Remove word from set"
+
+#: templates/editset.html:40
+msgid "ui.remove_word_confirm"
+msgstr "Remove?"
 
 #: templates/editset.html:40 templates/editset.html:42
 msgid "ui.delete"
@@ -199,6 +202,10 @@ msgstr "Rename"
 #: templates/list.html:48 templates/petedit.html:50
 msgid "ui.abandon"
 msgstr "Abandon"
+
+#: templates/list.html:46 templates/petedit.html:45
+msgid "ui.abandon_pet_confirm"
+msgstr "Are you sure you wish to remove your pet?"
 
 #: templates/login.html:4 templates/login.html:18
 msgid "ui.auth.log_in"
@@ -501,12 +508,10 @@ msgid "ui.progress.complete"
 msgstr "complete"
 
 #: templates/train.html:30
-#, fuzzy
 msgid "ui.words"
 msgstr "Words"
 
 #: templates/train.html:44
-#, fuzzy
 msgid "ui.progress.incomplete"
 msgstr "incomplete"
 
@@ -598,6 +603,10 @@ msgstr "Take Quiz"
 msgid "ui.quests.next_episode"
 msgstr "Next Episode"
 
+#: templates/quiz.html:33
+msgid "ui.quests.next_episode_continue"
+msgstr "Continue to next episode"
+
 #: templates/quiz.html:8
 msgid "ui.quests.submit_quiz"
 msgstr "Submit Quiz"
@@ -609,6 +618,14 @@ msgstr "Question"
 #: templates/quiz.html:20
 msgid "ui.quests.type_answer"
 msgstr "Type your answer..."
+
+#: templates/quiz.html:105
+msgid "ui.quests.choose_answer"
+msgstr "Choose an answer"
+
+#: templates/quiz.html:118
+msgid "ui.quests.choose_sequence"
+msgstr "Choose a sequence"
 
 #: templates/quiz.html:35
 msgid "ui.quests.select_correct_order"

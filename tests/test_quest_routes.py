@@ -40,7 +40,7 @@ class QuestRouteTestCase(unittest.TestCase):
 
     def _login(self):
         with self.client.session_transaction() as sess:
-            sess.clear() # Clear session to ensure a clean state for each test
+            sess.clear()  # Clear session to ensure a clean state for each test
             sess["user_id"] = self.user_id
             sess["username"] = self.username
             # Include learning_charcode so get_learning_language_charcode returns 'en'
@@ -134,6 +134,28 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertIn("הסל הריק", body)
         self.assertIn("Bramble", body)
 
+    def test_episode_vocabulary_follows_learning_language(self):
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+        # English learner with Hebrew as the native language: quest targets are
+        # authored as Hebrew sense IDs and must resolve to the English side.
+        with self.client.session_transaction() as sess:
+            sess["language"] = {
+                "charcode": "he",
+                "dir": "rtl",
+                "preferred": 2,
+                "learning": 1,
+                "learning_charcode": "en",
+                "learning_dir": "ltr",
+            }
+
+        response = self.client.get("/quest/garden_adventure/garden_adventure_ep1")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("hunger", body)
+        self.assertIn("רעב", body)
+        self.assertNotIn("#136", body)
+
     def test_quiz_page_renders_step_wizard(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
@@ -141,7 +163,9 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn("quiz-step", body)
-        self.assertTrue("data-order-builder" in body or "cloze-input" in body or "quiz-choice-group" in body)
+        self.assertTrue(
+            "data-order-builder" in body or "cloze-input" in body or "quiz-choice-group" in body
+        )
 
     def test_sentence_builder_tokenizer_strips_punctuation(self):
         self.assertEqual(

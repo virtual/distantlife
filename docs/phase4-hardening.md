@@ -32,6 +32,7 @@ upload limit.
 | `SESSION_COOKIE_SAMESITE` | `Lax` | `Strict` is safe for this app if cross-site navigation is not needed |
 | `MAX_UPLOAD_BYTES` | `2097152` (2 MiB) | Applies to all request bodies, including CSV uploads |
 | `TRUST_PROXY` | off | Enable only behind a trusted reverse proxy |
+| `RATELIMIT_DEFAULT_LIMITS` | `120 per minute,2000 per hour` | Comma-separated Flask-Limiter limits for routes without explicit limits; empty disables the global default |
 
 `ProxyFix` trusts one hop of `X-Forwarded-For`, `X-Forwarded-Proto`,
 `X-Forwarded-Host`, and `X-Forwarded-Port`. Enabling it without a proxy lets
@@ -58,12 +59,9 @@ ruff check .                                      -> All checks passed
 
 ## Follow-ups
 
-Phase 5 (`docs/phase5-hardening-followups.md`) added per-endpoint rate limits,
-a report-only CSP, import sorting, and a scheduled pip-audit workflow.
+Phase 5 (`docs/phase5-hardening-followups.md`) added per-endpoint and global
+default rate limits, an enforced CSP, import sorting, Ruff formatting, and a
+scheduled pip-audit workflow.
 
-Remaining:
-
-- Enforce the CSP after moving inline handlers and scripts into static assets.
-- Run `ruff format .` in a dedicated commit and add `ruff format --check` to CI.
-- Add a global default rate limit once proxy/`TRUST_PROXY` deployment is
-  documented for every environment.
+The scheduled audit workflow is advisory: it does not block pull requests or
+releases, and the maintainer reviews the weekly run.

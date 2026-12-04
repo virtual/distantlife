@@ -2,9 +2,11 @@ import unittest
 from pathlib import Path
 
 import tests.support  # noqa: F401  (provides an isolated SQLITE_DB_PATH)
+from normalization import strip_nikkud
 from quest_content import (
     apply_personalization,
     get_locale_view,
+    get_vocabulary_with_translations,
     load_and_personalize_quest,
     load_episode_from_quest,
     load_quest_content,
@@ -74,7 +76,11 @@ class QuestRuntimeTestCase(unittest.TestCase):
     """Tests for quest runtime helpers: personalization, token replacement, gender resolution."""
 
     def test_resolve_gender_variant_male(self):
-        text_obj = {"male": "He planted it.", "female": "She planted it.", "neutral": "They planted it."}
+        text_obj = {
+            "male": "He planted it.",
+            "female": "She planted it.",
+            "neutral": "They planted it.",
+        }
         resolved = resolve_gender_variant(text_obj, gender="male")
         self.assertEqual("He planted it.", resolved)
 
@@ -113,7 +119,7 @@ class QuestRuntimeTestCase(unittest.TestCase):
             "story": {
                 "male": "He went to {{pet_name}}'s house.",
                 "female": "She went to {{pet_name}}'s house.",
-                "neutral": "They went to {{pet_name}}'s house."
+                "neutral": "They went to {{pet_name}}'s house.",
             }
         }
         result = apply_personalization(obj, gender="male", pet_name="Dragon")
@@ -122,7 +128,7 @@ class QuestRuntimeTestCase(unittest.TestCase):
     def test_apply_personalization_recursive_lists(self):
         obj = [
             {"text": {"neutral": "First: {{pet_name}}"}},
-            {"text": {"neutral": "Second: {{pet_name}}"}}
+            {"text": {"neutral": "Second: {{pet_name}}"}},
         ]
         result = apply_personalization(obj, pet_name="Faun")
         self.assertEqual("First: Faun", result[0]["text"])
@@ -153,6 +159,41 @@ class QuestRuntimeTestCase(unittest.TestCase):
         self.assertIn("resolved_vocabulary_target_ids", episode)
         self.assertIsInstance(episode["resolved_vocabulary_target_ids"], list)
         self.assertGreater(len(episode["resolved_vocabulary_target_ids"]), 0)
+
+
+class QuestVocabularyDirectionTestCase(unittest.TestCase):
+    """Quest targets must resolve into the learner's language, both ways."""
+
+    # Garden Adventure targets: sense IDs authored on the Hebrew side.
+    TARGETS = [136, 138, 140, 142, 150]
+    ENGLISH = ["hunger", "basket", "garden", "seed", "carrot"]
+    HEBREW = ["רעב", "סל", "גן", "זרע", "גזר"]
+
+    def test_english_learner_resolves_hebrew_targets(self):
+        vocabulary = get_vocabulary_with_translations(
+            self.TARGETS, learning_lang_id=1, preferred_lang_id=2
+        )
+        self.assertEqual(self.ENGLISH, [item["word"] for item in vocabulary])
+        self.assertEqual(self.HEBREW, [item["translation"] for item in vocabulary])
+
+    def test_hebrew_learner_still_resolves_hebrew_targets(self):
+        vocabulary = get_vocabulary_with_translations(
+            self.TARGETS, learning_lang_id=2, preferred_lang_id=1
+        )
+        self.assertEqual(
+            self.HEBREW,
+            [strip_nikkud(item["word"]) for item in vocabulary],
+        )
+        self.assertEqual(self.ENGLISH, [item["translation"] for item in vocabulary])
+
+    def test_no_target_falls_back_to_an_id_placeholder(self):
+        for learning, preferred in ((1, 2), (2, 1)):
+            vocabulary = get_vocabulary_with_translations(
+                self.TARGETS, learning_lang_id=learning, preferred_lang_id=preferred
+            )
+            for item in vocabulary:
+                self.assertNotIn("#", item["word"])
+                self.assertNotEqual("?", item["translation"])
 
 
 class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
@@ -186,7 +227,16 @@ class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
                                     "neutral": "Story.",
                                 }
                             ],
-                            "quiz": {"questions": [{"type": "multiple_choice", "prompt": "Choose", "options": ["a", "b"], "answer": "a"}]},
+                            "quiz": {
+                                "questions": [
+                                    {
+                                        "type": "multiple_choice",
+                                        "prompt": "Choose",
+                                        "options": ["a", "b"],
+                                        "answer": "a",
+                                    }
+                                ]
+                            },
                         }
                     ],
                 }
@@ -252,4 +302,3 @@ class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

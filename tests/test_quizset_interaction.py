@@ -63,6 +63,7 @@ class QuizSetInteractionTestCase(unittest.TestCase):
         return int(pet_id)
 
     def _delete_user_data(self, user_id):
+        self.db.execute("DELETE FROM user_pet_unlocks WHERE user_id = ?", (int(user_id),))
         self.db.execute("DELETE FROM users WHERE id = ?", (int(user_id),))
 
     def user_id_suffix(self):
@@ -98,5 +99,5 @@ class QuizSetInteractionTestCase(unittest.TestCase):
         self.assertIn('value="1"', body2)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

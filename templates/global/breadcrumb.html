@@ -6,7 +6,7 @@
       </a>
       <meta property="position" content="1">
     </li> 
-    <li><a class="active" aria-current="page" href="#">{{ title_s }}</a>
+    <li><a class="active" aria-current="page" href="{{ breadcrumb_href|default('#') }}">{{ breadcrumb_label|default(title_s) }}</a>
       <meta property="position" content="2">
     </li>
   </ol>

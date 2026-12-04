@@ -88,6 +88,7 @@ The dev database guard is also enforced when a test module is run directly.
 | `SESSION_TYPE` | `redis` | `filesystem` enables Redis-free local/test runs |
 | `RATELIMIT_STORAGE_URI` | `REDIS_URL` | `memory://` for tests/local Redis-free runs |
 | `RATELIMIT_ENABLED` | `1` | `0` disables the limiter |
+| `RATELIMIT_DEFAULT_LIMITS` | `120 per minute,2000 per hour` | Comma-separated global defaults for routes without explicit limits |
 | `DISTANTLIFE_VOCAB_LOG` | off | Set to a path to enable vocabulary-resolution logging |
 | `FLASK_ENV` | `development` | `testing` is used by the suite |
 

@@ -5,8 +5,8 @@ from normalization import compute_search_key, has_nikkud, strip_nikkud
 
 
 def get_hebrew_language_ids(db):
-    """Fetch language IDs for Hebrew based on charcode or name. 
-    Returns a set of language IDs. """
+    """Fetch language IDs for Hebrew based on charcode or name.
+    Returns a set of language IDs."""
     rows = db.execute(
         "SELECT id FROM languages WHERE lower(charcode) = 'he' OR lower(name) = 'hebrew' OR name = 'עברית'"
     ).fetchall()
@@ -19,7 +19,7 @@ def parse_args():
         argparse.Namespace: Parsed arguments with 'db' attribute for database path.
     """
     parser = argparse.ArgumentParser(
-        description="Enhance lemma forms by adding plain Hebrew variants for niqqud forms."
+        description="Enhance lemma forms by adding plain Hebrew variants for nikkud forms."
     )
     parser.add_argument(
         "--db",
@@ -30,9 +30,9 @@ def parse_args():
 
 
 def main():
-    """Main function to enhance lemma forms in the database. 
-    It identifies primary Hebrew forms with niqqud, 
-    computes their search keys, and inserts corresponding 
+    """Main function to enhance lemma forms in the database.
+    It identifies primary Hebrew forms with nikkud,
+    computes their search keys, and inserts corresponding
     plain forms if they don't already exist.
     """
     args = parse_args()

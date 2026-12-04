@@ -42,6 +42,7 @@ class CsvUploadTestCase(unittest.TestCase):
         return int(user_id), username
 
     def _delete_user(self, user_id):
+        self.db.execute("DELETE FROM user_pet_unlocks WHERE user_id = ?", (int(user_id),))
         self.db.execute("DELETE FROM users WHERE id = ?", (int(user_id),))
 
     def _user_suffix(self):
@@ -100,7 +101,9 @@ class CsvUploadTestCase(unittest.TestCase):
             )
 
             self.assertEqual(response.status_code, 302)
-            self.assertIn(f"/edit/set/?set_id={self.word_set_id}", response.headers.get("Location", ""))
+            self.assertIn(
+                f"/edit/set/?set_id={self.word_set_id}", response.headers.get("Location", "")
+            )
 
             after_count = self._count_set_items(self.word_set_id)
             self.assertEqual(before_count + 1, after_count)
@@ -116,15 +119,23 @@ class CsvUploadTestCase(unittest.TestCase):
                 (english_word, hebrew_word),
             ).fetchall()
             for row in sense_rows:
-                self.db.execute("DELETE FROM sense_translation WHERE source_sense_id = ? OR target_sense_id = ?", (int(row["sense_id"]), int(row["sense_id"])))
+                self.db.execute(
+                    "DELETE FROM sense_translation WHERE source_sense_id = ? OR target_sense_id = ?",
+                    (int(row["sense_id"]), int(row["sense_id"])),
+                )
                 self.db.execute("DELETE FROM set_item WHERE sense_id = ?", (int(row["sense_id"]),))
                 self.db.execute("DELETE FROM sense WHERE id = ?", (int(row["sense_id"]),))
-                self.db.execute("DELETE FROM lemma_form WHERE lemma_id = ?", (int(row["lemma_id"]),))
+                self.db.execute(
+                    "DELETE FROM lemma_form WHERE lemma_id = ?", (int(row["lemma_id"]),)
+                )
                 self.db.execute("DELETE FROM lemma WHERE id = ?", (int(row["lemma_id"]),))
             self.db.commit()
 
     def test_legacy_word_id_resolves_to_canonical_sense_translation(self):
-        source_legacy_word_id = int(self.db.execute("SELECT ABS(RANDOM()) % 100000000 AS value").fetchone()["value"]) + 500000
+        source_legacy_word_id = (
+            int(self.db.execute("SELECT ABS(RANDOM()) % 100000000 AS value").fetchone()["value"])
+            + 500000
+        )
 
         source_lemma_id = self.db.execute(
             "INSERT INTO lemma (language_id, pos_id, pronunciation, audiopath, legacy_word_id) VALUES (?, ?, ?, ?, ?)",
@@ -164,8 +175,14 @@ class CsvUploadTestCase(unittest.TestCase):
                 get_word_translation(source_legacy_word_id, orig_lang=2, trans_lang=1),
             )
 
-        self.db.execute("DELETE FROM sense_translation WHERE source_sense_id = ? OR target_sense_id = ?", (source_sense_id, source_sense_id))
-        self.db.execute("DELETE FROM sense_translation WHERE source_sense_id = ? OR target_sense_id = ?", (target_sense_id, target_sense_id))
+        self.db.execute(
+            "DELETE FROM sense_translation WHERE source_sense_id = ? OR target_sense_id = ?",
+            (source_sense_id, source_sense_id),
+        )
+        self.db.execute(
+            "DELETE FROM sense_translation WHERE source_sense_id = ? OR target_sense_id = ?",
+            (target_sense_id, target_sense_id),
+        )
         self.db.execute("DELETE FROM sense WHERE id = ?", (source_sense_id,))
         self.db.execute("DELETE FROM sense WHERE id = ?", (target_sense_id,))
         self.db.execute("DELETE FROM lemma_form WHERE lemma_id = ?", (source_lemma_id,))
