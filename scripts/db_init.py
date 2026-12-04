@@ -183,17 +183,13 @@ def _validate_pos_integrity(connection: sqlite3.Connection) -> None:
         """
     ).fetchone()[0]
     if drift:
-        raise DbInitError(
-            f"{drift} lemma row(s) disagree with their primary sense POS"
-        )
+        raise DbInitError(f"{drift} lemma row(s) disagree with their primary sense POS")
 
 
 def validate_db(connection: sqlite3.Connection, require_seed: bool = False) -> None:
     tables = {
         row["name"]
-        for row in connection.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table'"
-        )
+        for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     missing = [table for table in REQUIRED_TABLES if table not in tables]
     if missing:
@@ -207,29 +203,19 @@ def validate_db(connection: sqlite3.Connection, require_seed: bool = False) -> N
 
     if require_seed:
         languages = {
-            row["charcode"]
-            for row in connection.execute("SELECT charcode FROM languages")
+            row["charcode"] for row in connection.execute("SELECT charcode FROM languages")
         }
         if not {"en", "he"}.issubset(languages):
-            raise DbInitError(
-                "seed is incomplete: expected English and Hebrew language rows"
-            )
+            raise DbInitError("seed is incomplete: expected English and Hebrew language rows")
 
         word_sets = connection.execute("SELECT COUNT(*) FROM word_sets").fetchone()[0]
         set_items = connection.execute("SELECT COUNT(*) FROM set_item").fetchone()[0]
         if word_sets < 1 or set_items < 1:
-            raise DbInitError(
-                "seed is incomplete: expected at least one word set with items"
-            )
+            raise DbInitError("seed is incomplete: expected at least one word set with items")
 
-        pet_types = {
-            row["id"]
-            for row in connection.execute("SELECT id FROM pet_types")
-        }
+        pet_types = {row["id"] for row in connection.execute("SELECT id FROM pet_types")}
         if not {1, 10}.issubset(pet_types):
-            raise DbInitError(
-                "seed is incomplete: expected pet_types 1 (Dragon) and 10 (Faun)"
-            )
+            raise DbInitError("seed is incomplete: expected pet_types 1 (Dragon) and 10 (Faun)")
 
 
 def validate_path(db_path: Path, require_seed: bool = False) -> None:

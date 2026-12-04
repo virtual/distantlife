@@ -74,7 +74,7 @@ Create a helper function to log events:
 def log_event(user_id, event_type, pet_type_id=None, quest_id=None, quest_pack_id=None, data=None):
     """
     Log a user or system event.
-    
+
     :param int user_id - user's ID
     :param str event_type - type of event (see Event Types above)
     :param int pet_type_id - optional pet type ID
@@ -85,7 +85,14 @@ def log_event(user_id, event_type, pet_type_id=None, quest_id=None, quest_pack_i
     db.execute(
         "INSERT INTO event_log (user_id, event_type, pet_type_id, quest_id, quest_pack_id, data) "
         "VALUES (?, ?, ?, ?, ?, ?)",
-        (user_id, event_type, pet_type_id, quest_id, quest_pack_id, json.dumps(data) if data else None)
+        (
+            user_id,
+            event_type,
+            pet_type_id,
+            quest_id,
+            quest_pack_id,
+            json.dumps(data) if data else None,
+        ),
     )
     con.commit()
 ```

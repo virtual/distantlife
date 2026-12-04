@@ -5,7 +5,7 @@
 {% set percent %}{{ progress_info.progress_percent }}{% endset %}
     <p class="text-small-caps mb-0">{{ _('ui.level') }} {{ level }} | {{ _('ui.experience') }}: {{ progress_info.current_exp }}/{{ progress_info.exp_for_next }} </p>
     <div class="progressbar" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100">
-      <span class="filled progress-width" style="width: {{ percent }}%;"></span>
+      <span class="filled progress-width progress-width-{{ percent }}"></span>
       <span class="sr-only">{{percent}}%</span>
     </div>
 {% endmacro %}

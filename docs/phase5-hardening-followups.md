@@ -18,9 +18,9 @@ rate-limit, and logging settings before `application`/`connections` are
 imported. This removes an ordering dependency that would otherwise only fail
 when a module was run directly.
 
-The Ruff formatter (Black-style line wrapping) is still deferred: it would
-rewrite 19 files in a purely cosmetic diff. Enable it separately when a quiet
-formatting commit is acceptable.
+The Ruff formatter (Black-style line wrapping) is enabled. The one-time
+formatting pass touched 21 Python files plus Python snippets in two docs; CI now
+runs `ruff format --check .` alongside `ruff check .`.
 
 ## 2. Per-endpoint rate limits
 
@@ -44,28 +44,35 @@ the behavioral throttle check in a fresh subprocess with
 `RATELIMIT_ENABLED=1`, because Flask-Limiter cannot be re-initialized after the
 app has served a request.
 
-## 3. Content-Security-Policy (report only)
+## 3. Content-Security-Policy (enforced)
 
-Every response now carries `Content-Security-Policy-Report-Only`:
+Every response now carries an enforced `Content-Security-Policy`:
 
 ```text
-default-src 'self'; script-src 'self' 'unsafe-inline' https://kit.fontawesome.com;
-style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://ka-f.fontawesome.com;
-font-src 'self' data: https://fonts.gstatic.com https://ka-f.fontawesome.com;
+default-src 'self'; script-src 'self' https://kit.fontawesome.com;
+style-src 'self' 'unsafe-inline' https://fonts.googleapis.com
+https://ka-p.fontawesome.com https://ka-f.fontawesome.com;
+font-src 'self' data: https://fonts.gstatic.com
+https://ka-p.fontawesome.com https://ka-f.fontawesome.com;
 img-src 'self' data: https:;
-connect-src 'self' https://ka-f.fontawesome.com; frame-ancestors 'self';
+connect-src 'self' https://kit.fontawesome.com https://ka-p.fontawesome.com
+https://ka-f.fontawesome.com; frame-ancestors 'self';
 base-uri 'self'; form-action 'self'; object-src 'none'
 ```
 
-Report-only mode adds visibility without breaking the current UI, which still
-uses inline `confirm()` handlers, two inline quiz scripts, Google Fonts, and the
-Font Awesome kit. To enforce the policy later:
+To make `script-src` strict:
 
-1. Move the inline handlers and quiz scripts into `static/`.
-2. Self-host fonts and Font Awesome (or keep those hosts and drop
-   `'unsafe-inline'`).
-3. Switch the header from `Content-Security-Policy-Report-Only` to
-   `Content-Security-Policy`.
+1. Inline `confirm()` handlers were replaced with `data-confirm` attributes
+   handled by `static/main.js`.
+2. The two inline quiz scripts moved to `static/quiz-episode.js`.
+3. Dynamic progress widths use the existing `progress-width-N` utility classes
+   instead of inline `style` attributes.
+4. Google Fonts and the Font Awesome kit are still loaded from their CDNs, so
+   their hosts remain in `style-src`, `font-src`, and `connect-src`.
+
+`style-src` keeps `'unsafe-inline'` because the Font Awesome kit injects a
+`<style>` element at runtime. Self-hosting the icon CSS and webfonts would let
+us drop it; that is tracked under **Remaining**.
 
 ## 4. Scheduled dependency audit
 
@@ -78,8 +85,9 @@ blocker on every pull request.
 
 ```text
 ruff check .                  -> All checks passed (E4,E7,E9,F,I,B)
-bash scripts/test.sh          -> 64 tests, OK
-bash scripts/test.sh --fast   -> 28 tests, OK
+ruff format --check .         -> 45 files already formatted
+bash scripts/test.sh          -> 107 tests, OK
+bash scripts/test.sh --fast   -> 47 tests, OK
 ```
 
 The rate-limit behavior test starts a fresh process with the limiter enabled,
@@ -87,8 +95,8 @@ makes nine login attempts, and verifies that the ninth returns 429.
 
 ## Remaining
 
-- Enforce the CSP after the template changes above.
-- Run `ruff format .` in a dedicated commit and add `ruff format --check` to CI.
+- Self-host the Font Awesome CSS and webfonts so `style-src` can drop
+  `'unsafe-inline'`.
 - Consider a global default limit once reverse-proxy deployment and
   `TRUST_PROXY` usage are documented for every environment.
 - Decide how scheduled audit failures are triaged and who owns dependency

@@ -88,12 +88,17 @@ def run_report(db):
             has_errors = True
             continue
 
-        if name in {
-            "orphan_lemma_forms",
-            "orphan_senses",
-            "orphan_set_items",
-            "words_learned_without_sense",
-        } and rows and int(rows[0][0]) > 0:
+        if (
+            name
+            in {
+                "orphan_lemma_forms",
+                "orphan_senses",
+                "orphan_set_items",
+                "words_learned_without_sense",
+            }
+            and rows
+            and int(rows[0][0]) > 0
+        ):
             has_errors = True
 
     return has_errors

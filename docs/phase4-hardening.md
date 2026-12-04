@@ -59,11 +59,11 @@ ruff check .                                      -> All checks passed
 ## Follow-ups
 
 Phase 5 (`docs/phase5-hardening-followups.md`) added per-endpoint rate limits,
-a report-only CSP, import sorting, and a scheduled pip-audit workflow.
+an enforced CSP, import sorting, Ruff formatting, and a scheduled pip-audit
+workflow.
 
 Remaining:
 
-- Enforce the CSP after moving inline handlers and scripts into static assets.
-- Run `ruff format .` in a dedicated commit and add `ruff format --check` to CI.
+- Self-host Font Awesome CSS/webfonts so `style-src` can drop `'unsafe-inline'`.
 - Add a global default rate limit once proxy/`TRUST_PROXY` deployment is
   documented for every environment.

@@ -41,10 +41,7 @@ class RateLimitTestCase(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_expensive_routes_have_limits(self):
-        decorated = {
-            key.rsplit(".", 1)[-1]
-            for key in limiter.limit_manager._decorated_limits
-        }
+        decorated = {key.rsplit(".", 1)[-1] for key in limiter.limit_manager._decorated_limits}
         expected = {
             "quiz_episode_submit",
             "quizset",

@@ -34,6 +34,9 @@ jobs:
       - name: Lint
         run: ruff check .
 
+      - name: Format check
+        run: ruff format --check .
+
       - name: Test
         # Builds a disposable SQLite database; Redis is not required.
         run: bash scripts/test.sh

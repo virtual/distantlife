@@ -42,7 +42,7 @@
                 <form action="/abandon/" method="post">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                   <input type="hidden" name="id" value="{{ pet.id }}" />
-                  <button type="submit" onclick="return confirm({{ _('ui.abandon_pet_confirm')|tojson }})">{{ _('ui.abandon') }}</button>
+                  <button type="submit" data-confirm="{{ _('ui.abandon_pet_confirm') }}">{{ _('ui.abandon') }}</button>
                 </form>
               </li>
             </ul> 

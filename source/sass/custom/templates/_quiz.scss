@@ -237,6 +237,10 @@
   flex-wrap: wrap;
 }
 
+.quiz-restart-form {
+  display: inline;
+}
+
 @media (max-width: 600px) {
   .quiz-question {
     padding: 1rem;

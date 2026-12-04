@@ -24,16 +24,12 @@ class VocabularyVisibilityTestCase(unittest.TestCase):
 
     def setUp(self):
         self._created = []
-        self.suffix = self.db.execute(
-            "SELECT hex(randomblob(4)) AS suffix"
-        ).fetchone()["suffix"]
+        self.suffix = self.db.execute("SELECT hex(randomblob(4)) AS suffix").fetchone()["suffix"]
 
     def tearDown(self):
         for item in reversed(self._created):
             if item["kind"] == "set":
-                self.db.execute(
-                    "DELETE FROM set_item WHERE word_set_id = ?", (item["id"],)
-                )
+                self.db.execute("DELETE FROM set_item WHERE word_set_id = ?", (item["id"],))
                 self.db.execute("DELETE FROM word_sets WHERE id = ?", (item["id"],))
             else:
                 lemma_id = item["id"]
@@ -86,8 +82,7 @@ class VocabularyVisibilityTestCase(unittest.TestCase):
 
     def _create_set(self, language_id, name_sense_id):
         set_id = self.db.execute(
-            "INSERT INTO word_sets (imgsrc, language_id, set_name_sense_id) "
-            "VALUES (?, ?, ?)",
+            "INSERT INTO word_sets (imgsrc, language_id, set_name_sense_id) VALUES (?, ?, ?)",
             ("/sets/fruits.png", int(language_id), int(name_sense_id)),
         ).lastrowid
         self._created.append({"kind": "set", "id": int(set_id)})
@@ -105,12 +100,8 @@ class VocabularyVisibilityTestCase(unittest.TestCase):
     def _make_mixed_set(self):
         """A published set with one published and one draft item."""
         _, name_sense = self._create_lemma(2, f"שם-{self.suffix}")
-        published_lemma, published_sense = self._create_lemma(
-            2, f"פרסם-{self.suffix}"
-        )
-        draft_lemma, draft_sense = self._create_lemma(
-            2, f"טיוטה-{self.suffix}", state="draft"
-        )
+        published_lemma, published_sense = self._create_lemma(2, f"פרסם-{self.suffix}")
+        draft_lemma, draft_sense = self._create_lemma(2, f"טיוטה-{self.suffix}", state="draft")
         _, english_sense = self._create_lemma(1, f"published-{self.suffix}")
         self._link(published_sense, english_sense)
         self._link(draft_sense, english_sense)
@@ -135,9 +126,7 @@ class VocabularyVisibilityTestCase(unittest.TestCase):
             self.assertEqual(1, row["totalcount"])
 
             admin_row = next(
-                item
-                for item in get_sets(published_only=False)
-                if item["id"] == set_id
+                item for item in get_sets(published_only=False) if item["id"] == set_id
             )
             self.assertEqual(2, admin_row["totalcount"])
 
@@ -165,9 +154,7 @@ class VocabularyVisibilityTestCase(unittest.TestCase):
             self.assertEqual(2, len(admin_words))
 
     def test_draft_set_name_hides_whole_set_from_learners(self):
-        _, name_sense = self._create_lemma(
-            2, f"שם-טיוטה-{self.suffix}", state="draft"
-        )
+        _, name_sense = self._create_lemma(2, f"שם-טיוטה-{self.suffix}", state="draft")
         _, item_sense = self._create_lemma(2, f"פריט-{self.suffix}")
         set_id = self._create_set(2, name_sense)
         self._add_item(set_id, item_sense)
@@ -182,9 +169,7 @@ class VocabularyVisibilityTestCase(unittest.TestCase):
             learner_ids = {item["id"] for item in get_sets()}
             self.assertNotIn(set_id, learner_ids)
 
-            admin_ids = {
-                item["id"] for item in get_sets(published_only=False)
-            }
+            admin_ids = {item["id"] for item in get_sets(published_only=False)}
             self.assertIn(set_id, admin_ids)
 
             self.assertIn(
@@ -195,9 +180,7 @@ class VocabularyVisibilityTestCase(unittest.TestCase):
                 get_set_by_id(set_id)
 
     def test_admin_get_set_by_id_can_read_draft_set(self):
-        _, name_sense = self._create_lemma(
-            2, f"שם-טיוטה-{self.suffix}", state="draft"
-        )
+        _, name_sense = self._create_lemma(2, f"שם-טיוטה-{self.suffix}", state="draft")
         _, item_sense = self._create_lemma(2, f"פריט-{self.suffix}")
         set_id = self._create_set(2, name_sense)
         self._add_item(set_id, item_sense)

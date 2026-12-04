@@ -40,7 +40,7 @@ class QuestRouteTestCase(unittest.TestCase):
 
     def _login(self):
         with self.client.session_transaction() as sess:
-            sess.clear() # Clear session to ensure a clean state for each test
+            sess.clear()  # Clear session to ensure a clean state for each test
             sess["user_id"] = self.user_id
             sess["username"] = self.username
             # Include learning_charcode so get_learning_language_charcode returns 'en'
@@ -163,7 +163,9 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn("quiz-step", body)
-        self.assertTrue("data-order-builder" in body or "cloze-input" in body or "quiz-choice-group" in body)
+        self.assertTrue(
+            "data-order-builder" in body or "cloze-input" in body or "quiz-choice-group" in body
+        )
 
     def test_sentence_builder_tokenizer_strips_punctuation(self):
         self.assertEqual(

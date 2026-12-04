@@ -55,27 +55,19 @@ class TranslationCatalogTestCase(unittest.TestCase):
     def test_no_fuzzy_entries(self):
         for locale in LOCALES:
             catalog = _read_catalog(locale)
-            fuzzy = sorted(
-                message.id for message in catalog if message.id and message.fuzzy
-            )
+            fuzzy = sorted(message.id for message in catalog if message.id and message.fuzzy)
             self.assertEqual([], fuzzy, f"{locale} has fuzzy entries: {fuzzy}")
 
     def test_no_empty_translations(self):
         for locale in LOCALES:
             catalog = _read_catalog(locale)
-            empty = sorted(
-                message.id for message in catalog if message.id and not message.string
-            )
+            empty = sorted(message.id for message in catalog if message.id and not message.string)
             self.assertEqual([], empty, f"{locale} has empty translations: {empty}")
 
     def test_compiled_catalog_is_current(self):
         for locale in LOCALES:
             catalog = _read_catalog(locale)
-            expected = {
-                message.id
-                for message in catalog
-                if message.id and not message.fuzzy
-            }
+            expected = {message.id for message in catalog if message.id and not message.fuzzy}
             with _compiled_path(locale).open("rb") as file_obj:
                 compiled = set(GNUTranslations(file_obj)._catalog) - {""}
             missing = sorted(expected - compiled)

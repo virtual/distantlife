@@ -269,9 +269,7 @@ def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, prefe
     vocabulary_with_translations = []
 
     for target in vocabulary_targets:
-        sense_id, surface_text = _resolve_vocabulary_target(
-            db, target, learning_lang_id
-        )
+        sense_id, surface_text = _resolve_vocabulary_target(db, target, learning_lang_id)
         word = None
         translation = None
 
@@ -281,25 +279,17 @@ def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, prefe
             if sense_language_id == learning_lang_id:
                 learning_sense_id = sense_id
             else:
-                learning_sense_id = _first_translated_sense(
-                    db, sense_id, learning_lang_id
-                )
+                learning_sense_id = _first_translated_sense(db, sense_id, learning_lang_id)
 
             if learning_sense_id is not None:
-                word = _form_for_sense(
-                    db, learning_sense_id, learning_lang_id, prefer_vocalized
-                )
+                word = _form_for_sense(db, learning_sense_id, learning_lang_id, prefer_vocalized)
 
             if sense_language_id == preferred_lang_id:
                 translation = _form_for_sense(db, sense_id, preferred_lang_id)
             else:
-                preferred_sense_id = _first_translated_sense(
-                    db, sense_id, preferred_lang_id
-                )
+                preferred_sense_id = _first_translated_sense(db, sense_id, preferred_lang_id)
                 if preferred_sense_id is not None:
-                    translation = _form_for_sense(
-                        db, preferred_sense_id, preferred_lang_id
-                    )
+                    translation = _form_for_sense(db, preferred_sense_id, preferred_lang_id)
 
             if word is None and surface_text:
                 # Fall back to the authored surface form before showing an ID.
@@ -339,7 +329,7 @@ def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, prefe
 def _resolve_vocabulary_target_ids(vocabulary_targets, learning_lang_id):
     """
     Resolve vocabulary target IDs from a list of targets that may include lemma IDs or surface forms.
-    
+
     Args:
             vocabulary_targets: list of targets which can be integers (lemma IDs) or strings (surface forms)
             learning_lang_id: language ID of the learning language for resolving surface forms
@@ -376,6 +366,7 @@ def _resolve_vocabulary_target_ids(vocabulary_targets, learning_lang_id):
             resolved_ids.append(int(result["lemma_id"]))
 
     return resolved_ids
+
 
 def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
     """
@@ -422,12 +413,18 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
         # Determine if the quest is switchable based on owned pets and allowed pets
         switchable = bool(
             allowed_pet_type_ids
-            and owned_pet_type_ids.intersection(set(int(pet_type_id) for pet_type_id in allowed_pet_type_ids))
+            and owned_pet_type_ids.intersection(
+                set(int(pet_type_id) for pet_type_id in allowed_pet_type_ids)
+            )
         )
 
         if active_pet_type_id is None:
             state = "locked"
-            lock_reason_label = "Adopt a pet to start quests" if not switchable else f"Available if you switch to {allowed_pet_label}"
+            lock_reason_label = (
+                "Adopt a pet to start quests"
+                if not switchable
+                else f"Available if you switch to {allowed_pet_label}"
+            )
         elif not allowed_pet_type_ids or active_pet_type_id in allowed_pet_type_ids:
             state = "available"
             switchable = False
@@ -457,6 +454,7 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
 
     return [entry for entry in entries if entry.get("episode_count", 0) > 0]
 
+
 def _has_neutral_variant(value):
     """
     Check if a value is a dict with a 'neutral' key that has a string value.
@@ -466,6 +464,7 @@ def _has_neutral_variant(value):
         bool: True if value is a dict with a 'neutral' key that is a string, False otherwise
     """
     return isinstance(value, dict) and "neutral" in value and isinstance(value["neutral"], str)
+
 
 def _validate_question_shape(question, episode_id, question_index):
     """
@@ -502,11 +501,15 @@ def _validate_question_shape(question, episode_id, question_index):
         options = question.get("options")
         answer = question.get("answer")
         if not isinstance(options, list) or len(options) < 2:
-            errors.append(f"multiple_choice options must be a list with at least 2 entries in {location}")
+            errors.append(
+                f"multiple_choice options must be a list with at least 2 entries in {location}"
+            )
         if answer not in options:
-            errors.append(f"multiple_choice answer must be one of the provided options in {location}")
+            errors.append(
+                f"multiple_choice answer must be one of the provided options in {location}"
+            )
 
-    # Additional question types like reorder and count_sequence 
+    # Additional question types like reorder and count_sequence
     # can be validated here as needed.
     elif q_type == "reorder":
         items = question.get("items")
@@ -516,7 +519,9 @@ def _validate_question_shape(question, episode_id, question_index):
             errors.append(f"reorder items must be a list with at least 2 entries in {location}")
 
         if not isinstance(correct_order, list) or len(correct_order) != len(items or []):
-            errors.append(f"reorder correct_order must be a list matching items length in {location}")
+            errors.append(
+                f"reorder correct_order must be a list matching items length in {location}"
+            )
         else:
             expected = list(range(1, len(items) + 1))
             if sorted(correct_order) != expected:
@@ -527,10 +532,14 @@ def _validate_question_shape(question, episode_id, question_index):
         answer = question.get("answer")
 
         if not isinstance(options, list) or len(options) < 2:
-            errors.append(f"count_sequence options must be a list with at least 2 entries in {location}")
+            errors.append(
+                f"count_sequence options must be a list with at least 2 entries in {location}"
+            )
 
         if not isinstance(answer, list) or len(answer) < 2:
-            errors.append(f"count_sequence answer must be a list with at least 2 entries in {location}")
+            errors.append(
+                f"count_sequence answer must be a list with at least 2 entries in {location}"
+            )
 
     return errors
 
@@ -587,7 +596,9 @@ def validate_quest_content(quest):
 
             missing_episode_keys = REQUIRED_EPISODE_KEYS - set(episode.keys())
             if missing_episode_keys:
-                errors.append(f"Episode missing required keys in locale '{locale_code}': {sorted(missing_episode_keys)}")
+                errors.append(
+                    f"Episode missing required keys in locale '{locale_code}': {sorted(missing_episode_keys)}"
+                )
 
             episode_id = episode.get("episode_id")
             if not isinstance(episode_id, str) or not episode_id.strip():
@@ -601,34 +612,46 @@ def validate_quest_content(quest):
             # story_sentences validation
             story_sentences = episode.get("story_sentences")
             if not isinstance(story_sentences, list) or not story_sentences:
-                errors.append(f"story_sentences must be a non-empty list in episode '{episode_id}' (locale '{locale_code}')")
+                errors.append(
+                    f"story_sentences must be a non-empty list in episode '{episode_id}' (locale '{locale_code}')"
+                )
                 continue
 
             story_sentence_ids = set()
             for i, sentence in enumerate(story_sentences, start=1):
                 if not _has_neutral_variant(sentence):
-                    errors.append(f"story_sentences[{i}] must include neutral variant in episode '{episode_id}' (locale '{locale_code}')")
+                    errors.append(
+                        f"story_sentences[{i}] must include neutral variant in episode '{episode_id}' (locale '{locale_code}')"
+                    )
                     continue
 
                 sentence_id = sentence.get("id") if isinstance(sentence, dict) else None
                 if not isinstance(sentence_id, str) or not sentence_id.strip():
-                    errors.append(f"story_sentences[{i}] must include a non-empty id in episode '{episode_id}' (locale '{locale_code}')")
+                    errors.append(
+                        f"story_sentences[{i}] must include a non-empty id in episode '{episode_id}' (locale '{locale_code}')"
+                    )
                     continue
 
                 if sentence_id in story_sentence_ids:
-                    errors.append(f"Duplicate sentence id '{sentence_id}' in episode '{episode_id}' (locale '{locale_code}')")
+                    errors.append(
+                        f"Duplicate sentence id '{sentence_id}' in episode '{episode_id}' (locale '{locale_code}')"
+                    )
                 else:
                     story_sentence_ids.add(sentence_id)
 
             # quiz validation
             quiz = episode.get("quiz")
             if not isinstance(quiz, dict):
-                errors.append(f"quiz must be an object in episode '{episode_id}' (locale '{locale_code}')")
+                errors.append(
+                    f"quiz must be an object in episode '{episode_id}' (locale '{locale_code}')"
+                )
                 continue
 
             questions = quiz.get("questions")
             if not isinstance(questions, list):
-                errors.append(f"quiz.questions must be a list in episode '{episode_id}' (locale '{locale_code}')")
+                errors.append(
+                    f"quiz.questions must be a list in episode '{episode_id}' (locale '{locale_code}')"
+                )
                 continue
             # Empty questions list is allowed (no quiz for this locale/episode)
             if not questions:
@@ -636,7 +659,9 @@ def validate_quest_content(quest):
 
             for q_index, question in enumerate(questions, start=1):
                 if not isinstance(question, dict):
-                    errors.append(f"Question {q_index} must be an object in episode '{episode_id}' (locale '{locale_code}')")
+                    errors.append(
+                        f"Question {q_index} must be an object in episode '{episode_id}' (locale '{locale_code}')"
+                    )
                     continue
                 errors.extend(_validate_question_shape(question, episode_id, q_index))
 
@@ -644,13 +669,19 @@ def validate_quest_content(quest):
                     sentence_id = question.get("sentence_id")
                     if isinstance(sentence_id, str) and sentence_id.strip():
                         if sentence_id not in story_sentence_ids:
-                            errors.append(f"cloze sentence_id not found in episode '{episode_id}', question {q_index}: {sentence_id} (locale '{locale_code}')")
+                            errors.append(
+                                f"cloze sentence_id not found in episode '{episode_id}', question {q_index}: {sentence_id} (locale '{locale_code}')"
+                            )
 
             # Validate vocabulary_target_ids if provided: must be a list of integers
             vocab_ids = episode.get("vocabulary_target_ids")
             if vocab_ids is not None:
-                if not isinstance(vocab_ids, list) or not all(isinstance(v, int) for v in vocab_ids):
-                    errors.append(f"vocabulary_target_ids must be a list of integers in episode '{episode_id}' (locale '{locale_code}')")
+                if not isinstance(vocab_ids, list) or not all(
+                    isinstance(v, int) for v in vocab_ids
+                ):
+                    errors.append(
+                        f"vocabulary_target_ids must be a list of integers in episode '{episode_id}' (locale '{locale_code}')"
+                    )
 
     return errors
 
@@ -677,81 +708,83 @@ def validate_quest_file(file_path):
 def resolve_gender_variant(text_obj, gender="neutral"):
     """
     Resolve a gendered text object to a single string using fallback order.
-    
+
     Args:
         text_obj: dict with keys like {"male": "...", "female": "...", "neutral": "..."}
                  or a plain string
         gender: preferred gender ("male", "female", or "neutral")
-    
+
     Returns:
         str: resolved text, or empty string if no variant found
-    
+
     Fallback order: requested gender -> neutral -> male -> female
     """
     if isinstance(text_obj, str):
         return text_obj
-    
+
     if not isinstance(text_obj, dict):
         return ""
-    
+
     # Try requested gender first
     if gender in text_obj and isinstance(text_obj[gender], str):
         return text_obj[gender]
-    
+
     # Try neutral
     if "neutral" in text_obj and isinstance(text_obj["neutral"], str):
         return text_obj["neutral"]
-    
+
     # Try male
     if "male" in text_obj and isinstance(text_obj["male"], str):
         return text_obj["male"]
-    
+
     # Try female
     if "female" in text_obj and isinstance(text_obj["female"], str):
         return text_obj["female"]
-    
+
     return ""
 
 
 def replace_tokens(text, **context):
     """
     Replace template tokens in text using context values.
-    
+
     Args:
         text: string with tokens like {{pet_name}}
         **context: keyword arguments, e.g., pet_name="Fluffy"
-    
+
     Returns:
         str: text with tokens replaced, escaped for HTML safety
-    
+
     Supported tokens:
         {{pet_name}}: pet name from context
     """
     if not text or not isinstance(text, str):
         return text
-    
+
     # Simple replacement; values are escaped before insertion
     result = text
     for key, value in context.items():
         if value is not None:
             # Escape HTML special characters in user-provided values
-            escaped_value = str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            escaped_value = (
+                str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            )
             result = result.replace(f"{{{{{key}}}}}", escaped_value)
-    
+
     return result
 
 
 def apply_personalization(obj, gender="neutral", **context):
     """
     Recursively apply gender resolution and token replacement to a quest object.
-    
+
     Processes string values and dicts with gender variants.
-    
+
     Args:
         obj: string, dict, list, or other value
         gender: preferred gender for variant resolution
         **context: template context for token replacement
-    
+
     Returns:
         Personalized version of obj
     """
@@ -762,34 +795,36 @@ def apply_personalization(obj, gender="neutral", **context):
         ):
             resolved = resolve_gender_variant(obj, gender)
             return replace_tokens(resolved, **context)
-        
+
         # Otherwise, recurse into dict values
         return {k: apply_personalization(v, gender, **context) for k, v in obj.items()}
-    
+
     elif isinstance(obj, list):
         return [apply_personalization(item, gender, **context) for item in obj]
-    
+
     elif isinstance(obj, str):
         return replace_tokens(obj, **context)
-    
+
     else:
         return obj
 
 
-def load_and_personalize_quest(quest_id, locale="en", gender="neutral", pet_name=None, root_dir="quests"):
+def load_and_personalize_quest(
+    quest_id, locale="en", gender="neutral", pet_name=None, root_dir="quests"
+):
     """
     Load a quest and apply gender resolution and token replacement.
-    
+
     Args:
         quest_id: quest identifier
         locale: language code (en, he, etc.)
         gender: preferred gender for story text
         pet_name: pet name for token replacement
         root_dir: quest directory root
-    
+
     Returns:
         dict: personalized quest content
-    
+
     Raises:
         FileNotFoundError: if quest file not found
         ValueError: if quest content is invalid
@@ -804,10 +839,12 @@ def load_and_personalize_quest(quest_id, locale="en", gender="neutral", pet_name
     return apply_personalization(quest, gender, **context)
 
 
-def load_episode_from_quest(quest_id, episode_id, locale="en", gender="neutral", pet_name=None, root_dir="quests"):
+def load_episode_from_quest(
+    quest_id, episode_id, locale="en", gender="neutral", pet_name=None, root_dir="quests"
+):
     """
     Load a specific episode from a quest and apply personalization.
-    
+
     Args:
         quest_id: quest identifier
         episode_id: episode identifier within the quest
@@ -815,11 +852,11 @@ def load_episode_from_quest(quest_id, episode_id, locale="en", gender="neutral",
         gender: preferred gender for story text
         pet_name: pet name for token replacement
         root_dir: quest directory root
-    
+
     Returns:
         tuple: (quest_metadata, episode) where quest_metadata contains quest-level info
                and episode is the personalized episode dict with episode index
-    
+
     Raises:
         FileNotFoundError: if quest file not found
         ValueError: if episode not found or quest content is invalid
@@ -830,20 +867,20 @@ def load_episode_from_quest(quest_id, episode_id, locale="en", gender="neutral",
     episodes = quest.get("episodes", [])
     episode_index = None
     episode = None
-    
+
     for idx, ep in enumerate(episodes):
         if ep.get("episode_id") == episode_id:
             episode_index = idx
             episode = ep
             break
-    
+
     if episode is None:
         raise ValueError(f"Episode '{episode_id}' not found in quest '{quest_id}'")
-    
+
     context = {}
     if pet_name:
         context["pet_name"] = pet_name
-    
+
     personalized_episode = apply_personalization(episode, gender, **context)
 
     # Preserve sentence IDs alongside resolved sentence text for stable quiz lookup.
@@ -866,7 +903,9 @@ def load_episode_from_quest(quest_id, episode_id, locale="en", gender="neutral",
     from connections import get_db_connection
 
     db = get_db_connection()
-    locale_row = db.execute("SELECT id FROM languages WHERE charcode = ? LIMIT 1", (locale,)).fetchone()
+    locale_row = db.execute(
+        "SELECT id FROM languages WHERE charcode = ? LIMIT 1", (locale,)
+    ).fetchone()
     if locale_row is not None:
         learning_lang_id = int(locale_row["id"])
 
@@ -876,15 +915,19 @@ def load_episode_from_quest(quest_id, episode_id, locale="en", gender="neutral",
             # If explicit lemma IDs are provided, use them directly
             resolved_target_ids = [int(t) for t in vocabulary_target_ids]
         else:
-            resolved_target_ids = _resolve_vocabulary_target_ids(episode.get("vocabulary_targets"), learning_lang_id)
+            resolved_target_ids = _resolve_vocabulary_target_ids(
+                episode.get("vocabulary_targets"), learning_lang_id
+            )
     else:
         resolved_target_ids = []
 
     if vocabulary_target_ids is not None:
-        personalized_episode["vocabulary_target_ids"] = [int(target_id) for target_id in vocabulary_target_ids]
+        personalized_episode["vocabulary_target_ids"] = [
+            int(target_id) for target_id in vocabulary_target_ids
+        ]
 
     personalized_episode["resolved_vocabulary_target_ids"] = resolved_target_ids
-    
+
     # Add navigation info
     quest_metadata = {
         "quest_id": quest["quest_id"],
@@ -896,57 +939,57 @@ def load_episode_from_quest(quest_id, episode_id, locale="en", gender="neutral",
         "episode_number": episode_index + 1,  # 1-based index for display
         "episode_index": episode_index,  # 0-based index for navigation
     }
-    
+
     # Add episode navigation
     personalized_episode["episode_number"] = episode_index + 1
     personalized_episode["total_episodes"] = len(episodes)
     personalized_episode["has_previous"] = episode_index > 0
     personalized_episode["has_next"] = episode_index < len(episodes) - 1
-    
+
     if episode_index > 0:
         personalized_episode["previous_episode_id"] = episodes[episode_index - 1].get("episode_id")
     if episode_index < len(episodes) - 1:
         personalized_episode["next_episode_id"] = episodes[episode_index + 1].get("episode_id")
-    
+
     return (quest_metadata, personalized_episode)
 
 
 def can_user_access_quest(user_id, quest_id, locale="en"):
     """
     Check if a user can access a quest based on their active pet type.
-    
+
     Args:
         user_id: user ID (requires active pet in session or DB)
         quest_id: quest identifier
         locale: language code for loading quest
-    
+
     Returns:
         (bool, str): (can_access, reason) where reason is None if accessible,
                      else one of: "no_active_pet", "pet_type_not_allowed", "admin_bypass"
-    
+
     Admin users always bypass restrictions.
     """
     # Import here to avoid circular dependency
     from helpers import get_active_pet_for_user, is_admin
-    
+
     if is_admin():
         return (True, "admin_bypass")
-    
+
     pet = get_active_pet_for_user(user_id)
     if not pet:
         return (False, "no_active_pet")
-    
+
     quest_obj = load_quest_content(quest_id, locale=locale)
     try:
         quest = get_locale_view(quest_obj, locale)
     except Exception:
         quest = {}
     allowed_pet_type_ids = quest.get("allowed_pet_type_ids", [])
-    
+
     # Empty list means all pets allowed
     if not allowed_pet_type_ids:
         return (True, None)
-    
+
     # Check if user's pet type is in allowed list
     if pet.get("type_id") in allowed_pet_type_ids:
         return (True, None)

@@ -76,7 +76,11 @@ class QuestRuntimeTestCase(unittest.TestCase):
     """Tests for quest runtime helpers: personalization, token replacement, gender resolution."""
 
     def test_resolve_gender_variant_male(self):
-        text_obj = {"male": "He planted it.", "female": "She planted it.", "neutral": "They planted it."}
+        text_obj = {
+            "male": "He planted it.",
+            "female": "She planted it.",
+            "neutral": "They planted it.",
+        }
         resolved = resolve_gender_variant(text_obj, gender="male")
         self.assertEqual("He planted it.", resolved)
 
@@ -115,7 +119,7 @@ class QuestRuntimeTestCase(unittest.TestCase):
             "story": {
                 "male": "He went to {{pet_name}}'s house.",
                 "female": "She went to {{pet_name}}'s house.",
-                "neutral": "They went to {{pet_name}}'s house."
+                "neutral": "They went to {{pet_name}}'s house.",
             }
         }
         result = apply_personalization(obj, gender="male", pet_name="Dragon")
@@ -124,7 +128,7 @@ class QuestRuntimeTestCase(unittest.TestCase):
     def test_apply_personalization_recursive_lists(self):
         obj = [
             {"text": {"neutral": "First: {{pet_name}}"}},
-            {"text": {"neutral": "Second: {{pet_name}}"}}
+            {"text": {"neutral": "Second: {{pet_name}}"}},
         ]
         result = apply_personalization(obj, pet_name="Faun")
         self.assertEqual("First: Faun", result[0]["text"])
@@ -223,7 +227,16 @@ class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
                                     "neutral": "Story.",
                                 }
                             ],
-                            "quiz": {"questions": [{"type": "multiple_choice", "prompt": "Choose", "options": ["a", "b"], "answer": "a"}]},
+                            "quiz": {
+                                "questions": [
+                                    {
+                                        "type": "multiple_choice",
+                                        "prompt": "Choose",
+                                        "options": ["a", "b"],
+                                        "answer": "a",
+                                    }
+                                ]
+                            },
                         }
                     ],
                 }
@@ -289,4 +302,3 @@ class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

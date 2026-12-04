@@ -54,7 +54,9 @@ class AdminRouteTestCase(unittest.TestCase):
         return int(row["id"])
 
     def _get_word_type_id(self, type_name):
-        row = self.db.execute("SELECT id FROM word_type WHERE type = ? LIMIT 1", (type_name,)).fetchone()
+        row = self.db.execute(
+            "SELECT id FROM word_type WHERE type = ? LIMIT 1", (type_name,)
+        ).fetchone()
         if row is None:
             self.fail(f"Expected word_type entry for {type_name}")
         return int(row["id"])
@@ -145,8 +147,14 @@ class AdminRouteTestCase(unittest.TestCase):
         return row["value"]
 
     def _delete_temp_lemma(self, lemma_id):
-        self.db.execute("DELETE FROM set_item WHERE sense_id IN (SELECT id FROM sense WHERE lemma_id = ?)", (int(lemma_id),))
-        self.db.execute("DELETE FROM sense_translation WHERE source_sense_id IN (SELECT id FROM sense WHERE lemma_id = ?) OR target_sense_id IN (SELECT id FROM sense WHERE lemma_id = ?)", (int(lemma_id), int(lemma_id)))
+        self.db.execute(
+            "DELETE FROM set_item WHERE sense_id IN (SELECT id FROM sense WHERE lemma_id = ?)",
+            (int(lemma_id),),
+        )
+        self.db.execute(
+            "DELETE FROM sense_translation WHERE source_sense_id IN (SELECT id FROM sense WHERE lemma_id = ?) OR target_sense_id IN (SELECT id FROM sense WHERE lemma_id = ?)",
+            (int(lemma_id), int(lemma_id)),
+        )
         self.db.execute("DELETE FROM sense WHERE lemma_id = ?", (int(lemma_id),))
         self.db.execute("DELETE FROM lemma_form WHERE lemma_id = ?", (int(lemma_id),))
         self.db.execute("DELETE FROM lemma WHERE id = ?", (int(lemma_id),))
@@ -204,7 +212,9 @@ class AdminRouteTestCase(unittest.TestCase):
             )
 
             self.assertEqual(response.status_code, 302)
-            self.assertIn(f"/edit/set/?set_id={self.word_set_id}", response.headers.get("Location", ""))
+            self.assertIn(
+                f"/edit/set/?set_id={self.word_set_id}", response.headers.get("Location", "")
+            )
 
             after_count = self._count_set_items(self.word_set_id)
             self.assertEqual(before_count + 1, after_count)
@@ -226,7 +236,9 @@ class AdminRouteTestCase(unittest.TestCase):
                 )
                 self.db.execute("DELETE FROM set_item WHERE sense_id = ?", (int(row["sense_id"]),))
                 self.db.execute("DELETE FROM sense WHERE id = ?", (int(row["sense_id"]),))
-                self.db.execute("DELETE FROM lemma_form WHERE lemma_id = ?", (int(row["lemma_id"]),))
+                self.db.execute(
+                    "DELETE FROM lemma_form WHERE lemma_id = ?", (int(row["lemma_id"]),)
+                )
                 self.db.execute("DELETE FROM lemma WHERE id = ?", (int(row["lemma_id"]),))
             self.db.commit()
 
@@ -300,12 +312,8 @@ class AdminRouteTestCase(unittest.TestCase):
         self._login_as(self.admin_id, self.admin_username)
 
         suffix = self._suffix()
-        english_id = self._create_temp_lemma(
-            suffix, language_id=1, value_prefix="linked-en"
-        )
-        hebrew_id = self._create_temp_lemma(
-            suffix, language_id=2, value_prefix="מקושר"
-        )
+        english_id = self._create_temp_lemma(suffix, language_id=1, value_prefix="linked-en")
+        hebrew_id = self._create_temp_lemma(suffix, language_id=2, value_prefix="מקושר")
         try:
             hebrew_word = self._primary_form_value(hebrew_id)
             self._link_senses(
@@ -321,9 +329,7 @@ class AdminRouteTestCase(unittest.TestCase):
             self.assertIn(hebrew_word, body)
             self.assertIn(f"/admin/vocabulary/edit/{hebrew_id}/", body)
             self.assertIn('name="source_sense_id"', body)
-            self.assertIn(
-                'aria-current="page" href="/admin/vocabulary/"', body
-            )
+            self.assertIn('aria-current="page" href="/admin/vocabulary/"', body)
         finally:
             self._delete_temp_lemma(english_id)
             self._delete_temp_lemma(hebrew_id)
@@ -332,12 +338,8 @@ class AdminRouteTestCase(unittest.TestCase):
         self._login_as(self.admin_id, self.admin_username)
 
         suffix = self._suffix()
-        english_id = self._create_temp_lemma(
-            suffix, language_id=1, value_prefix="link-from-en"
-        )
-        hebrew_id = self._create_temp_lemma(
-            suffix, language_id=2, value_prefix="קישור"
-        )
+        english_id = self._create_temp_lemma(suffix, language_id=1, value_prefix="link-from-en")
+        hebrew_id = self._create_temp_lemma(suffix, language_id=2, value_prefix="קישור")
         try:
             response = self.client.post(
                 f"/admin/vocabulary/edit/{english_id}/",
@@ -370,15 +372,9 @@ class AdminRouteTestCase(unittest.TestCase):
         self._login_as(self.admin_id, self.admin_username)
 
         suffix = self._suffix()
-        english_id = self._create_temp_lemma(
-            suffix, language_id=1, value_prefix="multi-en"
-        )
-        first_hebrew = self._create_temp_lemma(
-            suffix, language_id=2, value_prefix="ראשון"
-        )
-        second_hebrew = self._create_temp_lemma(
-            suffix, language_id=2, value_prefix="שני"
-        )
+        english_id = self._create_temp_lemma(suffix, language_id=1, value_prefix="multi-en")
+        first_hebrew = self._create_temp_lemma(suffix, language_id=2, value_prefix="ראשון")
+        second_hebrew = self._create_temp_lemma(suffix, language_id=2, value_prefix="שני")
         try:
             english_sense = self._primary_sense_id(english_id)
             self._link_senses(english_sense, self._primary_sense_id(first_hebrew))
@@ -398,12 +394,8 @@ class AdminRouteTestCase(unittest.TestCase):
         self._login_as(self.admin_id, self.admin_username)
 
         suffix = self._suffix()
-        english_id = self._create_temp_lemma(
-            suffix, language_id=1, value_prefix="fallback-en"
-        )
-        hebrew_id = self._create_temp_lemma(
-            suffix, language_id=2, value_prefix="גיבוי"
-        )
+        english_id = self._create_temp_lemma(suffix, language_id=1, value_prefix="fallback-en")
+        hebrew_id = self._create_temp_lemma(suffix, language_id=2, value_prefix="גיבוי")
         try:
             response = self.client.post(
                 f"/admin/vocabulary/edit/{english_id}/",
@@ -434,12 +426,8 @@ class AdminRouteTestCase(unittest.TestCase):
         self._login_as(self.admin_id, self.admin_username)
 
         suffix = self._suffix()
-        english_id = self._create_temp_lemma(
-            suffix, language_id=1, value_prefix="unlink-en"
-        )
-        hebrew_id = self._create_temp_lemma(
-            suffix, language_id=2, value_prefix="ביטול"
-        )
+        english_id = self._create_temp_lemma(suffix, language_id=1, value_prefix="unlink-en")
+        hebrew_id = self._create_temp_lemma(suffix, language_id=2, value_prefix="ביטול")
         try:
             english_sense = self._primary_sense_id(english_id)
             hebrew_sense = self._primary_sense_id(hebrew_id)
@@ -465,9 +453,7 @@ class AdminRouteTestCase(unittest.TestCase):
         self._login_as(self.admin_id, self.admin_username)
 
         suffix = self._suffix()
-        hebrew_id = self._create_temp_lemma(
-            suffix, language_id=2, value_prefix="חיפוש"
-        )
+        hebrew_id = self._create_temp_lemma(suffix, language_id=2, value_prefix="חיפוש")
         try:
             hebrew_word = self._primary_form_value(hebrew_id)
 
@@ -715,7 +701,9 @@ class AdminRouteTestCase(unittest.TestCase):
             self.assertIn("/admin/vocabulary/edit/", location)
             lemma_id = int(location.rstrip("/").split("/")[-1])
 
-            sense_row = self.db.execute("SELECT gloss FROM sense WHERE lemma_id = ? AND is_primary = 1", (lemma_id,)).fetchone()
+            sense_row = self.db.execute(
+                "SELECT gloss FROM sense WHERE lemma_id = ? AND is_primary = 1", (lemma_id,)
+            ).fetchone()
             self.assertIsNotNone(sense_row)
             self.assertEqual(definition, sense_row["gloss"])
 
@@ -724,7 +712,12 @@ class AdminRouteTestCase(unittest.TestCase):
                 (lemma_id,),
             ).fetchall()
             self.assertEqual(lemma_value, form_rows[0]["value"])
-            self.assertTrue(any(row["value"] == vocalization and int(row["is_primary"] or 0) == 0 for row in form_rows))
+            self.assertTrue(
+                any(
+                    row["value"] == vocalization and int(row["is_primary"] or 0) == 0
+                    for row in form_rows
+                )
+            )
         finally:
             if lemma_id is not None:
                 self._delete_temp_lemma(lemma_id)
@@ -789,7 +782,12 @@ class AdminRouteTestCase(unittest.TestCase):
     def test_admin_vocabulary_edit_updates_vocalization_and_definition(self):
         self._login_as(self.admin_id, self.admin_username)
 
-        lemma_id = self._create_temp_lemma(self._suffix(), language_id=2, pos_id=self._get_word_type_id("noun"), value_prefix="edit-primary")
+        lemma_id = self._create_temp_lemma(
+            self._suffix(),
+            language_id=2,
+            pos_id=self._get_word_type_id("noun"),
+            value_prefix="edit-primary",
+        )
         try:
             response = self.client.post(
                 f"/admin/vocabulary/edit/{lemma_id}/",
@@ -803,7 +801,9 @@ class AdminRouteTestCase(unittest.TestCase):
             )
             self.assertEqual(response.status_code, 302)
 
-            sense_row = self.db.execute("SELECT gloss FROM sense WHERE lemma_id = ? AND is_primary = 1", (lemma_id,)).fetchone()
+            sense_row = self.db.execute(
+                "SELECT gloss FROM sense WHERE lemma_id = ? AND is_primary = 1", (lemma_id,)
+            ).fetchone()
             self.assertIsNotNone(sense_row)
             self.assertIn("updated-definition-", sense_row["gloss"])
 
@@ -944,8 +944,12 @@ class AdminRouteTestCase(unittest.TestCase):
         english_value = f"filter-en-{english_suffix}"
         hebrew_value = f"filter-he-{hebrew_suffix}"
 
-        lemma_en = self._create_temp_lemma(english_suffix, language_id=1, pos_id=1, value_prefix="filter-en")
-        lemma_he = self._create_temp_lemma(hebrew_suffix, language_id=2, pos_id=2, value_prefix="filter-he")
+        lemma_en = self._create_temp_lemma(
+            english_suffix, language_id=1, pos_id=1, value_prefix="filter-en"
+        )
+        lemma_he = self._create_temp_lemma(
+            hebrew_suffix, language_id=2, pos_id=2, value_prefix="filter-he"
+        )
         try:
             response = self.client.get(
                 "/admin/vocabulary/?q=filter-&language_id=1&pos_id=1&sort=name-desc",

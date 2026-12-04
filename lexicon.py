@@ -46,9 +46,7 @@ def get_sense_forms(db, sense_id):
     )
 
 
-def get_sense_translations(
-    db, source_sense_id, target_language_id=None, published_only=False
-):
+def get_sense_translations(db, source_sense_id, target_language_id=None, published_only=False):
     """Return translated senses for a source sense.
 
     Args:
@@ -186,9 +184,7 @@ def find_duplicate_lemmas(db, text, language_id, exclude_lemma_id=None, limit=10
     if not text or not language_id or limit < 1:
         return []
 
-    language = _query_one(
-        db, "SELECT charcode FROM languages WHERE id = ?", (int(language_id),)
-    )
+    language = _query_one(db, "SELECT charcode FROM languages WHERE id = ?", (int(language_id),))
     if language is None:
         return []
 
@@ -231,9 +227,7 @@ def search_lemmas(db, text, language_id, limit=15):
     if not text or limit < 1:
         return []
 
-    language = _query_one(
-        db, "SELECT charcode FROM languages WHERE id = ?", (int(language_id),)
-    )
+    language = _query_one(db, "SELECT charcode FROM languages WHERE id = ?", (int(language_id),))
     language_code = language["charcode"] if language is not None else ""
     key = compute_search_key(text, language_code)
 
@@ -269,9 +263,7 @@ def search_lemmas(db, text, language_id, limit=15):
     for row in rows:
         lemma_id = int(row["lemma_id"])
         current = results.get(lemma_id)
-        if current is None or (
-            bool(row["is_primary"]) and not current["is_primary"]
-        ):
+        if current is None or (bool(row["is_primary"]) and not current["is_primary"]):
             results[lemma_id] = {
                 "lemma_id": lemma_id,
                 "sense_id": int(row["sense_id"]),

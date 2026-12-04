@@ -6,6 +6,7 @@ and renames the tables in-place to mark them archived (appends a timestamp).
 
 Usage: python scripts/archive_legacy_tables.py --db distantlife.db --backup-dir ./backups --dry-run
 """
+
 import argparse
 import csv
 import os

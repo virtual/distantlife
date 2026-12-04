@@ -99,5 +99,5 @@ class QuizSetInteractionTestCase(unittest.TestCase):
         self.assertIn('value="1"', body2)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()
