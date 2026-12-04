@@ -345,10 +345,17 @@ bash scripts/dev.sh
   adjust with `MAX_UPLOAD_BYTES`.
 - Write-heavy routes have per-user/IP rate limits. Other routes use a global
   default of 120 requests per minute and 2,000 per hour, keyed by user or client
-  IP. Responses include an enforced Content-Security-Policy; `style-src` keeps
-  `'unsafe-inline'` because the Font Awesome kit injects its styles at runtime.
-  See `docs/phase5-hardening-followups.md`.
+  IP; override it with `RATELIMIT_DEFAULT_LIMITS` (comma-separated limits, empty
+  disables the global default). Responses include an enforced
+  Content-Security-Policy; `style-src` keeps `'unsafe-inline'` because the Font
+  Awesome kit injects its styles at runtime. See
+  `docs/phase5-hardening-followups.md`.
 - Redis remains the production default for sessions and rate limiting.
+
+`.env.example` lists every supported variable with placeholder values. The app
+does not load `.env` files itself, so copy it to your deployment's secret
+location and load it as real environment variables (systemd `EnvironmentFile=`,
+Docker `--env-file`, `set -a; . file; set +a`, or your platform's secret store).
 
 See `docs/phase4-hardening.md` for the full checklist.
 
@@ -378,14 +385,17 @@ Line endings are normalized to LF by `.gitattributes` and `.editorconfig`
 CRLF, run `git add --renormalize .` to restage the LF versions.
 
 `scripts/bootstrap.sh` creates `.local/dev.db` from `schema_current.sql` plus
-`tests/fixtures/min_seed.sql`. To run the app against it without Redis:
+`tests/fixtures/min_seed.sql`. For a Redis-free local run, source the ignored
+helper instead of exporting variables by hand:
 
 ```sh
-export SQLITE_DB_PATH=.local/dev.db
-export SESSION_TYPE=filesystem
-export RATELIMIT_STORAGE_URI=memory://
-flask --app application run
+source .local/dev-env.sh
+.venv/bin/flask --app application run --host 127.0.0.1 --port 5000
 ```
+
+`.local/dev-env.sh` sets the development secret, the `.local/dev.db` path, the
+filesystem session backend, and in-memory rate-limit storage. It also shows how
+to set `RATELIMIT_DEFAULT_LIMITS="5/minute"` to test the limiter quickly.
 
 `schema_current.sql` is the canonical structure-only schema for new databases.
 The older `schema.sql` is retained for history. See

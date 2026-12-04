@@ -300,13 +300,25 @@ ratelimit_enabled = os.environ.get("RATELIMIT_ENABLED", "1").strip().lower() not
     "off",
 }
 
+
+def parse_rate_limit_list(value):
+    """Parse a comma-separated list of Flask-Limiter limit strings."""
+    if not value:
+        return []
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+DEFAULT_RATE_LIMITS = parse_rate_limit_list(
+    os.environ.get("RATELIMIT_DEFAULT_LIMITS", "120 per minute,2000 per hour")
+)
+
 # Global backstop for routes without an explicit per-endpoint limit. Static
 # assets are exempt so a single page load does not consume the request budget.
 # Routes that declare their own limits override these defaults.
 limiter = Limiter(
     key_func=user_or_ip_limit_key,
     app=app,
-    default_limits=["120 per minute", "2000 per hour"],
+    default_limits=DEFAULT_RATE_LIMITS,
     default_limits_exempt_when=lambda: request.endpoint == "static",
     storage_uri=limiter_storage_uri,
     enabled=ratelimit_enabled,

@@ -47,8 +47,10 @@ app has served a request.
 Routes without an explicit limit use a global default of **120 requests per
 minute** and **2,000 per hour**, keyed the same way. Static assets are exempt so
 a single page load does not consume the budget, and routes with explicit limits
-override the defaults. Behind a reverse proxy, set `TRUST_PROXY=1` so the
-client address used for anonymous keys is not the proxy's address.
+override the defaults. Override the defaults with
+`RATELIMIT_DEFAULT_LIMITS` (comma-separated Flask-Limiter limits; empty disables
+the global default). Behind a reverse proxy, set `TRUST_PROXY=1` so the client
+address used for anonymous keys is not the proxy's address.
 
 ## 3. Content-Security-Policy (enforced)
 
@@ -84,23 +86,24 @@ self-hosting the icon CSS or webfonts, so this is an accepted constraint.
 
 `.github/workflows/audit.yml` runs `pip-audit -r requirements.lock` every Monday
 and on demand. It uses the pinned `pip-audit` version from
-`requirements-dev.txt`. A failure is a prompt to update the lock rather than a
-blocker on every pull request.
+`requirements-dev.txt`.
+
+The workflow is **advisory**: it is not a required check, does not block pull
+requests or releases, and does not open issues automatically. The maintainer
+reviews the weekly run and updates the lock when a finding is actionable;
+accepted exceptions are noted in the commit or pull request that updates the
+lock.
 
 ## Verification
 
 ```text
 ruff check .                  -> All checks passed (E4,E7,E9,F,I,B)
 ruff format --check .         -> 45 files already formatted
-bash scripts/test.sh          -> 109 tests, OK
+bash scripts/test.sh          -> 111 tests, OK
 bash scripts/test.sh --fast   -> 47 tests, OK
 ```
 
 The rate-limit behavior tests start fresh processes with the limiter enabled:
 one makes nine login attempts and verifies that the ninth returns 429; another
-exceeds the global default on `/about` and verifies the 429.
-
-## Remaining
-
-- Decide how scheduled audit failures are triaged and who owns dependency
-  updates.
+exceeds the global default on `/about` and verifies the 429; a third overrides
+`RATELIMIT_DEFAULT_LIMITS` and verifies the smaller limit takes effect.
