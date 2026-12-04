@@ -71,8 +71,8 @@ To make `script-src` strict:
    their hosts remain in `style-src`, `font-src`, and `connect-src`.
 
 `style-src` keeps `'unsafe-inline'` because the Font Awesome kit injects a
-`<style>` element at runtime. Self-hosting the icon CSS and webfonts would let
-us drop it; that is tracked under **Remaining**.
+`<style>` element at runtime. The kit stays on Font Awesome's CDN; we are not
+self-hosting the icon CSS or webfonts, so this is an accepted constraint.
 
 ## 4. Scheduled dependency audit
 
@@ -95,8 +95,6 @@ makes nine login attempts, and verifies that the ninth returns 429.
 
 ## Remaining
 
-- Self-host the Font Awesome CSS and webfonts so `style-src` can drop
-  `'unsafe-inline'`.
 - Consider a global default limit once reverse-proxy deployment and
   `TRUST_PROXY` usage are documented for every environment.
 - Decide how scheduled audit failures are triaged and who owns dependency

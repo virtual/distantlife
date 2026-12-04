@@ -344,7 +344,8 @@ bash scripts/dev.sh
 - Request bodies (including CSV uploads) are limited to 2 MiB by default;
   adjust with `MAX_UPLOAD_BYTES`.
 - Write-heavy routes have per-user/IP rate limits, and responses include an
-  enforced Content-Security-Policy. See
+  enforced Content-Security-Policy. `style-src` keeps `'unsafe-inline'` because
+  the Font Awesome kit injects its styles at runtime. See
   `docs/phase5-hardening-followups.md`.
 - Redis remains the production default for sessions and rate limiting.
 

@@ -96,8 +96,8 @@ def env_flag(name, default=False):
 app.config["TEMPLATES_AUTO_RELOAD"] = True
 
 # Enforced policy. Inline scripts and event handlers live in static JS files.
-# The Font Awesome kit still injects a <style> element at runtime, so style-src
-# keeps 'unsafe-inline'; self-hosting the icon CSS would let us drop it later.
+# The Font Awesome kit is loaded from its CDN and injects a <style> element at
+# runtime, so style-src keeps 'unsafe-inline'. We are not self-hosting icons.
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "
     "script-src 'self' https://kit.fontawesome.com; "

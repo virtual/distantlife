@@ -64,6 +64,5 @@ workflow.
 
 Remaining:
 
-- Self-host Font Awesome CSS/webfonts so `style-src` can drop `'unsafe-inline'`.
 - Add a global default rate limit once proxy/`TRUST_PROXY` deployment is
   documented for every environment.
