@@ -19,7 +19,7 @@ def parse_args():
         argparse.Namespace: Parsed arguments with 'db' attribute for database path.
     """
     parser = argparse.ArgumentParser(
-        description="Enhance lemma forms by adding plain Hebrew variants for niqqud forms."
+        description="Enhance lemma forms by adding plain Hebrew variants for nikkud forms."
     )
     parser.add_argument(
         "--db",
@@ -31,7 +31,7 @@ def parse_args():
 
 def main():
     """Main function to enhance lemma forms in the database. 
-    It identifies primary Hebrew forms with niqqud, 
+    It identifies primary Hebrew forms with nikkud, 
     computes their search keys, and inserts corresponding 
     plain forms if they don't already exist.
     """

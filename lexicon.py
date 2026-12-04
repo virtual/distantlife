@@ -180,7 +180,7 @@ def find_duplicate_lemmas(db, text, language_id, exclude_lemma_id=None, limit=10
     """Return lemmas whose primary form has the same normalized search key.
 
     The comparison is language-specific and uses the same search key as normal
-    lookups, so English case and Hebrew niqqud do not create false negatives.
+    lookups, so English case and Hebrew nikkud do not create false negatives.
     """
     text = (text or "").strip()
     if not text or not language_id or limit < 1:

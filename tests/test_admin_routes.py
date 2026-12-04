@@ -609,31 +609,86 @@ class AdminRouteTestCase(unittest.TestCase):
                 self._delete_temp_lemma(new_id)
             self._delete_temp_lemma(existing_id)
 
-    def test_admin_vocabulary_create_rejects_nikkud_primary(self):
+    def test_admin_vocabulary_create_moves_nikkud_to_vocalization(self):
         self._login_as(self.admin_id, self.admin_username)
 
-        response = self.client.post(
-            "/admin/vocabulary/create/",
-            data={
-                "lemma_value": "שָׁלוֹם",
-                "vocalization": "",
-                "definition": "",
-                "language_id": "2",
-                "pos_id": str(self._get_word_type_id("noun")),
-            },
-            follow_redirects=False,
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(
-            "cannot contain vowel marks",
-            response.get_data(as_text=True),
-        )
+        suffix = self._suffix()
+        vocalized = f"שָׁלוֹם{suffix}"
+        clean = f"שלום{suffix}"
+        lemma_id = None
+        try:
+            response = self.client.post(
+                "/admin/vocabulary/create/",
+                data={
+                    "lemma_value": vocalized,
+                    "vocalization": "",
+                    "definition": "",
+                    "language_id": "2",
+                    "pos_id": str(self._get_word_type_id("noun")),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
 
-        count = self.db.execute(
-            "SELECT COUNT(*) AS count FROM lemma_form WHERE value = ?",
-            ("שָׁלוֹם",),
-        ).fetchone()["count"]
-        self.assertEqual(0, count)
+            location = response.headers.get("Location", "")
+            lemma_id = int(location.rstrip("/").split("/")[-1])
+
+            primary = self.db.execute(
+                "SELECT value FROM lemma_form WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
+                (lemma_id,),
+            ).fetchone()
+            self.assertEqual(clean, primary["value"])
+
+            vocalization_rows = self.db.execute(
+                "SELECT value FROM lemma_form WHERE lemma_id = ? AND is_primary = 0",
+                (lemma_id,),
+            ).fetchall()
+            self.assertIn(vocalized, [row["value"] for row in vocalization_rows])
+        finally:
+            if lemma_id is not None:
+                self._delete_temp_lemma(lemma_id)
+
+    def test_admin_vocabulary_create_keeps_explicit_vocalization(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix()
+        vocalized = f"שָׁלוֹם{suffix}"
+        clean = f"שלום{suffix}"
+        explicit = f"שָׁלוֹם-מפורש{suffix}"
+        lemma_id = None
+        try:
+            response = self.client.post(
+                "/admin/vocabulary/create/",
+                data={
+                    "lemma_value": vocalized,
+                    "vocalization": explicit,
+                    "definition": "",
+                    "language_id": "2",
+                    "pos_id": str(self._get_word_type_id("noun")),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+
+            location = response.headers.get("Location", "")
+            lemma_id = int(location.rstrip("/").split("/")[-1])
+
+            primary = self.db.execute(
+                "SELECT value FROM lemma_form WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
+                (lemma_id,),
+            ).fetchone()
+            self.assertEqual(clean, primary["value"])
+
+            vocalization_rows = self.db.execute(
+                "SELECT value FROM lemma_form WHERE lemma_id = ? AND is_primary = 0",
+                (lemma_id,),
+            ).fetchall()
+            values = [row["value"] for row in vocalization_rows]
+            self.assertIn(explicit, values)
+            self.assertNotIn(vocalized, values)
+        finally:
+            if lemma_id is not None:
+                self._delete_temp_lemma(lemma_id)
 
     def test_admin_vocabulary_create_saves_vocalization_and_definition(self):
         self._login_as(self.admin_id, self.admin_username)
@@ -764,6 +819,45 @@ class AdminRouteTestCase(unittest.TestCase):
                 (lemma_id,),
             ).fetchall()
             self.assertTrue(any(row["value"].startswith("עָדְכָן-") for row in vocalization_rows))
+        finally:
+            self._delete_temp_lemma(lemma_id)
+
+    def test_admin_vocabulary_edit_moves_nikkud_to_vocalization(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix()
+        vocalized = f"עָדְכָן{suffix}"
+        clean = f"עדכן{suffix}"
+        lemma_id = self._create_temp_lemma(
+            suffix,
+            language_id=2,
+            pos_id=self._get_word_type_id("noun"),
+            value_prefix="edit-nikkud",
+        )
+        try:
+            response = self.client.post(
+                f"/admin/vocabulary/edit/{lemma_id}/",
+                data={
+                    "lemma_value": vocalized,
+                    "vocalization": "",
+                    "definition": "",
+                    "pos_id": str(self._get_word_type_id("noun")),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+
+            primary = self.db.execute(
+                "SELECT value FROM lemma_form WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
+                (lemma_id,),
+            ).fetchone()
+            self.assertEqual(clean, primary["value"])
+
+            vocalization_rows = self.db.execute(
+                "SELECT value FROM lemma_form WHERE lemma_id = ? AND is_primary = 0",
+                (lemma_id,),
+            ).fetchall()
+            self.assertIn(vocalized, [row["value"] for row in vocalization_rows])
         finally:
             self._delete_temp_lemma(lemma_id)
 

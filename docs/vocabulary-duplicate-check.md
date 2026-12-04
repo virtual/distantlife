@@ -16,7 +16,7 @@ GET /admin/vocabulary/search/?q=<text>&language_id=<id>
 Results are rendered below the primary-form field with links to the existing
 edit pages, their gloss, and their state. The lookup is language-specific and
 uses the normal normalized search key, so English case differences and Hebrew
-niqqud differences do not hide a match.
+nikkud differences do not hide a match.
 
 ## Exact-duplicate guard
 
@@ -30,8 +30,10 @@ language whose primary form has the same normalized search key.
 - Matches in another language do not block creation.
 - Archived lemmas still count as duplicates.
 
-The primary form also rejects Hebrew niqqud, matching the edit form; vowelized
-forms belong in the vocalization field.
+When a Hebrew primary form is pasted with nikkud, the vowel marks are moved
+into the vocalization field and the primary form is saved without them. If the
+vocalization field already has a value, that value is kept. The same rule
+applies to the edit form.
 
 ## Implementation
 
@@ -39,7 +41,7 @@ forms belong in the vocalization field.
 - `static/admin-vocabulary-duplicates.js` drives the live suggestions.
 - `templates/admin/vocabulary_create.html` renders the panel and the override.
 - `tests/test_admin_routes.py` covers blocking, overriding, cross-language
-  forms, niqqud rejection, and the rendered panel.
+  forms, nikkud moving into vocalization, and the rendered panel.
 
 ## Verification
 

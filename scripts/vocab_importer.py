@@ -6,7 +6,7 @@ Workflow:
 - `apply`: import a reviewed bilingual CSV/JSON file into the canonical lemma schema.
 
 The importer keeps Hebrew as the anchor language:
-- primary Hebrew forms are stored without niqqud
+- primary Hebrew forms are stored without nikkud
 - vocalized Hebrew forms are stored as non-primary lemma_form rows
 - English translations are stored as translated senses linked via sense_translation
 """
@@ -51,7 +51,7 @@ _IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 CSV_ALIASES = {
     "hebrew_primary": {"hebrew_primary", "hebrew", "lemma", "primary", "source"},
-    "hebrew_vocalized": {"hebrew_vocalized", "vocalized", "niqqud", "nikud", "pronunciation"},
+    "hebrew_vocalized": {"hebrew_vocalized", "vocalized", "nikkud", "nikud", "pronunciation"},
     "english": {"english", "translation", "gloss", "target", "en"},
     "pos": {"pos", "part_of_speech", "word_type", "type"},
     "relation_type": {"relation_type", "relation", "translation_relation"},

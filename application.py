@@ -65,7 +65,12 @@ from helpers import (
     usd,
 )
 from lexicon import find_duplicate_lemmas, get_lemma_translation_links, search_lemmas
-from normalization import compute_search_key, has_nikkud, normalize_lemma_form_value, strip_nikkud
+from normalization import (
+    compute_search_key,
+    has_nikkud,
+    normalize_lemma_form_value,
+    split_nikkud_primary,
+)
 from pos import parse_pos_id, pos_id_exists
 from quest_content import (
     can_user_access_quest,
@@ -1794,9 +1799,18 @@ def admin_vocabulary_edit(lemma_id):
             flash("Lemma value is required.")
             return render_edit(vocalization=vocalization, definition=definition)
 
-        if has_nikkud(new_value):
-            flash("Primary form cannot contain vowel marks (nikkud). Please use the vocalization field for vowelized forms.")
-            return render_edit()
+        new_value, vocalization, moved_nikkud = split_nikkud_primary(
+            new_value, vocalization
+        )
+        if not new_value:
+            flash("Lemma value is required.")
+            return render_edit(vocalization=vocalization, definition=definition)
+
+        if moved_nikkud:
+            flash(
+                "Vowel marks were moved from the primary form into the "
+                "vocalization field."
+            )
 
         if (lemma["lang_code"] or "").lower() in {"en", "eng", "english"}:
             new_value = normalize_lemma_form_value(new_value, lemma["lang_code"])
@@ -2067,9 +2081,16 @@ def admin_vocabulary_create():
             return render_create(**form_values)
 
         lang_code = (language_row["charcode"] or "")
-        if has_nikkud(lemma_value):
-            flash("Primary form cannot contain vowel marks (nikkud). Please use the vocalization field for vowelized forms.")
-            return render_create(**form_values)
+        lemma_value, vocalization, moved_nikkud = split_nikkud_primary(
+            lemma_value, vocalization
+        )
+        form_values["lemma_value"] = lemma_value
+        form_values["vocalization"] = vocalization
+        if moved_nikkud:
+            flash(
+                "Vowel marks were moved from the primary form into the "
+                "vocalization field."
+            )
 
         if lang_code.lower() in {"en", "eng", "english"}:
             lemma_value = normalize_lemma_form_value(lemma_value, lang_code)
