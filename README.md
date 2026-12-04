@@ -343,10 +343,11 @@ bash scripts/dev.sh
 - Enable `TRUST_PROXY=1` only when running behind a trusted reverse proxy.
 - Request bodies (including CSV uploads) are limited to 2 MiB by default;
   adjust with `MAX_UPLOAD_BYTES`.
-- Write-heavy routes have per-user/IP rate limits, and responses include an
-  enforced Content-Security-Policy. `style-src` keeps `'unsafe-inline'` because
-  the Font Awesome kit injects its styles at runtime. See
-  `docs/phase5-hardening-followups.md`.
+- Write-heavy routes have per-user/IP rate limits. Other routes use a global
+  default of 120 requests per minute and 2,000 per hour, keyed by user or client
+  IP. Responses include an enforced Content-Security-Policy; `style-src` keeps
+  `'unsafe-inline'` because the Font Awesome kit injects its styles at runtime.
+  See `docs/phase5-hardening-followups.md`.
 - Redis remains the production default for sessions and rate limiting.
 
 See `docs/phase4-hardening.md` for the full checklist.

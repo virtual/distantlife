@@ -284,6 +284,14 @@ def inject_password_rules():
     return {"password_rules": PASSWORD_RULES}
 
 
+def user_or_ip_limit_key():
+    """Key limits by user when signed in, otherwise by client address."""
+    user_id = session_get_int("user_id")
+    if user_id is not None:
+        return f"user:{user_id}"
+    return f"ip:{get_remote_address() or 'unknown'}"
+
+
 limiter_storage_uri = (os.environ.get("RATELIMIT_STORAGE_URI") or REDIS_URL).strip()
 ratelimit_enabled = os.environ.get("RATELIMIT_ENABLED", "1").strip().lower() not in {
     "0",
@@ -292,10 +300,14 @@ ratelimit_enabled = os.environ.get("RATELIMIT_ENABLED", "1").strip().lower() not
     "off",
 }
 
+# Global backstop for routes without an explicit per-endpoint limit. Static
+# assets are exempt so a single page load does not consume the request budget.
+# Routes that declare their own limits override these defaults.
 limiter = Limiter(
-    key_func=get_remote_address,
+    key_func=user_or_ip_limit_key,
     app=app,
-    default_limits=[],
+    default_limits=["120 per minute", "2000 per hour"],
+    default_limits_exempt_when=lambda: request.endpoint == "static",
     storage_uri=limiter_storage_uri,
     enabled=ratelimit_enabled,
 )
@@ -426,14 +438,6 @@ def password_limit_key():
     ip = get_remote_address() or "unknown"
     user_id = session_get_int("user_id")
     return f"{ip}:{user_id or 'anonymous'}"
-
-
-def user_or_ip_limit_key():
-    """Key write limits by user when signed in, otherwise by client address."""
-    user_id = session_get_int("user_id")
-    if user_id is not None:
-        return f"user:{user_id}"
-    return f"ip:{get_remote_address() or 'unknown'}"
 
 
 @app.route("/")

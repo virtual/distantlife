@@ -58,11 +58,11 @@ ruff check .                                      -> All checks passed
 
 ## Follow-ups
 
-Phase 5 (`docs/phase5-hardening-followups.md`) added per-endpoint rate limits,
-an enforced CSP, import sorting, Ruff formatting, and a scheduled pip-audit
-workflow.
+Phase 5 (`docs/phase5-hardening-followups.md`) added per-endpoint and global
+default rate limits, an enforced CSP, import sorting, Ruff formatting, and a
+scheduled pip-audit workflow.
 
 Remaining:
 
-- Add a global default rate limit once proxy/`TRUST_PROXY` deployment is
-  documented for every environment.
+- Decide how scheduled audit failures are triaged and who owns dependency
+  updates.

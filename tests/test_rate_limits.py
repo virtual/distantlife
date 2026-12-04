@@ -26,6 +26,18 @@ for _ in range(8):
 assert client.post("/login", data=credentials).status_code == 429
 """
 
+_GLOBAL_RATE_LIMIT_SCRIPT = """
+import tests.support  # noqa: F401
+from application import app
+
+app.config["TESTING"] = True
+app.config["WTF_CSRF_ENABLED"] = False
+client = app.test_client()
+for _ in range(120):
+    assert client.get("/about").status_code != 429
+assert client.get("/about").status_code == 429
+"""
+
 
 class RateLimitTestCase(unittest.TestCase):
     def test_login_is_rate_limited(self):
@@ -39,6 +51,23 @@ class RateLimitTestCase(unittest.TestCase):
             text=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_global_default_limit_is_enforced(self):
+        env = os.environ.copy()
+        env["DISTANTLIFE_TEST_RATELIMIT"] = "1"
+        result = subprocess.run(
+            [sys.executable, "-c", _GLOBAL_RATE_LIMIT_SCRIPT],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_global_default_limit_is_configured(self):
+        limits = {str(limit.limit) for limit in limiter.limit_manager.default_limits}
+        self.assertIn("120 per 1 minute", limits)
+        self.assertIn("2000 per 1 hour", limits)
 
     def test_expensive_routes_have_limits(self):
         decorated = {key.rsplit(".", 1)[-1] for key in limiter.limit_manager._decorated_limits}
