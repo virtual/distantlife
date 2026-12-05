@@ -687,6 +687,34 @@ def _tokenize_sentence_text(sentence_text):
     return [token for token in re.split(r"\s+", cleaned_text) if token]
 
 
+def _quiz_answer_text(question):
+    """Return a display-ready answer string for a quiz question.
+
+    Reorder questions store their answer as a 1-based ``correct_order`` list and
+    count-sequence questions store a list. Both need to become human-readable
+    text for the review and summary screens (and for dictionary lookups).
+    """
+    question_type = question.get("type")
+    answer = question.get("answer")
+
+    if question_type == "reorder":
+        items = question.get("items")
+        correct_order = question.get("correct_order")
+        if isinstance(items, list) and isinstance(correct_order, list):
+            ordered_items = []
+            for position in correct_order:
+                try:
+                    ordered_items.append(str(items[int(position) - 1]))
+                except (IndexError, TypeError, ValueError):
+                    continue
+            if ordered_items:
+                return " \u2192 ".join(ordered_items)
+
+    if isinstance(answer, list):
+        return ", ".join(str(item) for item in answer)
+    return answer or ""
+
+
 def _build_quiz_step_pool(episode, seed, translation_episode=None, vocabulary_translation_map=None):
     """
     Build a randomized pool of quiz steps for the episode,
@@ -764,7 +792,7 @@ def _build_quiz_step_pool(episode, seed, translation_episode=None, vocabulary_tr
         question = raw_questions[source_index]
         sentence_text = None
         sentence_id = question.get("sentence_id")
-        answer_text = question.get("answer") or ""
+        answer_text = _quiz_answer_text(question)
 
         # First try to get translation from the vocabulary map,
         # then fall back to sentence-level translation if
@@ -791,7 +819,7 @@ def _build_quiz_step_pool(episode, seed, translation_episode=None, vocabulary_tr
                 "correct_answer_translation": answer_translation,
                 "summary_prompt": question.get("prompt")
                 or sentence_text
-                or question.get("answer")
+                or answer_text
                 or "Quiz question",
             }
         )
@@ -932,21 +960,57 @@ def _grade_quiz_step(step, form_data):
 
         elif q_type == "reorder":
             correct_order = question.get("correct_order")
-            submitted_order = _parse_reorder_submission(submitted_value)
+            submitted_order = _parse_reorder_submission(form_data.get("answer_order"))
+            items = question.get("items")
+            if isinstance(items, list):
+                submitted_answer = " \u2192 ".join(
+                    str(items[position - 1])
+                    for position in submitted_order
+                    if 1 <= position <= len(items)
+                )
+            else:
+                submitted_answer = ",".join(str(item) for item in submitted_order)
             if isinstance(correct_order, list):
                 try:
                     expected_order = [int(item) for item in correct_order]
                 except (TypeError, ValueError):
                     expected_order = []
                 is_correct = submitted_order == expected_order
-                if is_correct:
-                    correct_answer = ",".join(str(item) for item in expected_order)
+                if is_correct and not correct_answer:
+                    correct_answer = ", ".join(str(item) for item in expected_order)
 
     return {
         "correct": is_correct,
         "submitted_answer": submitted_answer,
         "correct_answer": correct_answer,
     }
+
+
+PRACTICE_XP_CAP = 2
+
+
+def _finalize_quiz_completion(user_id, state, quest_id, episode_id):
+    """Record a finished quiz attempt and award experience.
+
+    The first completed attempt awards one XP per first-try correct answer.
+    Replays still earn a small capped practice bonus so repeated practice is
+    rewarded without allowing unlimited farming.
+
+    Returns the XP awarded for this attempt.
+    """
+    if state.get("recorded_completion"):
+        return int(state.get("xp_awarded", 0) or 0)
+
+    score = int(state.get("score", 0) or 0)
+    first_time = record_episode_completed(user_id, quest_id, episode_id)
+    xp_awarded = score if first_time else min(score, PRACTICE_XP_CAP)
+    if xp_awarded > 0:
+        update_experience(xp_awarded)
+
+    state["recorded_completion"] = True
+    state["xp_awarded"] = xp_awarded
+    state["is_practice_run"] = not first_time
+    return xp_awarded
 
 
 def _build_quiz_results(state):
@@ -1094,6 +1158,10 @@ def quiz_episode(quest_id, episode_id):
         state["finished"] = True
         session[state_key] = state
 
+    if state.get("finished"):
+        _finalize_quiz_completion(user_id, state, quest_id, episode_id)
+        session[state_key] = state
+
     next_episode_url = None
     if state.get("finished") and episode.get("has_next") and episode.get("next_episode_id"):
         next_episode_url = f"/quest/{quest_id}/{episode.get('next_episode_id')}"
@@ -1119,6 +1187,8 @@ def quiz_episode(quest_id, episode_id):
         quiz_step=quiz_step,
         quiz_results=quiz_results,
         next_episode_url=next_episode_url,
+        xp_awarded=int(state.get("xp_awarded", 0) or 0),
+        is_practice_run=bool(state.get("is_practice_run")),
     )
 
 
@@ -1170,14 +1240,36 @@ def quiz_episode_submit(quest_id, episode_id):
         flash("No quiz steps found for this episode.")
         return redirect(f"/quiz/{quest_id}/{episode_id}")
 
+    action = request.form.get("action", "submit")
+
+    if action == "finish":
+        if not state.get("finished"):
+            return redirect(f"/quiz/{quest_id}/{episode_id}")
+
+        xp_awarded = _finalize_quiz_completion(user_id, state, quest_id, episode_id)
+        is_practice_run = bool(state.get("is_practice_run"))
+        session.pop(state_key, None)
+
+        if xp_awarded > 0:
+            if is_practice_run:
+                flash(f"Practice complete! +{xp_awarded} XP.")
+            else:
+                flash(f"Quiz complete! +{xp_awarded} XP.")
+        else:
+            flash("Quiz complete!")
+
+        if episode.get("has_next") and episode.get("next_episode_id"):
+            return redirect(f"/quest/{quest_id}/{episode.get('next_episode_id')}")
+        return redirect(f"/quest/{quest_id}")
+
     current_step_index = int(state.get("current_step", 0) or 0)
     if current_step_index < 0 or current_step_index >= len(steps):
         state["finished"] = True
+        _finalize_quiz_completion(user_id, state, quest_id, episode_id)
         session[state_key] = state
         return redirect(f"/quiz/{quest_id}/{episode_id}")
 
     current_step = steps[current_step_index]
-    action = request.form.get("action", "submit")
 
     if action == "next":
         if current_step.get("completed"):
@@ -1188,11 +1280,7 @@ def quiz_episode_submit(quest_id, episode_id):
             state["current_step"] = current_step_index + 1
             if state["current_step"] >= len(steps):
                 state["finished"] = True
-                if not state.get("recorded_completion"):
-                    first_time = record_episode_completed(user_id, quest_id, episode_id)
-                    if first_time and state.get("score", 0) > 0:
-                        update_experience(state["score"])
-                    state["recorded_completion"] = True
+                _finalize_quiz_completion(user_id, state, quest_id, episode_id)
             session[state_key] = state
         return redirect(f"/quiz/{quest_id}/{episode_id}")
 

@@ -15,6 +15,17 @@
     <section class="quiz-summary card-accent" dir="{{ language_dir() }}">
       <h3>Quiz complete</h3>
       <p>{{ quiz_state.score }} / {{ quiz_state.total_steps }} points</p>
+      {% if xp_awarded > 0 %}
+        <p class="quiz-xp-reward">
+          {% if is_practice_run %}
+            Practice run complete: +{{ xp_awarded }} XP
+          {% else %}
+            +{{ xp_awarded }} XP earned
+          {% endif %}
+        </p>
+      {% else %}
+        <p class="quiz-xp-reward">No XP earned this attempt.</p>
+      {% endif %}
       <div class="quiz-summary-list">
         {% for item in quiz_results %}
           <article class="quiz-summary-item {{ 'is-correct' if item.earned_point else 'is-incorrect' }}">
@@ -29,13 +40,17 @@
         {% endfor %}
       </div>
       <div class="quiz-actions">
-        {% if next_episode_url %}
-          <a class="btn btn-primary btn-lg" href="{{ next_episode_url }}">{{ _('ui.quests.next_episode_continue') }}</a>
-        {% endif %}
+        <form method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-finish-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" name="action" value="finish" class="btn btn-primary btn-lg">
+            {% if next_episode_url %}{{ _('ui.quests.next_episode_continue') }}{% else %}Finish Quiz{% endif %}
+          </button>
+        </form>
         <form method="get" action="{{ url_for('quiz_episode', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-restart-form">
           <input type="hidden" name="restart" value="1" />
           <button role="button" type="submit" class="btn btn-secondary">Restart quiz</button>
         </form>
+        <a class="btn btn-tertiary" href="/quests">{{ _('ui.quests.back_to_board') }}</a>
       </div>
     </section>
   {% else %}
@@ -132,7 +147,7 @@
               <div class="quiz-order-builder" data-order-builder>
                 <div class="quiz-order-bank" data-order-bank>
                   {% for item in quiz_step.question.get('items') or [] %}
-                    <button type="button" class="speech-word-tag btn btn-secondary btn-sm" data-order-token data-token-index="{{ loop.index0 }}"{% if quiz_step.awaiting_review %} disabled{% endif %}>{{ item }}</button>
+                    <button type="button" class="speech-word-tag btn btn-secondary btn-sm" data-order-token data-token-index="{{ loop.index }}"{% if quiz_step.awaiting_review %} disabled{% endif %}>{{ item }}</button>
                   {% endfor %}
                 </div>
                 <div class="quiz-order-answer" data-order-sentence aria-label="Built order"></div>

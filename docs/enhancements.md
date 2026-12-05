@@ -14,6 +14,12 @@ Use one quest flow everywhere in the product:
 
 This flow should be the single authoritative model. Other surfaces should mirror it, not redefine it.
 
+### Quiz completion and XP
+
+- A finished quest episode records completion and grants XP equal to the number of first-try correct answers.
+- The first completion of an episode grants the full score as XP. Replays grant a reduced practice bonus capped at **2 XP**, so practice still counts without allowing unlimited farming.
+- The quiz summary always offers a **Finish Quiz** action. Finishing moves to the next episode when the quest configuration defines one; otherwise it returns to the quest page, where the Quest Board remains the canonical place to pick the next available quest.
+
 ## Quest Board (Mission Hub)
 
 Add a dedicated Quest Board page as the primary destination for browsing active, locked, and completed quest lines.
