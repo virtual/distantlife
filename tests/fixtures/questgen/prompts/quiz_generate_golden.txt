@@ -1,0 +1,37 @@
+You are writing a quiz for one episode of a children's Hebrew-learning quest.
+
+Quest line: Faun's Gardening Day (garden-adventure)
+Episode: garden-adventure-ep01 (The Empty Basket)
+Learning language: English
+Level: A2
+Theme: vegetables
+
+Approved story (English):
+- s1: male: {{pet_name}} was very hungry. | female: {{pet_name}} was very hungry.
+- s2: male: He took a basket to the garden. | female: She took a basket to the garden.
+- s3: male: He put the seed in the dirt. | female: She put the seed in the dirt.
+
+Target vocabulary:
+- sense 136: hunger
+- sense 140: garden (sentence s2)
+
+Rules:
+- Write 4 to 8 questions using only English.
+- Use at least one question of each type: cloze, multiple_choice, reorder, count_sequence.
+- Every sentence_id must be one of the sentence keys above.
+- Cloze: copy one story sentence into both prompt variants and replace exactly one word with four underscores (____). Put the removed word in answer, repeat it in accepted_answers, and list the answer among options.
+- Multiple choice: use 3 or 4 short options and make exactly one of them the answer.
+- Reorder: use 3 to 6 words or short phrases from one story sentence. correct_order is a 1-based list that puts every item in the right order exactly once.
+- Count sequence: options are the steps in order and answer repeats the first steps in the same order.
+- Keep prompts short and simple for A2 learners.
+- Do not add explanations, titles, or markdown.
+- Write English only: no Hebrew letters and no glosses.
+
+
+Return a JSON object with this shape:
+{"questions": [
+  {"type": "cloze", "sentence_id": "s1", "prompt": {"male": "... ____ ...", "female": "... ____ ..."}, "answer": "...", "accepted_answers": ["..."], "options": ["...", "...", "..."]},
+  {"type": "multiple_choice", "sentence_id": "s1", "prompt": "...", "options": ["...", "...", "..."], "answer": "..."},
+  {"type": "reorder", "sentence_id": "s1", "prompt": "Put the words in order.", "items": ["...", "...", "..."], "correct_order": [1, 2, 3]},
+  {"type": "count_sequence", "prompt": "Count the steps.", "options": ["...", "...", "..."], "answer": ["...", "..."]}
+]}

@@ -132,6 +132,11 @@ class LineSummaryGeneration(AuthoringModel):
     he: GenerationMetadata | None = None
 
 
+class EpisodeQuizGeneration(AuthoringModel):
+    en: GenerationMetadata | None = None
+    he: GenerationMetadata | None = None
+
+
 class Line(AuthoringModel):
     schema_version: Literal["1.0.0"] = SCHEMA_VERSION
     quest_line_id: str = Field(pattern=DASH_CASE_PATTERN)
@@ -209,6 +214,7 @@ Question = Annotated[
 
 class Quiz(AuthoringModel):
     questions: list[Question] = Field(default_factory=list)
+    sentence_building_steps: int = Field(default=0, ge=0, le=7)
 
 
 class EpisodeQuizzes(AuthoringModel):
@@ -228,6 +234,7 @@ class Episode(AuthoringModel):
     review: EpisodeReview = Field(default_factory=EpisodeReview)
     generation: GenerationMetadata | None = None
     hebrew_generation: GenerationMetadata | None = None
+    quiz_generation: EpisodeQuizGeneration | None = None
 
 
 def authoring_json_schemas() -> dict[str, dict[str, object]]:
@@ -249,6 +256,7 @@ __all__ = [
     "CountSequenceQuestion",
     "EnglishStatus",
     "Episode",
+    "EpisodeQuizGeneration",
     "EpisodeQuizzes",
     "EpisodeReview",
     "Gender",

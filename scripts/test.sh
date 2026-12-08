@@ -76,6 +76,8 @@ if [[ "$MODE" == "fast" ]]; then
     tests.test_questgen_hebrew_cli \
     tests.test_questgen_summary \
     tests.test_questgen_summary_cli \
+    tests.test_questgen_quiz \
+    tests.test_questgen_quiz_cli \
     tests.test_quest_content_schema \
     tests.test_translations \
     tests.test_migration_report \

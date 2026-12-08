@@ -36,6 +36,13 @@ from questgen.tasks.hebrew import (
     translate_hebrew,
     validate_hebrew_sentences,
 )
+from questgen.tasks.quiz import (
+    MAX_BUILDING_STEPS,
+    QuizGenerationError,
+    apply_quiz_generation,
+    generate_quiz,
+    validate_quizzes,
+)
 from questgen.tasks.summary import (
     SUPPORTED_LOCALES,
     SummaryGenerationError,
@@ -537,6 +544,175 @@ def summary_validate(
         click.echo(jsonlib.dumps(report.to_dict(), indent=2))
     else:
         click.echo(format_validation_report(report, subject=bundle.line.quest_line_id))
+
+    if not report.ok:
+        raise click.exceptions.Exit(1)
+
+
+@cli.group()
+def quiz() -> None:
+    """Generate and validate episode quizzes."""
+
+
+@quiz.command("generate")
+@click.argument("target")
+@click.option(
+    "--locale",
+    "locale",
+    type=click.Choice([*SUPPORTED_LOCALES, "both"]),
+    default="both",
+    show_default=True,
+    help="Learning locale to generate.",
+)
+@click.option("--force", is_flag=True, help="Replace an approved quiz.")
+@click.option("--max-attempts", type=int, default=None, help="Override the retry count.")
+@click.option(
+    "--building-steps",
+    type=click.IntRange(0, MAX_BUILDING_STEPS),
+    default=None,
+    help="Number of runtime sentence-building steps (default: 3 or the sentence count).",
+)
+@config_option
+def quiz_generate(
+    target: str,
+    locale: str,
+    force: bool,
+    max_attempts: int | None,
+    building_steps: int | None,
+    config_path: Path | None,
+) -> None:
+    """Generate quiz questions for <line>/<episode>."""
+    config = _load_config(config_path)
+    bundle, episode_id = _load_episode(config, target)
+    episode = bundle.episodes[episode_id]
+    locales = list(SUPPORTED_LOCALES) if locale == "both" else [locale]
+
+    if not force:
+        approved = [
+            current_locale
+            for current_locale in locales
+            if (
+                episode.review.quiz.he
+                if current_locale == "he"
+                else episode.review.quiz.en
+            )
+            == "approved"
+        ]
+        if approved:
+            raise click.ClickException(
+                f"{', '.join(approved)} quiz is approved; pass --force to replace it"
+            )
+
+    targets, target_report = _episode_targets(config, episode, for_generation=False)
+    if target_report.errors:
+        click.echo(format_validation_report(target_report, subject="vocabulary"))
+        raise click.exceptions.Exit(1)
+
+    steps = (
+        building_steps
+        if building_steps is not None
+        else min(3, len(episode.sentences))
+    )
+
+    try:
+        client = client_from_config(config)
+    except LLMError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    updated = episode
+    attempts: dict[str, int] = {}
+    warnings: list[tuple[str, ValidationReport]] = []
+    for current_locale in locales:
+        try:
+            generation = generate_quiz(
+                client=client,
+                config=config,
+                line=bundle.line,
+                episode=updated,
+                locale=current_locale,
+                targets=targets,
+                max_attempts=max_attempts,
+            )
+        except QuizGenerationError as exc:
+            click.echo(
+                format_validation_report(
+                    exc.report,
+                    subject=f"{current_locale} quiz",
+                )
+            )
+            raise click.exceptions.Exit(1) from exc
+
+        updated = apply_quiz_generation(
+            updated,
+            generation,
+            config=config,
+            client=client,
+            building_steps=steps,
+        )
+        attempts[current_locale] = generation.attempts
+        if generation.report.warnings:
+            warnings.append((current_locale, generation.report))
+
+    try:
+        episode_file = bundle.episode_path(episode_id)
+        save_episode(
+            updated,
+            episode_file,
+            expected_hash=file_content_hash(episode_file),
+        )
+    except (StaleContentError, ContentError) as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    for current_locale in locales:
+        quiz = updated.quizzes.he if current_locale == "he" else updated.quizzes.en
+        click.echo(
+            f"generated {current_locale} quiz with {len(quiz.questions)} questions in "
+            f"{attempts[current_locale]} attempt(s)"
+        )
+    if target_report.warnings:
+        click.echo(format_validation_report(target_report, subject="vocabulary"))
+    for current_locale, report in warnings:
+        click.echo(format_validation_report(report, subject=f"{current_locale} quiz"))
+
+
+@quiz.command("validate")
+@click.argument("target")
+@click.option(
+    "--locale",
+    "locale",
+    type=click.Choice([*SUPPORTED_LOCALES, "both"]),
+    default="both",
+    show_default=True,
+    help="Learning locale to validate.",
+)
+@click.option("--json", "as_json", is_flag=True, help="Print machine-readable JSON.")
+@config_option
+def quiz_validate(
+    target: str,
+    locale: str,
+    as_json: bool,
+    config_path: Path | None,
+) -> None:
+    """Validate quiz questions for <line>/<episode>."""
+    config = _load_config(config_path)
+    bundle, episode_id = _load_episode(config, target)
+    episode = bundle.episodes[episode_id]
+    locales = list(SUPPORTED_LOCALES) if locale == "both" else [locale]
+
+    targets, target_report = _episode_targets(config, episode, for_generation=False)
+    report = ValidationReport()
+    report.extend(target_report.issues)
+    report.extend(validate_quizzes(episode, locales).issues)
+
+    if as_json:
+        click.echo(jsonlib.dumps(report.to_dict(), indent=2))
+    else:
+        click.echo(
+            format_validation_report(
+                report,
+                subject=f"{bundle.line.quest_line_id}/{episode_id}",
+            )
+        )
 
     if not report.ok:
         raise click.exceptions.Exit(1)

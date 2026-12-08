@@ -1,6 +1,6 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Phase 5 implemented; Phase 6 next.
+**Status:** Phase 6 implemented; Phase 7 next.
 **Date:** 2026-12-07
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
@@ -246,16 +246,29 @@ Tests:
 
 Deliverables:
 
-- [ ] `prompts/quiz_generate.j2`.
-- [ ] `tasks/quiz.py`.
-- [ ] Per-locale quiz generation for English and Hebrew.
-- [ ] Support for `cloze`, `multiple_choice`, `reorder`, and `count_sequence`.
-- [ ] Sentence-building step configuration.
-- [ ] Stable sentence-key references.
-- [ ] Answer-in-sentence validation for cloze.
-- [ ] `questgen quiz generate <line>/<episode> [--locale en|he]`.
-- [ ] `questgen quiz validate <line>/<episode>`.
-- [ ] Tests for each question type and invalid references.
+- [x] `prompts/quiz_generate.j2`.
+- [x] `tasks/quiz.py`.
+- [x] Per-locale quiz generation for English and Hebrew.
+- [x] Support for `cloze`, `multiple_choice`, `reorder`, and `count_sequence`.
+- [x] Sentence-building step configuration.
+- [x] Stable sentence-key references.
+- [x] Answer-in-sentence validation for cloze.
+- [x] `questgen quiz generate <line>/<episode> [--locale en|he]`.
+- [x] `questgen quiz validate <line>/<episode>`.
+- [x] Tests for each question type and invalid references.
+
+Commands:
+
+```bash
+scripts/questgen quiz generate garden-adventure/ep01 --locale en
+scripts/questgen quiz generate garden-adventure/ep01 --locale both --building-steps 4
+scripts/questgen quiz validate garden-adventure/ep01 --locale en
+scripts/questgen quiz validate garden-adventure/ep01 --json
+```
+
+Each locale's quiz stores its own `sentence_building_steps` count for the
+runtime sentence-building steps. Missing required question types are warnings,
+so manually trimmed quizzes remain valid.
 
 Acceptance criteria:
 

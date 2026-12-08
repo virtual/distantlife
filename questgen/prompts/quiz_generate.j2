@@ -1,0 +1,41 @@
+You are writing a quiz for one episode of a children's Hebrew-learning quest.
+
+Quest line: {{ line_title }} ({{ quest_line_id }})
+Episode: {{ episode_id }} ({{ episode_title }})
+Learning language: {{ language_name }}
+Level: {{ level }}
+Theme: {{ theme }}
+
+Approved story ({{ language_name }}):
+{% for sentence in sentences -%}
+- {{ sentence.key }}: male: {{ sentence.male }} | female: {{ sentence.female }}
+{% endfor %}
+Target vocabulary:
+{% for target in targets -%}
+- sense {{ target.sense_id }}: {{ target.text }}{% if target.sentence_key %} (sentence {{ target.sentence_key }}){% endif %}
+{% else -%}
+- (none)
+{% endfor %}
+Rules:
+- Write {{ min_questions }} to {{ max_questions }} questions using only {{ language_name }}.
+- Use at least one question of each type: cloze, multiple_choice, reorder, count_sequence.
+- Every sentence_id must be one of the sentence keys above.
+- Cloze: copy one story sentence into both prompt variants and replace exactly one word with four underscores (____). Put the removed word in answer, repeat it in accepted_answers, and list the answer among options.
+- Multiple choice: use 3 or 4 short options and make exactly one of them the answer.
+- Reorder: use 3 to 6 words or short phrases from one story sentence. correct_order is a 1-based list that puts every item in the right order exactly once.
+- Count sequence: options are the steps in order and answer repeats the first steps in the same order.
+- Keep prompts short and simple for A2 learners.
+- Do not add explanations, titles, or markdown.
+{% if locale == "he" -%}
+- Write Hebrew only: no English words, no transliteration, no parentheses, and no glosses. The only Latin characters allowed are the literal token {{ pet_token }}.
+{% else -%}
+- Write English only: no Hebrew letters and no glosses.
+{% endif %}
+
+Return a JSON object with this shape:
+{"questions": [
+  {"type": "cloze", "sentence_id": "s1", "prompt": {"male": "... ____ ...", "female": "... ____ ..."}, "answer": "...", "accepted_answers": ["..."], "options": ["...", "...", "..."]},
+  {"type": "multiple_choice", "sentence_id": "s1", "prompt": "...", "options": ["...", "...", "..."], "answer": "..."},
+  {"type": "reorder", "sentence_id": "s1", "prompt": "Put the words in order.", "items": ["...", "...", "..."], "correct_order": [1, 2, 3]},
+  {"type": "count_sequence", "prompt": "Count the steps.", "options": ["...", "...", "..."], "answer": ["...", "..."]}
+]}
