@@ -43,6 +43,10 @@ class QuestgenConfigTestCase(unittest.TestCase):
         self.assertEqual(8192, config.generation.num_ctx)
         self.assertEqual(self.root.resolve(), config.root)
         self.assertEqual(self.root.resolve() / "content", config.resolve(config.paths.content))
+        self.assertEqual(
+            self.root.resolve() / ".local/questgen/locks",
+            config.resolve(config.paths.locks),
+        )
 
     def test_loads_toml_values(self):
         self.write_config(
@@ -69,6 +73,7 @@ content = "my-content"
 quests = "my-quests"
 prompts = "my-prompts"
 runs = "my-runs"
+locks = "my-locks"
 db = "my.db"
 """
         )
@@ -86,6 +91,7 @@ db = "my.db"
         self.assertEqual(7, config.generation.seed)
         self.assertEqual(1024, config.generation.num_ctx)
         self.assertEqual(Path("my-content"), config.paths.content)
+        self.assertEqual(Path("my-locks"), config.paths.locks)
         self.assertEqual(Path("my.db"), config.paths.db)
 
     def test_environment_overrides_file(self):

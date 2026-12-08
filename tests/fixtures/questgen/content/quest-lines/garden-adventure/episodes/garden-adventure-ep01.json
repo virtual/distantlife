@@ -1,0 +1,179 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "garden-adventure-ep01",
+  "title": {
+    "en": "The Empty Basket",
+    "he": "הסל הריק"
+  },
+  "storyline_en": "Faun is hungry for a sweet carrot. He takes a basket to the garden, plants a seed, waters it, and pulls out a carrot.",
+  "characters": [
+    {
+      "name": "{{pet_name}}",
+      "role": "pet"
+    },
+    {
+      "name": "the old man",
+      "role": "supporting",
+      "gender": "male"
+    }
+  ],
+  "targets": [
+    {
+      "sense_id": 136,
+      "sentence_key": null
+    },
+    {
+      "sense_id": 140,
+      "sentence_key": "s2"
+    }
+  ],
+  "sentences": [
+    {
+      "key": "s1",
+      "variants": {
+        "en": {
+          "male": "{{pet_name}} was very hungry.",
+          "female": "{{pet_name}} was very hungry."
+        },
+        "he": {
+          "male": "הוא היה רעב מאוד.",
+          "female": "היא הייתה רעבה מאוד."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s2",
+      "variants": {
+        "en": {
+          "male": "He took a basket to the garden.",
+          "female": "She took a basket to the garden."
+        },
+        "he": {
+          "male": "הוא לקח סל לגן.",
+          "female": "היא לקחה סל לגן."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s3",
+      "variants": {
+        "en": {
+          "male": "He put the seed in the dirt.",
+          "female": "She put the seed in the dirt."
+        },
+        "he": {
+          "male": "הוא שם את הזרע באדמה.",
+          "female": "היא שמה את הזרע באדמה."
+        }
+      },
+      "hebrew_stale": false
+    }
+  ],
+  "quizzes": {
+    "en": {
+      "questions": [
+        {
+          "type": "cloze",
+          "sentence_id": "s3",
+          "prompt": {
+            "male": "He put the ____ in the dirt.",
+            "female": "She put the ____ in the dirt."
+          },
+          "answer": "seed",
+          "accepted_answers": [
+            "seed",
+            "seeds"
+          ],
+          "options": [
+            "seed",
+            "basket",
+            "garden",
+            "carrot"
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "sentence_id": "s2",
+          "prompt": "What did he take to the garden?",
+          "options": [
+            "a basket",
+            "a seed",
+            "a carrot"
+          ],
+          "answer": "a basket"
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s2",
+          "prompt": "Put the words in order.",
+          "items": [
+            "He",
+            "took",
+            "a",
+            "basket"
+          ],
+          "correct_order": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "type": "count_sequence",
+          "prompt": "Count the steps.",
+          "options": [
+            "one",
+            "two",
+            "three",
+            "four"
+          ],
+          "answer": [
+            "one",
+            "two",
+            "three"
+          ]
+        }
+      ]
+    },
+    "he": {
+      "questions": [
+        {
+          "type": "cloze",
+          "sentence_id": "s3",
+          "prompt": {
+            "male": "הוא שם את ____ באדמה.",
+            "female": "היא שמה את ____ באדמה."
+          },
+          "answer": "הזרע",
+          "accepted_answers": [
+            "הזרע"
+          ],
+          "options": [
+            "הזרע",
+            "הסל",
+            "הגן"
+          ]
+        }
+      ]
+    }
+  },
+  "review": {
+    "english": "approved",
+    "hebrew": "approved",
+    "quiz": {
+      "en": "approved",
+      "he": "approved"
+    }
+  },
+  "generation": {
+    "model": "qwen3:8b",
+    "prompt_version": "english-v1",
+    "temperature": 0.2,
+    "seed": 42,
+    "model_digest": "sha256:fixture",
+    "generated_at": "2026-12-07T12:00:00Z"
+  }
+}

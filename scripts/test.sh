@@ -67,6 +67,8 @@ if [[ "$MODE" == "fast" ]]; then
     tests.test_questgen_config \
     tests.test_questgen_doctor \
     tests.test_questgen_validate \
+    tests.test_questgen_content \
+    tests.test_questgen_content_validate \
     tests.test_quest_content_schema \
     tests.test_translations \
     tests.test_migration_report \

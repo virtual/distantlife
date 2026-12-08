@@ -672,6 +672,10 @@ num_ctx = 8192
 [paths]
 content = "content"
 quests = "quests"
+prompts = "questgen/prompts"
+runs = ".local/questgen/runs"
+locks = ".local/questgen/locks"
+db = "distantlife.db"
 ```
 
 Environment overrides (`QUESTGEN_MODELS_HEBREW=...`) make it easy to test a model without editing the file. The default Ollama base URL is `http://127.0.0.1:11434`; set `[llm].base_url` or `QUESTGEN_LLM_BASE_URL` to override it.

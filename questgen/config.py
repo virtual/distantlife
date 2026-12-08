@@ -55,6 +55,7 @@ class PathsConfig:
     quests: Path = Path("quests")
     prompts: Path = Path("questgen/prompts")
     runs: Path = Path(".local/questgen/runs")
+    locks: Path = Path(".local/questgen/locks")
     db: Path = Path("distantlife.db")
 
 
@@ -222,6 +223,12 @@ def load_config(
             _string(
                 _pick(env, "QUESTGEN_RUNS_DIR", paths_section, "runs", ".local/questgen/runs"),
                 "paths.runs",
+            )
+        ),
+        locks=Path(
+            _string(
+                _pick(env, "QUESTGEN_LOCKS_DIR", paths_section, "locks", ".local/questgen/locks"),
+                "paths.locks",
             )
         ),
         db=Path(

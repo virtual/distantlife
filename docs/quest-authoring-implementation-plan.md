@@ -1,6 +1,6 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Phase 1 implemented; Phase 2 next.
+**Status:** Phase 2 implemented; Phase 3 next.
 **Date:** 2026-12-07
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
@@ -85,14 +85,22 @@ Tests:
 
 Deliverables:
 
-- [ ] Pydantic models for line, episode, sentence, variants, targets, characters, review state, generation metadata, and per-locale quiz.
-- [ ] JSON Schema generation from the Pydantic models.
-- [ ] Atomic write helper: temp file + rename.
-- [ ] Content hash/version helper for stale-save detection.
-- [ ] Per-episode lock helper.
-- [ ] Fixtures for a minimal line with two episodes.
-- [ ] `questgen content validate <line>` command.
-- [ ] Tests for round-trip serialization, hash changes, and atomic writes.
+- [x] Pydantic models for line, episode, sentence, variants, targets, characters, review state, generation metadata, and per-locale quiz.
+- [x] JSON Schema generation from the Pydantic models.
+- [x] Atomic write helper: temp file + rename.
+- [x] Content hash/version helper for stale-save detection.
+- [x] Per-episode lock helper.
+- [x] Fixtures for a minimal line with two episodes.
+- [x] `questgen content validate <line>` command.
+- [x] Tests for round-trip serialization, hash changes, and atomic writes.
+
+Commands:
+
+```bash
+scripts/questgen content validate tests/fixtures/questgen/content/quest-lines/garden-adventure
+scripts/questgen content validate tests/fixtures/questgen/content/quest-lines/garden-adventure --json
+scripts/questgen content schema --output content/schemas
+```
 
 Acceptance criteria:
 
