@@ -124,6 +124,12 @@ class GenerationMetadata(AuthoringModel):
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     seed: int | None = None
     model_digest: str | None = None
+    source_digest: str | None = None
+
+
+class LineSummaryGeneration(AuthoringModel):
+    en: GenerationMetadata | None = None
+    he: GenerationMetadata | None = None
 
 
 class Line(AuthoringModel):
@@ -137,6 +143,7 @@ class Line(AuthoringModel):
     locales: LineLocales = Field(default_factory=LineLocales)
     review: LineReview = Field(default_factory=LineReview)
     generation: GenerationMetadata | None = None
+    summary_generation: LineSummaryGeneration | None = None
 
     @model_validator(mode="after")
     def _episode_order_is_unique(self) -> Line:
@@ -251,6 +258,7 @@ __all__ = [
     "Line",
     "LineLocales",
     "LineReview",
+    "LineSummaryGeneration",
     "LLMOptions",
     "Locale",
     "LocalizedLineText",

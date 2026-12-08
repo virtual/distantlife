@@ -1,0 +1,26 @@
+You are writing a short English summary of one quest line for a children's Hebrew-learning app.
+
+Quest line: Faun's Gardening Day (garden-adventure)
+Theme: vegetables
+Level: A2
+
+Approved English story:
+Episode garden-adventure-ep01:
+- s1: {{pet_name}} was very hungry.
+- s2: He took a basket to the garden.
+- s3: He put the seed in the dirt.
+Episode garden-adventure-ep02:
+- s1: He waters the seed every morning.
+- s2: One day a tiny green sprout appears.
+
+Rules:
+- Write 1 to 3 short sentences that summarize the whole line in order.
+- Use simple A2 English and no more than 50 words in total.
+- Do not add events that are not in the story and do not explain the moral.
+- Refer to the pet with the literal token {{pet_name}}. Never use a gendered pronoun for the pet.
+- Supporting characters keep the gender used in the story.
+- Write English only: no Hebrew letters and no glosses.
+- Do not add a title, explanation, or markdown.
+
+Return a JSON object with this shape:
+{"summary": "..."}

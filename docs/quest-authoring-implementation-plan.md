@@ -1,6 +1,6 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Phase 4 implemented; Phase 5 next.
+**Status:** Phase 5 implemented; Phase 6 next.
 **Date:** 2026-12-07
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
@@ -204,15 +204,27 @@ Tests:
 
 Deliverables:
 
-- [ ] `prompts/summary_generate.j2`.
-- [ ] `tasks/summary.py`.
-- [ ] English summary from approved English sentences.
-- [ ] Hebrew summary from approved Hebrew sentences.
-- [ ] Hebrew-only output validation.
-- [ ] Stale detection on text or order changes.
-- [ ] `questgen summary generate <line>`.
-- [ ] `questgen summary validate <line>`.
-- [ ] Tests for language isolation and stale detection.
+- [x] `prompts/summary_generate.j2`.
+- [x] `tasks/summary.py`.
+- [x] English summary from approved English sentences.
+- [x] Hebrew summary from approved Hebrew sentences.
+- [x] Hebrew-only output validation.
+- [x] Stale detection on text or order changes.
+- [x] `questgen summary generate <line>`.
+- [x] `questgen summary validate <line>`.
+- [x] Tests for language isolation and stale detection.
+
+Commands:
+
+```bash
+scripts/questgen summary generate garden-adventure --locale en
+scripts/questgen summary generate garden-adventure --locale both
+scripts/questgen summary validate garden-adventure
+scripts/questgen summary validate garden-adventure --json
+```
+
+Summaries may keep the literal `{{pet_name}}` token in either locale; the
+runtime replaces it per pet. Language checks ignore that token.
 
 Acceptance criteria:
 

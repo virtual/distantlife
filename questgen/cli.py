@@ -36,6 +36,13 @@ from questgen.tasks.hebrew import (
     translate_hebrew,
     validate_hebrew_sentences,
 )
+from questgen.tasks.summary import (
+    SUPPORTED_LOCALES,
+    SummaryGenerationError,
+    apply_summary_generation,
+    generate_summary,
+    validate_summaries,
+)
 from questgen.validate import (
     ValidationReport,
     format_validation_report,
@@ -417,10 +424,138 @@ def hebrew_validate(target: str, as_json: bool, config_path: Path | None) -> Non
         raise click.exceptions.Exit(1)
 
 
+@cli.group()
+def summary() -> None:
+    """Generate and validate quest-line summaries."""
+
+
+@summary.command("generate")
+@click.argument("target")
+@click.option(
+    "--locale",
+    "locale",
+    type=click.Choice([*SUPPORTED_LOCALES, "both"]),
+    default="both",
+    show_default=True,
+    help="Locale to generate.",
+)
+@click.option("--force", is_flag=True, help="Replace an approved summary.")
+@click.option("--max-attempts", type=int, default=None, help="Override the retry count.")
+@config_option
+def summary_generate(
+    target: str,
+    locale: str,
+    force: bool,
+    max_attempts: int | None,
+    config_path: Path | None,
+) -> None:
+    """Generate the summary for a quest line."""
+    config = _load_config(config_path)
+    bundle = _load_line(config, target)
+
+    if bundle.line.review.summary == "approved" and not force:
+        raise click.ClickException(
+            "summary is approved; pass --force to replace the baseline"
+        )
+
+    locales = list(SUPPORTED_LOCALES) if locale == "both" else [locale]
+    try:
+        client = client_from_config(config)
+    except LLMError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    updated = bundle.line
+    attempts: dict[str, int] = {}
+    warnings: list[tuple[str, ValidationReport]] = []
+    for current_locale in locales:
+        try:
+            generation = generate_summary(
+                client=client,
+                config=config,
+                line=updated,
+                episodes=bundle.episodes,
+                locale=current_locale,
+                max_attempts=max_attempts,
+            )
+        except SummaryGenerationError as exc:
+            click.echo(format_validation_report(exc.report, subject=f"{current_locale} summary"))
+            raise click.exceptions.Exit(1) from exc
+
+        updated = apply_summary_generation(
+            updated,
+            generation,
+            config=config,
+            client=client,
+        )
+        attempts[current_locale] = generation.attempts
+        if generation.report.warnings:
+            warnings.append((current_locale, generation.report))
+
+    try:
+        save_line(
+            updated,
+            bundle.line_path,
+            expected_hash=file_content_hash(bundle.line_path),
+        )
+    except (StaleContentError, ContentError) as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    for current_locale in locales:
+        click.echo(
+            f"generated {current_locale} summary in {attempts[current_locale]} attempt(s)"
+        )
+    for current_locale, report in warnings:
+        click.echo(format_validation_report(report, subject=f"{current_locale} summary"))
+
+
+@summary.command("validate")
+@click.argument("target")
+@click.option(
+    "--locale",
+    "locale",
+    type=click.Choice([*SUPPORTED_LOCALES, "both"]),
+    default="both",
+    show_default=True,
+    help="Locale to validate.",
+)
+@click.option("--json", "as_json", is_flag=True, help="Print machine-readable JSON.")
+@config_option
+def summary_validate(
+    target: str,
+    locale: str,
+    as_json: bool,
+    config_path: Path | None,
+) -> None:
+    """Validate the summaries for a quest line."""
+    config = _load_config(config_path)
+    bundle = _load_line(config, target)
+    locales = list(SUPPORTED_LOCALES) if locale == "both" else [locale]
+
+    report = validate_summaries(bundle.line, bundle.episodes, locales)
+
+    if as_json:
+        click.echo(jsonlib.dumps(report.to_dict(), indent=2))
+    else:
+        click.echo(format_validation_report(report, subject=bundle.line.quest_line_id))
+
+    if not report.ok:
+        raise click.exceptions.Exit(1)
+
+
 def _load_config(config_path: Path | None):
     try:
         return load_config(config_path)
     except ConfigError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+
+def _load_line(config, target: str):
+    line_dir = resolve_line_dir(config, target)
+    if not line_dir.is_dir():
+        raise click.ClickException(f"quest line not found: {line_dir}")
+    try:
+        return load_bundle(line_dir)
+    except StoreError as exc:
         raise click.ClickException(str(exc)) from exc
 
 
