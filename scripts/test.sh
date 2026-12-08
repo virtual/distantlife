@@ -64,6 +64,9 @@ export DISTANTLIFE_VOCAB_LOG=off
 if [[ "$MODE" == "fast" ]]; then
   echo "Running fast tests (no Flask app or Redis)..."
   "$PYTHON_BIN" -m unittest -v \
+    tests.test_questgen_config \
+    tests.test_questgen_doctor \
+    tests.test_questgen_validate \
     tests.test_quest_content_schema \
     tests.test_translations \
     tests.test_migration_report \

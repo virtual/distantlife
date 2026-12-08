@@ -1,6 +1,6 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Outline only. No application code has been changed.
+**Status:** Phase 1 implemented; Phase 2 next.
 **Date:** 2026-12-07
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
@@ -57,14 +57,14 @@ Acceptance criteria:
 
 Deliverables:
 
-- [ ] `questgen/` package skeleton with `__init__.py`, `cli.py`, `config.py`, `client.py`, `schemas.py`, `store.py`, `validate.py`.
-- [ ] `questgen.toml` with provider, model roles, generation defaults, and paths.
-- [ ] `scripts/questgen` wrapper that runs `.venv/bin/python -m questgen`.
-- [ ] `scripts/ollama-setup.sh` that checks Ollama, GPU visibility, and pulls the initial models.
-- [ ] `questgen doctor` command.
-- [ ] `pydantic` and `tenacity` added to `requirements.txt`.
-- [ ] Fake LLM client for tests.
-- [ ] First unit tests for config loading and doctor checks.
+- [x] `questgen/` package skeleton with `__init__.py`, `cli.py`, `config.py`, `client.py`, `schemas.py`, `store.py`, `validate.py`.
+- [x] `questgen.toml` with provider, model roles, generation defaults, and paths.
+- [x] `scripts/questgen` wrapper that runs `.venv/bin/python -m questgen`.
+- [x] `scripts/ollama-setup.sh` that checks Ollama, GPU visibility, and pulls the initial models.
+- [x] `questgen doctor` command.
+- [x] `pydantic` and `tenacity` added to `requirements.txt`.
+- [x] Fake LLM client for tests.
+- [x] First unit tests for config loading and doctor checks.
 
 Acceptance criteria:
 

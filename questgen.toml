@@ -1,0 +1,22 @@
+[llm]
+provider = "ollama"
+timeout_seconds = 180
+max_retries = 2
+
+[models]
+english = "qwen3:8b"
+hebrew = "aya-expanse:8b"
+summary = "aya-expanse:8b"
+quiz = "qwen3:8b"
+
+[generation]
+temperature = 0.2
+seed = 42
+num_ctx = 8192
+
+[paths]
+content = "content"
+quests = "quests"
+prompts = "questgen/prompts"
+runs = ".local/questgen/runs"
+db = "distantlife.db"

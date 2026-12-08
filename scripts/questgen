@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Run the questgen CLI with the project virtualenv.
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+if [[ -n "${PYTHON:-}" ]]; then
+  PYTHON_BIN="$PYTHON"
+elif [[ -x .venv/bin/python ]]; then
+  PYTHON_BIN=.venv/bin/python
+elif [[ -x venv/bin/python ]]; then
+  PYTHON_BIN=venv/bin/python
+elif [[ -x .venv/Scripts/python.exe ]]; then
+  PYTHON_BIN=.venv/Scripts/python.exe
+elif command -v python3 >/dev/null 2>&1; then
+  PYTHON_BIN=python3
+elif command -v python >/dev/null 2>&1; then
+  PYTHON_BIN=python
+else
+  echo "error: python not found on PATH" >&2
+  exit 1
+fi
+
+exec "$PYTHON_BIN" -m questgen "$@"

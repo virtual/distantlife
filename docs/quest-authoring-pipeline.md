@@ -653,7 +653,8 @@ The eval harness decides the final defaults.
 ```toml
 [llm]
 provider = "ollama"
-base_url = "http://127.0.0.1:11434"
+# base_url defaults to the local Ollama endpoint; override here or with
+# QUESTGEN_LLM_BASE_URL when needed.
 timeout_seconds = 180
 max_retries = 2
 
@@ -673,7 +674,7 @@ content = "content"
 quests = "quests"
 ```
 
-Environment overrides (`QUESTGEN_MODELS_HEBREW=...`) make it easy to test a model without editing the file.
+Environment overrides (`QUESTGEN_MODELS_HEBREW=...`) make it easy to test a model without editing the file. The default Ollama base URL is `http://127.0.0.1:11434`; set `[llm].base_url` or `QUESTGEN_LLM_BASE_URL` to override it.
 
 ### 11.4 Jobs and Concurrency
 
