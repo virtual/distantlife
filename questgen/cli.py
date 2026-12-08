@@ -8,12 +8,34 @@ from pathlib import Path
 import click
 
 from questgen import __version__
+from questgen.client import LLMError, client_from_config
 from questgen.config import ConfigError, load_config
-from questgen.content import resolve_line_dir
+from questgen.content import (
+    ContentError,
+    StaleContentError,
+    file_content_hash,
+    list_episode_files,
+    load_bundle,
+    resolve_line_dir,
+    save_episode,
+    save_line,
+)
 from questgen.doctor import format_report, run_doctor
 from questgen.schemas import authoring_json_schemas
-from questgen.store import write_json
-from questgen.validate import format_validation_report, validate_line_directory
+from questgen.store import StoreError, write_json
+from questgen.tasks.english import (
+    EnglishGenerationError,
+    apply_english_generation,
+    generate_english,
+    render_english_prompt,
+    validate_english_sentences,
+)
+from questgen.validate import (
+    ValidationReport,
+    format_validation_report,
+    validate_line_directory,
+)
+from questgen.vocabulary import build_vocabulary_resolver, resolve_targets
 
 
 def config_option(function):
@@ -132,6 +154,177 @@ def content_schema(output_dir: Path | None) -> None:
     for name, schema in schemas.items():
         write_json(output_dir / f"{name}.schema.json", schema)
     click.echo(f"wrote {len(schemas)} schemas to {output_dir}")
+
+
+@cli.group()
+def english() -> None:
+    """Generate and validate English episode drafts."""
+
+
+@english.command("generate")
+@click.argument("target")
+@click.option("--dry-run", is_flag=True, help="Print the prompt without calling a model.")
+@click.option("--force", is_flag=True, help="Replace an approved English draft.")
+@click.option("--max-attempts", type=int, default=None, help="Override the retry count.")
+@config_option
+def english_generate(
+    target: str,
+    dry_run: bool,
+    force: bool,
+    max_attempts: int | None,
+    config_path: Path | None,
+) -> None:
+    """Generate English sentences for <line>/<episode>."""
+    config = _load_config(config_path)
+    bundle, episode_id = _load_episode(config, target)
+    episode = bundle.episodes[episode_id]
+
+    if episode.review.english == "approved" and not force and not dry_run:
+        raise click.ClickException(
+            "English is approved; pass --force to replace the baseline"
+        )
+
+    targets, target_report = _episode_targets(config, episode, for_generation=True)
+    if target_report.errors:
+        click.echo(format_validation_report(target_report, subject="vocabulary"))
+        raise click.exceptions.Exit(1)
+
+    if dry_run:
+        click.echo(
+            render_english_prompt(
+                config=config,
+                line=bundle.line,
+                episode=episode,
+                targets=targets,
+                existing_keys=[sentence.key for sentence in episode.sentences],
+            )
+        )
+        return
+
+    try:
+        client = client_from_config(config)
+    except LLMError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    try:
+        generation = generate_english(
+            client=client,
+            config=config,
+            line=bundle.line,
+            episode=episode,
+            targets=targets,
+            max_attempts=max_attempts,
+        )
+    except EnglishGenerationError as exc:
+        click.echo(f"generation failed after {exc.attempts} attempt(s)")
+        click.echo(format_validation_report(exc.report, subject="english"))
+        raise click.exceptions.Exit(1) from exc
+
+    updated_line, updated_episode = apply_english_generation(
+        bundle.line,
+        episode,
+        generation,
+        config=config,
+        client=client,
+    )
+    try:
+        episode_file = bundle.episode_path(episode_id)
+        save_episode(
+            updated_episode,
+            episode_file,
+            expected_hash=file_content_hash(episode_file),
+        )
+        if updated_line != bundle.line:
+            save_line(
+                updated_line,
+                bundle.line_path,
+                expected_hash=file_content_hash(bundle.line_path),
+            )
+    except (StaleContentError, ContentError) as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    click.echo(
+        f"generated {len(generation.sentences)} sentences in "
+        f"{generation.attempts} attempt(s)"
+    )
+    if target_report.warnings:
+        click.echo(format_validation_report(target_report, subject="vocabulary"))
+    if generation.report.warnings:
+        click.echo(format_validation_report(generation.report, subject="english"))
+
+
+@english.command("validate")
+@click.argument("target")
+@click.option("--json", "as_json", is_flag=True, help="Print machine-readable JSON.")
+@config_option
+def english_validate(target: str, as_json: bool, config_path: Path | None) -> None:
+    """Validate the English draft for <line>/<episode>."""
+    config = _load_config(config_path)
+    bundle, episode_id = _load_episode(config, target)
+    episode = bundle.episodes[episode_id]
+
+    targets, target_report = _episode_targets(config, episode, for_generation=False)
+    report = ValidationReport()
+    report.extend(target_report.issues)
+    report.extend(validate_english_sentences(episode.sentences, episode, targets).issues)
+
+    if as_json:
+        click.echo(jsonlib.dumps(report.to_dict(), indent=2))
+    else:
+        click.echo(format_validation_report(report, subject=f"{bundle.line.quest_line_id}/{episode_id}"))
+
+    if not report.ok:
+        raise click.exceptions.Exit(1)
+
+
+def _load_config(config_path: Path | None):
+    try:
+        return load_config(config_path)
+    except ConfigError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+
+def _load_episode(config, target: str):
+    if "/" not in target:
+        raise click.ClickException("expected <line>/<episode>, for example garden-adventure/ep01")
+
+    line_ref, episode_ref = target.rsplit("/", 1)
+    line_dir = resolve_line_dir(config, line_ref)
+    if not line_dir.is_dir():
+        raise click.ClickException(f"quest line not found: {line_dir}")
+
+    try:
+        bundle = load_bundle(line_dir)
+    except StoreError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    episode_files = list_episode_files(line_dir)
+    for candidate in (episode_ref, f"{bundle.line.quest_line_id}-{episode_ref}"):
+        if candidate in episode_files:
+            return bundle, candidate
+    raise click.ClickException(f"episode not found in {line_dir}: {episode_ref}")
+
+
+def _episode_targets(config, episode, *, for_generation: bool):
+    if not episode.targets:
+        return [], ValidationReport()
+
+    resolver = build_vocabulary_resolver(config)
+    if resolver is None:
+        report = ValidationReport()
+        message = (
+            f"vocabulary database not found: {config.resolve(config.paths.db)}"
+        )
+        if for_generation:
+            report.error("vocabulary_unavailable", message)
+        else:
+            report.warning("vocabulary_unavailable", message)
+        return [], report
+
+    try:
+        return resolve_targets(resolver, [target.sense_id for target in episode.targets])
+    finally:
+        resolver.close()
 
 
 if __name__ == "__main__":

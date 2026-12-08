@@ -415,19 +415,33 @@ def _check_gendered_hebrew(
     _check_hebrew_text(text.female, report, path=f"{path}.female", approved=approved)
 
 
+def validation_error_issues(
+    exc: ValidationError,
+    *,
+    prefix: str = "",
+) -> list[ValidationIssue]:
+    """Convert a Pydantic validation error into report issues with field paths."""
+    issues: list[ValidationIssue] = []
+    for error in exc.errors():
+        location = _format_location(error.get("loc", ()))
+        path = f"{prefix}:{location}" if prefix and location else prefix or location
+        issues.append(
+            ValidationIssue(
+                code="schema",
+                message=str(error.get("msg", "invalid value")),
+                path=path or None,
+            )
+        )
+    return issues
+
+
 def _add_pydantic_issues(
     report: ValidationReport,
     exc: ValidationError,
     *,
     prefix: str,
 ) -> None:
-    for error in exc.errors():
-        location = _format_location(error.get("loc", ()))
-        report.error(
-            "schema",
-            str(error.get("msg", "invalid value")),
-            path=f"{prefix}:{location}" if location else prefix,
-        )
+    report.extend(validation_error_issues(exc, prefix=prefix))
 
 
 def _format_location(location: Any) -> str:
@@ -450,4 +464,5 @@ __all__ = [
     "format_validation_report",
     "validate_line_bundle",
     "validate_line_directory",
+    "validation_error_issues",
 ]

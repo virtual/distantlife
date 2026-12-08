@@ -1,6 +1,6 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Phase 2 implemented; Phase 3 next.
+**Status:** Phase 3 implemented; Phase 4 next.
 **Date:** 2026-12-07
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
@@ -122,15 +122,24 @@ Tests:
 
 Deliverables:
 
-- [ ] `prompts/english_generate.j2`.
-- [ ] `tasks/english.py` with structured output and retry handling.
-- [ ] Target vocabulary resolution from the vocabulary database.
-- [ ] Character-map prompt injection.
-- [ ] Sentence length, empty-row, and target coverage checks.
-- [ ] `wordfreq` rarity warnings for English.
-- [ ] `questgen english generate <line>/<episode> [--dry-run]`.
-- [ ] `questgen english validate <line>/<episode>`.
-- [ ] Tests with the fake client and a golden prompt snapshot.
+- [x] `prompts/english_generate.j2`.
+- [x] `tasks/english.py` with structured output and retry handling.
+- [x] Target vocabulary resolution from the vocabulary database.
+- [x] Character-map prompt injection.
+- [x] Sentence length, empty-row, and target coverage checks.
+- [x] `wordfreq` rarity warnings for English.
+- [x] `questgen english generate <line>/<episode> [--dry-run]`.
+- [x] `questgen english validate <line>/<episode>`.
+- [x] Tests with the fake client and a golden prompt snapshot.
+
+Commands:
+
+```bash
+scripts/questgen english generate garden-adventure/ep01 --dry-run
+scripts/questgen english generate garden-adventure/ep01 --force
+scripts/questgen english validate garden-adventure/ep01
+scripts/questgen english validate garden-adventure/ep01 --json
+```
 
 Acceptance criteria:
 

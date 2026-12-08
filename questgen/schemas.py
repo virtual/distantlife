@@ -40,6 +40,23 @@ class AuthoringModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class LLMOptions(BaseModel):
+    """Options passed to the model server for one completion."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    temperature: float = Field(default=0.2, ge=0.0, le=2.0)
+    seed: int = 42
+    num_ctx: int = Field(default=8192, gt=0)
+
+    def to_ollama_options(self) -> dict[str, object]:
+        return {
+            "temperature": self.temperature,
+            "seed": self.seed,
+            "num_ctx": self.num_ctx,
+        }
+
+
 class GenderedText(AuthoringModel):
     """A sentence or prompt rendered for the pet's grammatical gender."""
 
@@ -233,6 +250,7 @@ __all__ = [
     "Line",
     "LineLocales",
     "LineReview",
+    "LLMOptions",
     "Locale",
     "LocalizedLineText",
     "LocalizedTitle",
