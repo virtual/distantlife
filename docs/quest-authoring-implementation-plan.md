@@ -1,6 +1,6 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Phase 3 implemented; Phase 4 next.
+**Status:** Phase 4 implemented; Phase 5 next.
 **Date:** 2026-12-07
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
@@ -163,15 +163,24 @@ Tests:
 
 Deliverables:
 
-- [ ] `prompts/hebrew_translate.j2`.
-- [ ] `tasks/hebrew.py` with per-sentence calls.
-- [ ] Stale tracking when English changes.
-- [ ] Character-map and supporting-character rules in the prompt.
-- [ ] Hebrew-only validation: no Latin letters, no transliteration, no parenthetical glosses.
-- [ ] Target coverage validation in Hebrew.
-- [ ] `questgen hebrew translate <line>/<episode> [--stale-only]`.
-- [ ] `questgen hebrew validate <line>/<episode>`.
-- [ ] Tests for alignment, stale handling, and Hebrew-only checks.
+- [x] `prompts/hebrew_translate.j2`.
+- [x] `tasks/hebrew.py` with per-sentence calls.
+- [x] Stale tracking when English changes.
+- [x] Character-map and supporting-character rules in the prompt.
+- [x] Hebrew-only validation: no Latin letters, no transliteration, no parenthetical glosses.
+- [x] Target coverage validation in Hebrew.
+- [x] `questgen hebrew translate <line>/<episode> [--stale-only]`.
+- [x] `questgen hebrew validate <line>/<episode>`.
+- [x] Tests for alignment, stale handling, and Hebrew-only checks.
+
+Commands:
+
+```bash
+scripts/questgen hebrew translate garden-adventure/ep01 --stale-only
+scripts/questgen hebrew translate garden-adventure/ep01
+scripts/questgen hebrew validate garden-adventure/ep01
+scripts/questgen hebrew validate garden-adventure/ep01 --json
+```
 
 Acceptance criteria:
 

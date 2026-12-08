@@ -30,6 +30,12 @@ from questgen.tasks.english import (
     render_english_prompt,
     validate_english_sentences,
 )
+from questgen.tasks.hebrew import (
+    HebrewTranslationError,
+    apply_hebrew_translation,
+    translate_hebrew,
+    validate_hebrew_sentences,
+)
 from questgen.validate import (
     ValidationReport,
     format_validation_report,
@@ -272,6 +278,140 @@ def english_validate(target: str, as_json: bool, config_path: Path | None) -> No
         click.echo(jsonlib.dumps(report.to_dict(), indent=2))
     else:
         click.echo(format_validation_report(report, subject=f"{bundle.line.quest_line_id}/{episode_id}"))
+
+    if not report.ok:
+        raise click.exceptions.Exit(1)
+
+
+@cli.group()
+def hebrew() -> None:
+    """Translate and validate Hebrew episode drafts."""
+
+
+@hebrew.command("translate")
+@click.argument("target")
+@click.option(
+    "--stale-only",
+    is_flag=True,
+    help="Translate only missing or stale sentences.",
+)
+@click.option("--max-attempts", type=int, default=None, help="Override the retry count.")
+@config_option
+def hebrew_translate(
+    target: str,
+    stale_only: bool,
+    max_attempts: int | None,
+    config_path: Path | None,
+) -> None:
+    """Translate English sentences for <line>/<episode> into Hebrew."""
+    config = _load_config(config_path)
+    bundle, episode_id = _load_episode(config, target)
+    episode = bundle.episodes[episode_id]
+
+    if episode.review.english != "approved":
+        raise click.ClickException("English must be approved before Hebrew translation")
+
+    targets, target_report = _episode_targets(config, episode, for_generation=True)
+    if target_report.errors:
+        click.echo(format_validation_report(target_report, subject="vocabulary"))
+        raise click.exceptions.Exit(1)
+
+    if stale_only and not any(
+        sentence.variants.he is None or sentence.hebrew_stale
+        for sentence in episode.sentences
+    ):
+        click.echo("nothing to translate")
+        return
+
+    try:
+        client = client_from_config(config)
+    except LLMError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    try:
+        translation = translate_hebrew(
+            client=client,
+            config=config,
+            line=bundle.line,
+            episode=episode,
+            targets=targets,
+            stale_only=stale_only,
+            max_attempts=max_attempts,
+        )
+    except HebrewTranslationError as exc:
+        if exc.sentence_key:
+            click.echo(f"translation failed for {exc.sentence_key}")
+        else:
+            click.echo("translation failed")
+        click.echo(format_validation_report(exc.report, subject="hebrew"))
+        raise click.exceptions.Exit(1) from exc
+
+    if not translation.translated_keys:
+        click.echo("nothing to translate")
+        return
+
+    updated_line, updated_episode = apply_hebrew_translation(
+        bundle.line,
+        episode,
+        translation,
+        config=config,
+        client=client,
+    )
+    try:
+        episode_file = bundle.episode_path(episode_id)
+        save_episode(
+            updated_episode,
+            episode_file,
+            expected_hash=file_content_hash(episode_file),
+        )
+        if updated_line != bundle.line:
+            save_line(
+                updated_line,
+                bundle.line_path,
+                expected_hash=file_content_hash(bundle.line_path),
+            )
+    except (StaleContentError, ContentError) as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    click.echo(
+        f"translated {len(translation.translated_keys)} sentence(s) in "
+        f"{translation.attempts} model call(s)"
+    )
+    if target_report.warnings:
+        click.echo(format_validation_report(target_report, subject="vocabulary"))
+
+
+@hebrew.command("validate")
+@click.argument("target")
+@click.option("--json", "as_json", is_flag=True, help="Print machine-readable JSON.")
+@config_option
+def hebrew_validate(target: str, as_json: bool, config_path: Path | None) -> None:
+    """Validate the Hebrew draft for <line>/<episode>."""
+    config = _load_config(config_path)
+    bundle, episode_id = _load_episode(config, target)
+    episode = bundle.episodes[episode_id]
+
+    targets, target_report = _episode_targets(config, episode, for_generation=False)
+    report = ValidationReport()
+    report.extend(target_report.issues)
+    report.extend(
+        validate_hebrew_sentences(
+            episode.sentences,
+            episode,
+            targets,
+            require_complete=True,
+        ).issues
+    )
+
+    if as_json:
+        click.echo(jsonlib.dumps(report.to_dict(), indent=2))
+    else:
+        click.echo(
+            format_validation_report(
+                report,
+                subject=f"{bundle.line.quest_line_id}/{episode_id}",
+            )
+        )
 
     if not report.ok:
         raise click.exceptions.Exit(1)

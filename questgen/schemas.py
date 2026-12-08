@@ -220,6 +220,7 @@ class Episode(AuthoringModel):
     quizzes: EpisodeQuizzes = Field(default_factory=EpisodeQuizzes)
     review: EpisodeReview = Field(default_factory=EpisodeReview)
     generation: GenerationMetadata | None = None
+    hebrew_generation: GenerationMetadata | None = None
 
 
 def authoring_json_schemas() -> dict[str, dict[str, object]]:

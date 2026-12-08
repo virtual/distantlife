@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from typing import Any, Sequence
 
 from pydantic import Field, ValidationError
@@ -29,6 +28,7 @@ from questgen.schemas import (
     Sentence,
     SentenceVariants,
 )
+from questgen.tasks.common import model_digest, retry_prompt, utc_timestamp
 from questgen.validate import (
     ValidationReport,
     format_validation_report,
@@ -128,7 +128,7 @@ def generate_english(
         except ValidationError as exc:
             last_report = ValidationReport()
             last_report.extend(validation_error_issues(exc))
-            user_prompt = _retry_prompt(base_prompt, last_report)
+            user_prompt = retry_prompt(base_prompt, last_report)
             continue
 
         sentences = draft_to_sentences(draft, episode, existing_keys)
@@ -146,7 +146,7 @@ def generate_english(
                 prompt=base_prompt,
             )
         last_report = report
-        user_prompt = _retry_prompt(base_prompt, report)
+        user_prompt = retry_prompt(base_prompt, report)
 
     raise EnglishGenerationError(
         f"model output failed validation after {attempts} attempt(s)",
@@ -327,12 +327,10 @@ def apply_english_generation(
     updated_episode.generation = GenerationMetadata(
         model=config.models.english,
         prompt_version=ENGLISH_PROMPT_VERSION,
-        generated_at=datetime.now(timezone.utc)
-        .isoformat(timespec="seconds")
-        .replace("+00:00", "Z"),
+        generated_at=utc_timestamp(),
         temperature=config.generation.temperature,
         seed=config.generation.seed,
-        model_digest=_model_digest(client, config.models.english),
+        model_digest=model_digest(client, config.models.english),
     )
 
     if any(sentence.variants.he is not None for sentence in updated_episode.sentences):
@@ -383,7 +381,7 @@ def _check_target_coverage(
                 ("male", sentence.variants.en.male),
                 ("female", sentence.variants.en.female),
             ):
-                if not _contains_target(text, target.english):
+                if not contains_english_target(text, target.english):
                     report.error(
                         "target_not_in_pinned_sentence",
                         f'target "{target.english}" is missing from {variant} '
@@ -394,7 +392,7 @@ def _check_target_coverage(
 
         for variant in ("male", "female"):
             found = any(
-                _contains_target(getattr(sentence.variants.en, variant), target.english)
+                contains_english_target(getattr(sentence.variants.en, variant), target.english)
                 for sentence in sentences
             )
             if not found:
@@ -467,7 +465,7 @@ def _warn_removed_quiz_sentences(
                 )
 
 
-def _contains_target(text: str, form: str) -> bool:
+def contains_english_target(text: str, form: str) -> bool:
     words = _words(text)
     form_words = _words(form)
     if not form_words:
@@ -516,29 +514,6 @@ def _next_sentence_number(existing_keys: Sequence[str]) -> int:
     return max(numbers, default=0) + 1
 
 
-def _retry_prompt(base_prompt: str, report: ValidationReport) -> str:
-    lines = []
-    for issue in report.errors:
-        location = f"{issue.path}: " if issue.path else ""
-        lines.append(f"- {location}{issue.message}")
-    return (
-        f"{base_prompt}\n\nThe previous response was rejected:\n"
-        + "\n".join(lines)
-        + "\nReturn a corrected JSON object."
-    )
-
-
-def _model_digest(client: LLMClient, model: str) -> str | None:
-    try:
-        models = client.list_models()
-    except Exception:  # metadata lookup must never fail generation
-        return None
-    for info in models:
-        if info.name == model or info.name.split(":")[0] == model:
-            return info.digest
-    return None
-
-
 __all__ = [
     "ENGLISH_PROMPT_NAME",
     "ENGLISH_PROMPT_VERSION",
@@ -552,6 +527,7 @@ __all__ = [
     "EnglishSentenceDraft",
     "apply_english_generation",
     "build_prompt_context",
+    "contains_english_target",
     "draft_to_sentences",
     "format_generation_issues",
     "generate_english",
