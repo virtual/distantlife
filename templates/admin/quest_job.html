@@ -1,0 +1,58 @@
+{% extends "layout.html" %}
+{% from "macros.html" import csrf_field with context %}
+{% set secondary_wide = True %}
+{% block title %}Admin — Job #{{ job.id }}{% endblock %}
+{% block main %}
+<p class="quest-admin-muted"><a href="{{ url_for('quest_admin.jobs') }}">← All jobs</a></p>
+<h1>Job #{{ job.id }}</h1>
+<p class="quest-admin-muted">{{ job.kind }} · {{ job.line_id }}{% if job.episode_id %}/{{ job.episode_id }}{% endif %}{% if job.locale %} · {{ job.locale }}{% endif %}</p>
+
+<section class="quest-admin-card" data-job-poll>
+  <div data-job-id="{{ job.id }}" data-job-state="{{ job.state }}">
+    <p>State: <strong class="job-state">{{ job.state }}</strong></p>
+    <progress class="quest-admin-progress" value="{{ job.progress }}" max="100">{{ job.progress }}%</progress>
+    <p><span class="job-progress">{{ job.progress }}%</span> · <span class="job-message">{{ job.message }}</span></p>
+    {% if job.error %}<pre class="quest-admin-json job-error">{{ job.error }}</pre>{% endif %}
+    <dl class="quest-admin-facts">
+      <dt>Attempts</dt><dd>{{ job.attempts }}</dd>
+      <dt>Queued</dt><dd>{{ job.created_at }}</dd>
+      <dt>Started</dt><dd>{{ job.started_at or '—' }}</dd>
+      <dt>Finished</dt><dd>{{ job.finished_at or '—' }}</dd>
+      <dt>Heartbeat</dt><dd>{{ job.heartbeat_at or '—' }}</dd>
+    </dl>
+  </div>
+  {% if job.state in ('queued', 'running') %}
+  <form method="post" action="{{ url_for('quest_admin.cancel_job', job_id=job.id) }}">
+    {{ csrf_field() }}
+    <button type="submit">Cancel job</button>
+  </form>
+  {% endif %}
+  {% if job.episode_id %}
+  <p><a href="{{ url_for('quest_admin.episode_editor', line_id=job.line_id, episode_id=job.episode_id) }}">Open the episode editor</a></p>
+  {% else %}
+  <p><a href="{{ url_for('quest_admin.line_editor', line_id=job.line_id) }}">Open the line editor</a></p>
+  {% endif %}
+</section>
+
+<section class="quest-admin-card">
+  <h2>Recent jobs for this target</h2>
+  {% if jobs %}
+  <table class="table quest-admin-table">
+    <thead><tr><th>Job</th><th>Kind</th><th>State</th><th>Progress</th></tr></thead>
+    <tbody>
+      {% for item in jobs %}
+      <tr>
+        <td><a href="{{ url_for('quest_admin.job_status', job_id=item.id) }}">#{{ item.id }}</a></td>
+        <td>{{ item.kind }} {{ item.locale or '' }}</td>
+        <td>{{ item.state }}</td>
+        <td>{{ item.progress }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="quest-admin-muted">No other jobs for this target.</p>
+  {% endif %}
+</section>
+<script defer src="{{ url_for('static', filename='quest-admin.js') }}"></script>
+{% endblock %}

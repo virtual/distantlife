@@ -1,0 +1,185 @@
+{% extends "layout.html" %}
+{% from "macros.html" import csrf_field with context %}
+{% set secondary_wide = True %}
+{% block title %}Admin — {{ line.locales.en.title or line.quest_line_id }}{% endblock %}
+{% block main %}
+<p class="quest-admin-muted"><a href="{{ url_for('quest_admin.index') }}">← All quest lines</a></p>
+<h1>{{ line.locales.en.title or line.quest_line_id }}</h1>
+<p class="quest-admin-muted">{{ line.quest_line_id }} · {{ line.level }} · {{ line.theme or 'no theme' }}</p>
+
+<div class="quest-admin-grid-2">
+  <section class="quest-admin-card">
+    <h2>Line details</h2>
+    <form method="post" action="{{ url_for('quest_admin.save_line_metadata', line_id=line.quest_line_id) }}">
+      {{ csrf_field() }}
+      <input type="hidden" name="expected_hash" value="{{ expected_hash }}">
+      <p>
+        <label for="pet_type_id">Animal</label>
+        <select id="pet_type_id" name="pet_type_id">
+          {% for pet_type in pet_types %}
+          <option value="{{ pet_type.id }}" {% if pet_type.id == line.pet_type_id %}selected{% endif %}>{{ pet_type.name }}</option>
+          {% endfor %}
+        </select>
+      </p>
+      <p>
+        <label for="theme">Theme</label>
+        <input id="theme" type="text" name="theme" value="{{ line.theme }}">
+      </p>
+      <p>
+        <label for="level">Level</label>
+        <input id="level" type="text" name="level" value="{{ line.level }}">
+      </p>
+      <p>
+        <label for="unlock_cost">Unlock cost</label>
+        <input id="unlock_cost" type="number" min="0" name="unlock_cost" value="{{ line.unlock_cost }}">
+      </p>
+      <div class="quest-admin-grid-2">
+        <fieldset>
+          <legend>English title and summary</legend>
+          <p><label for="title_en">Title</label>
+            <input id="title_en" type="text" name="title_en" value="{{ line.locales.en.title }}"></p>
+          <p><label for="summary_en">Summary</label>
+            <textarea id="summary_en" name="summary_en" rows="4">{{ line.locales.en.summary }}</textarea></p>
+        </fieldset>
+        <fieldset dir="rtl">
+          <legend>Hebrew title and summary</legend>
+          <p><label for="title_he">Title</label>
+            <input id="title_he" type="text" name="title_he" value="{{ line.locales.he.title }}"></p>
+          <p><label for="summary_he">Summary</label>
+            <textarea id="summary_he" name="summary_he" rows="4">{{ line.locales.he.summary }}</textarea></p>
+        </fieldset>
+      </div>
+      <p class="quest-admin-form-actions">
+        <button type="submit">Save line</button>
+        <span class="quest-admin-badge">{{ line.review.summary }}</span>
+        <span class="quest-admin-badge">{{ line.review.publish }}</span>
+      </p>
+    </form>
+  </section>
+
+  <section class="quest-admin-card">
+    <h2>Summary review</h2>
+    <p>A summary must be approved before publishing.</p>
+    <form method="post" action="{{ url_for('quest_admin.approve_line_summary', line_id=line.quest_line_id) }}" class="quest-admin-inline-form">
+      {{ csrf_field() }}
+      <input type="hidden" name="expected_hash" value="{{ expected_hash }}">
+      <button type="submit">Approve summary</button>
+    </form>
+    <hr>
+    <h3>Generate summary</h3>
+    {% if summary_job %}
+    <p class="quest-admin-badge">Job #{{ summary_job.id }} {{ summary_job.state }} · {{ summary_job.progress }}%</p>
+    <p><a href="{{ url_for('quest_admin.job_status', job_id=summary_job.id) }}">View job</a></p>
+    {% else %}
+    <form method="post" action="{{ url_for('quest_admin.generate_line_summary', line_id=line.quest_line_id) }}">
+      {{ csrf_field() }}
+      <p><label>Locale
+        <select name="locale">
+          <option value="both">Both</option>
+          <option value="en">English</option>
+          <option value="he">Hebrew</option>
+        </select>
+      </label></p>
+      <p><label><input type="checkbox" name="force" value="1"> Replace an approved summary</label></p>
+      <p><label>Max attempts <input type="number" name="max_attempts" min="1" placeholder="default"></label></p>
+      <button type="submit">Queue summary job</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+<section class="quest-admin-card">
+  <h2>Episodes</h2>
+  <table class="table quest-admin-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Episode</th>
+        <th>English</th>
+        <th>Hebrew</th>
+        <th>Quiz</th>
+        <th>Checks</th>
+        <th>Order</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in episodes %}
+      {% set episode = row.episode %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>
+          <a href="{{ url_for('quest_admin.episode_editor', line_id=line.quest_line_id, episode_id=episode.episode_id) }}">{{ episode.title.en or episode.episode_id }}</a>
+          <div class="quest-admin-muted">{{ episode.episode_id }} · {{ episode.sentences|length }} sentences</div>
+        </td>
+        <td><span class="quest-admin-badge">{{ episode.review.english }}</span></td>
+        <td>
+          <span class="quest-admin-badge">{{ episode.review.hebrew }}</span>
+          {% for sentence in episode.sentences if sentence.hebrew_stale %}
+          <span class="quest-admin-badge quest-admin-badge-warning">stale {{ sentence.key }}</span>
+          {% endfor %}
+        </td>
+        <td>EN {{ episode.review.quiz.en }}<br>HE {{ episode.review.quiz.he }}</td>
+        <td>
+          {% if row.errors %}<span class="quest-admin-badge quest-admin-badge-error">{{ row.errors }} error(s)</span>{% endif %}
+          {% if row.warnings %}<span class="quest-admin-badge quest-admin-badge-warning">{{ row.warnings }} warning(s)</span>{% endif %}
+          {% if not row.errors and not row.warnings %}<span class="quest-admin-badge">clean</span>{% endif %}
+          {% if row.active_job %}<div class="quest-admin-badge">job #{{ row.active_job.id }} {{ row.active_job.state }}</div>{% endif %}
+        </td>
+        <td class="quest-admin-order">
+          <form method="post" action="{{ url_for('quest_admin.move_episode', line_id=line.quest_line_id, episode_id=episode.episode_id) }}">
+            {{ csrf_field() }}
+            <input type="hidden" name="expected_hash" value="{{ expected_hash }}">
+            <button type="submit" name="direction" value="up" title="Move up">↑</button>
+            <button type="submit" name="direction" value="down" title="Move down">↓</button>
+          </form>
+        </td>
+        <td><a href="{{ url_for('quest_admin.episode_editor', line_id=line.quest_line_id, episode_id=episode.episode_id) }}">Edit</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="quest-admin-card">
+  <h2>Add an episode</h2>
+  <form method="post" action="{{ url_for('quest_admin.add_episode', line_id=line.quest_line_id) }}">
+    {{ csrf_field() }}
+    <input type="hidden" name="expected_hash" value="{{ expected_hash }}">
+    <div class="quest-admin-grid-2">
+      <p><label for="episode_id">Episode id</label>
+        <input id="episode_id" type="text" name="episode_id" placeholder="{{ line.quest_line_id }}-ep03" required></p>
+      <p><label for="new_title_en">English title</label>
+        <input id="new_title_en" type="text" name="title_en"></p>
+      <p><label for="new_title_he">Hebrew title</label>
+        <input id="new_title_he" type="text" name="title_he" dir="rtl"></p>
+    </div>
+    <p><label for="storyline_en">English storyline</label>
+      <textarea id="storyline_en" name="storyline_en" rows="3"></textarea></p>
+    <p class="quest-admin-muted">A new episode starts with the pet character and no sentences. Generate English, review it, then translate.</p>
+    <button type="submit">Add episode</button>
+  </form>
+</section>
+
+<section class="quest-admin-card">
+  <h2>Recent jobs</h2>
+  {% if jobs %}
+  <table class="table quest-admin-table">
+    <thead><tr><th>Job</th><th>Kind</th><th>State</th><th>Progress</th><th>Message</th></tr></thead>
+    <tbody>
+      {% for job in jobs %}
+      <tr>
+        <td><a href="{{ url_for('quest_admin.job_status', job_id=job.id) }}">#{{ job.id }}</a></td>
+        <td>{{ job.kind }}{% if job.episode_id %}<div class="quest-admin-muted">{{ job.episode_id }}</div>{% endif %}</td>
+        <td>{{ job.state }}</td>
+        <td>{{ job.progress }}%</td>
+        <td>{{ job.message }}{% if job.error %}<div class="quest-admin-issue-error">{{ job.error }}</div>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="quest-admin-muted">No jobs for this line yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

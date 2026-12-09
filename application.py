@@ -72,6 +72,7 @@ from normalization import (
     split_nikkud_primary,
 )
 from pos import parse_pos_id, pos_id_exists
+from quest_admin import bp as quest_admin_bp
 from quest_content import (
     can_user_access_quest,
     get_quest_board_entries,
@@ -83,6 +84,7 @@ from quest_content import (
 r = get_redis_client()
 
 app = Flask(__name__)
+app.register_blueprint(quest_admin_bp)
 
 
 def env_flag(name, default=False):

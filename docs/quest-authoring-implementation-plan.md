@@ -1,6 +1,6 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Phase 7 implemented; Phase 8 next.
+**Status:** Phase 8 implemented; Phase 9 next.
 **Date:** 2026-12-07
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
@@ -349,17 +349,17 @@ Implemented in:
 
 Deliverables:
 
-- [ ] Admin quest line list grouped by animal.
-- [ ] Line editor: animal, theme, level, unlock cost, titles, summaries, episode order.
-- [ ] Episode editor: storyline, character map, targets, English review, Hebrew review, quiz.
-- [ ] English review table with add/delete/reorder, target pins, regenerate, and approve.
-- [ ] Hebrew review table with stale badges, retranslate changed, and approve.
-- [ ] Quiz editor per learning locale with generate, edit, validate, and approve.
-- [ ] Vocabulary review queue.
-- [ ] Job status page with polling.
-- [ ] Publish screen with validation results and preview.
-- [ ] Admin-only access checks, CSRF, and path-safe IDs.
-- [ ] Route and template tests.
+- [x] Admin quest line list grouped by animal.
+- [x] Line editor: animal, theme, level, unlock cost, titles, summaries, episode order.
+- [x] Episode editor: storyline, character map, targets, English review, Hebrew review, quiz.
+- [x] English review table with add/delete/reorder, target pins, regenerate, and approve.
+- [x] Hebrew review table with stale badges, retranslate changed, and approve.
+- [x] Quiz editor per learning locale with generate, edit, validate, and approve.
+- [x] Vocabulary review queue.
+- [x] Job status page with polling.
+- [x] Publish screen with validation results and preview.
+- [x] Admin-only access checks, CSRF, and path-safe IDs.
+- [x] Route and template tests.
 
 Acceptance criteria:
 

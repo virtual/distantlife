@@ -1,0 +1,71 @@
+{% extends "layout.html" %}
+{% set secondary_wide = True %}
+{% block title %}Admin — Quest authoring{% endblock %}
+{% block main %}
+<h1>Quest authoring</h1>
+<div class="quest-admin-toolbar">
+  <a href="{{ url_for('quest_admin.jobs') }}">Job status</a>
+  <a href="{{ url_for('quest_admin.vocabulary_queue') }}">Vocabulary queue</a>
+  <a href="/admin/">Admin home</a>
+</div>
+
+{% if errors %}
+<div class="quest-admin-card quest-admin-issues">
+  <h2>Lines that could not be loaded</h2>
+  <ul>
+    {% for error in errors %}<li class="quest-admin-issue-error">{{ error }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if not groups %}
+<div class="quest-admin-card">
+  <p>No quest lines found under <code>{{ content_root }}</code>.</p>
+  <p class="quest-admin-muted">Lines appear here once they exist in the authoring tree.</p>
+</div>
+{% endif %}
+
+{% for group in groups %}
+<section class="quest-admin-group">
+  <h2>{{ group.animal }}</h2>
+  <table class="table quest-admin-table">
+    <thead>
+      <tr>
+        <th>Line</th>
+        <th>Theme / level</th>
+        <th>Episodes</th>
+        <th>Approved</th>
+        <th>Summary</th>
+        <th>Publish</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in group.lines %}
+      <tr>
+        <td>
+          <a href="{{ url_for('quest_admin.line_editor', line_id=row.line_id) }}">{{ row.title_en }}</a>
+          <div class="quest-admin-muted">{{ row.line_id }}</div>
+        </td>
+        <td>{{ row.theme or '—' }}<div class="quest-admin-muted">{{ row.level }}</div></td>
+        <td>{{ row.episode_count }}</td>
+        <td>
+          EN {{ row.english_approved }}/{{ row.episode_count }}<br>
+          HE {{ row.hebrew_approved }}/{{ row.episode_count }}<br>
+          Quiz {{ row.quiz_approved }}/{{ row.episode_count }}
+        </td>
+        <td><span class="quest-admin-badge">{{ row.summary_status }}</span></td>
+        <td>
+          <span class="quest-admin-badge">{{ row.publish_status }}</span>
+          {% if row.has_errors %}<span class="quest-admin-badge quest-admin-badge-error">errors</span>{% endif %}
+        </td>
+        <td>
+          <a href="{{ url_for('quest_admin.publish_screen', line_id=row.line_id) }}">Publish check</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+{% endblock %}

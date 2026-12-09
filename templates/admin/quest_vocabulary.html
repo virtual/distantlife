@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% from "macros.html" import csrf_field with context %}
+{% set secondary_wide = True %}
+{% block title %}Admin — Vocabulary review{% endblock %}
+{% block main %}
+<h1>Vocabulary review queue</h1>
+<div class="quest-admin-toolbar">
+  <a href="{{ url_for('quest_admin.index') }}">Quest authoring</a>
+  <a href="{{ url_for('quest_admin.jobs') }}">Job status</a>
+  <a href="/admin/vocabulary/?status=draft">Full vocabulary list</a>
+</div>
+<p class="quest-admin-muted">
+  Draft and review lemmas block publishing when a quest targets them. Publish
+  accepted words, archive rejected ones, and use the vocabulary editor to merge
+  duplicates.
+</p>
+
+{% if entries %}
+<form method="post" action="/admin/vocabulary/bulk-action/">
+  {{ csrf_field() }}
+  <table class="table quest-admin-table">
+    <thead><tr><th>Select</th><th>Lemma</th><th>Language</th><th>State</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for entry in entries %}
+      <tr>
+        <td><input type="checkbox" name="lemma_ids" value="{{ entry.lemma_id }}"></td>
+        <td>{{ entry.form or '—' }}</td>
+        <td>{{ entry.charcode }}</td>
+        <td><span class="quest-admin-badge">{{ entry.state }}</span></td>
+        <td><a href="/admin/vocabulary/edit/{{ entry.lemma_id }}/">Edit</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="quest-admin-form-actions">
+    <button type="submit" name="action" value="publish">Publish selected</button>
+    <button type="submit" name="action" value="archive" class="quest-admin-danger">Archive selected</button>
+  </p>
+</form>
+{% else %}
+<p>No draft or review vocabulary remains.</p>
+{% endif %}
+{% endblock %}

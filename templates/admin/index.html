@@ -6,6 +6,14 @@
 
 <div class="admin-grid">
   <div class="admin-card">
+    <h2>Quests</h2>
+    <p>Author storylines, review translations, and publish quest lines.</p>
+    <p><a href="{{ url_for('quest_admin.index') }}">Open quest authoring</a></p>
+    <p><a href="{{ url_for('quest_admin.jobs') }}">Generation jobs</a></p>
+    <p><a href="{{ url_for('quest_admin.vocabulary_queue') }}">Vocabulary review queue</a></p>
+  </div>
+
+  <div class="admin-card">
     <h2>Vocabulary</h2>
     <p>{{ summary['lemmas'] }} lemmas, {{ summary['senses'] }} senses</p>
     <p><a href="/admin/vocabulary/">Open vocabulary list</a></p>

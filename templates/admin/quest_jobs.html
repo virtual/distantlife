@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% from "macros.html" import csrf_field with context %}
+{% set secondary_wide = True %}
+{% block title %}Admin — Generation jobs{% endblock %}
+{% block main %}
+<h1>Generation jobs</h1>
+<div class="quest-admin-toolbar">
+  <a href="{{ url_for('quest_admin.index') }}">Quest authoring</a>
+  <a href="{{ url_for('quest_admin.vocabulary_queue') }}">Vocabulary queue</a>
+</div>
+<p class="quest-admin-muted">The page polls active jobs every two seconds and reloads when one finishes.</p>
+
+{% if jobs %}
+<table class="table quest-admin-table" data-job-poll>
+  <thead><tr><th>Job</th><th>Target</th><th>Kind</th><th>State</th><th>Progress</th><th>Message</th><th></th></tr></thead>
+  <tbody>
+    {% for job in jobs %}
+    <tr data-job-id="{{ job.id }}" data-job-state="{{ job.state }}">
+      <td><a href="{{ url_for('quest_admin.job_status', job_id=job.id) }}">#{{ job.id }}</a></td>
+      <td>{{ job.line_id }}{% if job.episode_id %}<div class="quest-admin-muted">{{ job.episode_id }}</div>{% endif %}</td>
+      <td>{{ job.kind }}{% if job.locale %} <span class="quest-admin-muted">{{ job.locale }}</span>{% endif %}</td>
+      <td class="job-state">{{ job.state }}</td>
+      <td>
+        <progress class="quest-admin-progress" value="{{ job.progress }}" max="100">{{ job.progress }}%</progress>
+        <span class="job-progress">{{ job.progress }}%</span>
+      </td>
+      <td>
+        <span class="job-message">{{ job.message }}</span>
+        <div class="quest-admin-issue-error job-error">{{ job.error or '' }}</div>
+      </td>
+      <td>
+        {% if job.state in ('queued', 'running') %}
+        <form method="post" action="{{ url_for('quest_admin.cancel_job', job_id=job.id) }}">
+          {{ csrf_field() }}
+          <button type="submit">Cancel</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No generation jobs yet.</p>
+{% endif %}
+<script defer src="{{ url_for('static', filename='quest-admin.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "layout.html" %}
+{% set secondary_wide = True %}
+{% block title %}Admin — Publish {{ line.quest_line_id }}{% endblock %}
+{% block main %}
+<p class="quest-admin-muted">
+  <a href="{{ url_for('quest_admin.index') }}">All quest lines</a> ·
+  <a href="{{ url_for('quest_admin.line_editor', line_id=line.quest_line_id) }}">{{ line.locales.en.title or line.quest_line_id }}</a>
+</p>
+<h1>Publish check</h1>
+<p class="quest-admin-muted">{{ line.quest_line_id }} · {{ line.review.publish }}</p>
+
+<div class="quest-admin-grid-2">
+  <section class="quest-admin-card">
+    <h2>Readiness</h2>
+    <dl class="quest-admin-facts">
+      <dt>Episodes</dt><dd>{{ summary.episodes }}</dd>
+      <dt>English approved</dt><dd>{{ summary.english_approved }} / {{ summary.episodes }}</dd>
+      <dt>Hebrew approved</dt><dd>{{ summary.hebrew_approved }} / {{ summary.episodes }}</dd>
+      <dt>Quizzes approved</dt><dd>{{ summary.quizzes_approved }} / {{ summary.episodes }}</dd>
+      <dt>Summary</dt><dd>{{ line.review.summary }}</dd>
+    </dl>
+    {% if report.ok %}
+    <p><strong>All gates pass.</strong> Publishing will be enabled by the publish pipeline.</p>
+    {% else %}
+    <p><strong>{{ report.errors|length }} blocking error(s).</strong></p>
+    {% endif %}
+    <button type="button" disabled>Publish (next phase)</button>
+  </section>
+
+  <section class="quest-admin-card">
+    <h2>Runtime preview</h2>
+    {% if preview_error %}
+    <p class="quest-admin-issue-error">{{ preview_error }}</p>
+    {% elif preview %}
+    <p class="quest-admin-muted">{{ preview_path }}</p>
+    <pre class="quest-admin-json">{{ preview | tojson(indent=2) }}</pre>
+    {% else %}
+    <p class="quest-admin-muted">This line has not been published yet.</p>
+    <p><code>{{ preview_path }}</code></p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="quest-admin-card">
+  <h2>Validation results</h2>
+  {% if report.issues %}
+  <ul class="quest-admin-issues">
+    {% for issue in report.issues %}
+    <li class="quest-admin-issue-{{ issue.severity }}"><strong>{{ issue.severity }}</strong> {{ issue.message }}{% if issue.path %} <code>{{ issue.path }}</code>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No issues found.</p>
+  {% endif %}
+</section>
+{% endblock %}

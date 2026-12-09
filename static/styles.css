@@ -3260,3 +3260,179 @@ ul.panel {
 }
 
 /*# sourceMappingURL=styles.css.map */
+
+/* Quest authoring admin */
+.quest-admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 8px 0 18px;
+}
+
+.quest-admin-toolbar a {
+  font-weight: 700;
+}
+
+.quest-admin-grid-2 {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.quest-admin-card {
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  border: 1px solid rgba(5, 5, 23, 0.12);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.quest-admin-card h2,
+.quest-admin-card h3 {
+  margin-top: 0;
+}
+
+.quest-admin-muted {
+  color: #5b5b6e;
+  font-size: 0.9em;
+}
+
+.quest-admin-table td,
+.quest-admin-table th {
+  vertical-align: top;
+}
+
+.quest-admin-table textarea,
+.quest-admin-json {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.85rem;
+}
+
+.quest-admin-table textarea {
+  min-width: 190px;
+  width: 100%;
+}
+
+.quest-admin-json {
+  width: 100%;
+  white-space: pre;
+}
+
+.quest-admin-badge {
+  display: inline-block;
+  margin: 1px 3px 1px 0;
+  padding: 2px 7px;
+  border-radius: 9px;
+  background: #e8eef4;
+  color: #050517;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.quest-admin-badge-error,
+.quest-admin-issue-error {
+  background: #f8d7cf;
+  color: #7a1f0a;
+}
+
+.quest-admin-badge-warning,
+.quest-admin-issue-warning {
+  background: #fbf1b8;
+  color: #5c4a00;
+}
+
+.quest-admin-issue-error,
+.quest-admin-issue-warning {
+  display: block;
+  margin: 2px 0;
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+
+.quest-admin-issues ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.quest-admin-locked {
+  border-color: #e0a24a;
+  background: #fff7ea;
+}
+
+.quest-admin-danger {
+  color: #8a1f0a;
+}
+
+.quest-admin-row-actions {
+  white-space: nowrap;
+}
+
+.quest-admin-row-actions button {
+  margin-bottom: 3px;
+}
+
+.quest-admin-blank-row input,
+.quest-admin-blank-row select {
+  opacity: 0.72;
+}
+
+.quest-admin-inline-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.quest-admin-form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.quest-admin-progress {
+  width: 120px;
+  height: 9px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: #dfe6ec;
+  appearance: none;
+}
+
+.quest-admin-progress::-webkit-progress-bar {
+  background: #dfe6ec;
+}
+
+.quest-admin-progress::-webkit-progress-value {
+  background: #247ba0;
+}
+
+.quest-admin-progress::-moz-progress-bar {
+  background: #247ba0;
+}
+
+.quest-admin-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+}
+
+.quest-admin-facts dt {
+  font-weight: 700;
+}
+
+.quest-admin-facts dd {
+  margin: 0;
+}
+
+.quest-admin-quiz-block {
+  border-top: 1px solid rgba(5, 5, 23, 0.1);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.quest-admin-generate-quiz {
+  margin-top: 16px;
+}
