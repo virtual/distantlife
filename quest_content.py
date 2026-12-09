@@ -455,15 +455,24 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
     return [entry for entry in entries if entry.get("episode_count", 0) > 0]
 
 
-def _has_neutral_variant(value):
+def _has_gendered_variant(value):
     """
-    Check if a value is a dict with a 'neutral' key that has a string value.
+    Check that a story sentence has usable gender variants.
+
+    Current pipeline content stores ``male`` and ``female``.  Older published
+    content also stores a ``neutral`` variant, so accept either shape until the
+    runtime gender migration removes the neutral fallback.
+
     Args:
         value: the value to check, which can be a string or a dict with gender
     Returns:
-        bool: True if value is a dict with a 'neutral' key that is a string, False otherwise
+        bool: True if the value has neutral or both male and female variants
     """
-    return isinstance(value, dict) and "neutral" in value and isinstance(value["neutral"], str)
+    if not isinstance(value, dict):
+        return False
+    if "neutral" in value and isinstance(value["neutral"], str):
+        return True
+    return isinstance(value.get("male"), str) and isinstance(value.get("female"), str)
 
 
 def _validate_question_shape(question, episode_id, question_index):
@@ -619,9 +628,9 @@ def validate_quest_content(quest):
 
             story_sentence_ids = set()
             for i, sentence in enumerate(story_sentences, start=1):
-                if not _has_neutral_variant(sentence):
+                if not _has_gendered_variant(sentence):
                     errors.append(
-                        f"story_sentences[{i}] must include neutral variant in episode '{episode_id}' (locale '{locale_code}')"
+                        f"story_sentences[{i}] must include male and female variants in episode '{episode_id}' (locale '{locale_code}')"
                     )
                     continue
 

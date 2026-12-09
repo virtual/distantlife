@@ -7,6 +7,7 @@ and never touch the repository's ``content/`` directory.
 
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 import tempfile
@@ -146,6 +147,32 @@ class QuestAdminRouteTestCase(unittest.TestCase):
     def _line_payload(self):
         return json.loads(self.line_path.read_text(encoding="utf-8"))
 
+    def _write_line(self, payload):
+        self.line_path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+    def _write_episode(self, episode_id, payload):
+        path = self.line_dir / "episodes" / f"{episode_id}.json"
+        path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+    def _runtime_path(self):
+        return self.quests_dir / LINE_ID / f"{LINE_ID}.json"
+
+    def _make_two_clean_episodes(self):
+        first = self._episode_payload(EPISODE_ONE)
+        second = copy.deepcopy(first)
+        second["episode_id"] = EPISODE_TWO
+        self._write_episode(EPISODE_ONE, first)
+        self._write_episode(EPISODE_TWO, second)
+        line = self._line_payload()
+        line["episode_order"] = [EPISODE_ONE, EPISODE_TWO]
+        self._write_line(line)
+
     def _hash(self, path):
         return file_content_hash(path)
 
@@ -187,6 +214,53 @@ class QuestAdminRouteTestCase(unittest.TestCase):
         response = self.client.get(f"/admin/quests/{LINE_ID}/publish/")
         self.assertEqual(response.status_code, 200)
         self.assertIn("blocking error", response.get_data(as_text=True))
+
+    def test_publish_action_writes_runtime_file(self):
+        self._login_admin()
+        self._make_two_clean_episodes()
+        response = self.client.post(f"/admin/quests/{LINE_ID}/publish/")
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(self._runtime_path().is_file())
+        self.assertEqual("published", self._line_payload()["review"]["publish"])
+
+    def test_publish_action_blocked_when_gates_fail(self):
+        self._login_admin()
+        response = self.client.post(f"/admin/quests/{LINE_ID}/publish/")
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(self._runtime_path().exists())
+        self.assertEqual("draft", self._line_payload()["review"]["publish"])
+
+    def test_publish_action_requires_explicit_reorder(self):
+        self._login_admin()
+        self._make_two_clean_episodes()
+        self.client.post(f"/admin/quests/{LINE_ID}/publish/")
+
+        line = self._line_payload()
+        line["episode_order"] = [EPISODE_TWO, EPISODE_ONE]
+        self._write_line(line)
+
+        self.client.post(f"/admin/quests/{LINE_ID}/publish/")
+        stored = json.loads(self._runtime_path().read_text(encoding="utf-8"))
+        self.assertEqual(
+            [EPISODE_ONE, EPISODE_TWO],
+            [episode["episode_id"] for episode in stored["locales"]["en"]["episodes"]],
+        )
+
+        self.client.post(
+            f"/admin/quests/{LINE_ID}/publish/",
+            data={"allow_reorder": "1"},
+        )
+        stored = json.loads(self._runtime_path().read_text(encoding="utf-8"))
+        self.assertEqual(
+            [EPISODE_TWO, EPISODE_ONE],
+            [episode["episode_id"] for episode in stored["locales"]["en"]["episodes"]],
+        )
+
+    def test_publish_action_requires_admin(self):
+        response = self.client.post(f"/admin/quests/{LINE_ID}/publish/")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+        self.assertFalse(self._runtime_path().exists())
 
     def test_vocabulary_queue_renders(self):
         self._login_admin()

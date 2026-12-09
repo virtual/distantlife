@@ -1,26 +1,30 @@
 @use '../../globals' as *;
 
-.panel.panel-light {
+.panel {
   list-style: none;
   background: $color-white;
   color: $color-gray-dark;
   border: 1px solid $theme-card-border;
   border-radius: $input-border-radius;
+  background: $color-white;
+  color: $color-gray-dark;
+  padding: $gutter $gutter * 1.5;
 
-  a {
+  a, h1, h2, h3, h4, h5, h6, p, ul, dl, ol {
     color: initial;
-
+  }
+  a {
     &:hover, &:focus, &:active {
       color: $theme-link-color;
     }
   }
-
-  .panel-header {
-    padding: $gutter * .5 $gutter;
-    border-bottom: 1px solid $color-gray-light;
-    font-weight: $theme-body-font-weight-bold;
-  }
 }
+
+.panel-header {
+  padding: $gutter * .5 $gutter;
+  border-bottom: 1px solid $color-gray-light;
+  font-weight: $theme-body-font-weight-bold;
+} 
 
 ul.panel {
   margin: 0;

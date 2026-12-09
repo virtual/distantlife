@@ -1,6 +1,6 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Phase 8 implemented; Phase 9 next.
+**Status:** Phase 9 implemented; Phase 10 next.
 **Date:** 2026-12-07
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
@@ -383,16 +383,16 @@ Tests:
 
 Deliverables:
 
-- [ ] `publish.py` that assembles the runtime shape.
-- [ ] Authoring-only field stripping.
-- [ ] Per-locale quiz export into the runtime shape.
-- [ ] Full-line validation before publish.
-- [ ] Atomic write to `quests/<quest-id>/<quest-id>.json`.
-- [ ] Publish snapshot before overwrite.
-- [ ] Episode order lock after publish.
-- [ ] Append-only new episodes for published lines.
-- [ ] `questgen publish <line>`.
-- [ ] Tests for assembly, stripping, gates, and order locking.
+- [x] `publish.py` that assembles the runtime shape.
+- [x] Authoring-only field stripping.
+- [x] Per-locale quiz export into the runtime shape.
+- [x] Full-line validation before publish.
+- [x] Atomic write to `quests/<quest-id>/<quest-id>.json`.
+- [x] Publish snapshot before overwrite.
+- [x] Episode order lock after publish.
+- [x] Append-only new episodes for published lines.
+- [x] `questgen publish <line>`.
+- [x] Tests for assembly, stripping, gates, and order locking.
 
 Acceptance criteria:
 

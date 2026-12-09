@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "macros.html" import csrf_field with context %}
 {% set secondary_wide = True %}
 {% block title %}Admin — Publish {{ line.quest_line_id }}{% endblock %}
 {% block main %}
@@ -18,19 +19,41 @@
       <dt>Hebrew approved</dt><dd>{{ summary.hebrew_approved }} / {{ summary.episodes }}</dd>
       <dt>Quizzes approved</dt><dd>{{ summary.quizzes_approved }} / {{ summary.episodes }}</dd>
       <dt>Summary</dt><dd>{{ line.review.summary }}</dd>
+      <dt>Published order</dt>
+      <dd>{% if published_order %}{{ published_order | join(' → ') }}{% else %}not published yet{% endif %}</dd>
     </dl>
+
     {% if report.ok %}
-    <p><strong>All gates pass.</strong> Publishing will be enabled by the publish pipeline.</p>
+    <p><strong>All gates pass.</strong></p>
+    <form method="post" action="{{ url_for('quest_admin.publish_line_action', line_id=line.quest_line_id) }}">
+      {{ csrf_field() }}
+      {% if allow_reorder %}<input type="hidden" name="allow_reorder" value="1">{% endif %}
+      <button type="submit">Publish line</button>
+      {% if allow_reorder %}
+      <p class="quest-admin-issue-warning">Reordering is allowed for this republish. Published episode order will change.</p>
+      {% endif %}
+    </form>
     {% else %}
     <p><strong>{{ report.errors|length }} blocking error(s).</strong></p>
+    <button type="button" disabled>Publish line</button>
     {% endif %}
-    <button type="button" disabled>Publish (next phase)</button>
+
+    {% if published_order and not allow_reorder %}
+    <div class="alert alert-primary alert-info" role="alert">
+      <p>
+        <a href="{{ url_for('quest_admin.publish_screen', line_id=line.quest_line_id, allow_reorder=1) }}">Allow reordering and re-check</a>
+        <span class="quest-admin-muted">(explicit republish; normally published order is locked)</span>
+      </p>
+    </div>
+    {% endif %}
   </section>
 
   <section class="quest-admin-card">
     <h2>Runtime preview</h2>
     {% if preview_error %}
-    <p class="quest-admin-issue-error">{{ preview_error }}</p>
+    <div class="alert alert-primary alert-warning" role="alert">
+      <p class="quest-admin-issue-error">{{ preview_error }}</p>
+    </div>
     {% elif preview %}
     <p class="quest-admin-muted">{{ preview_path }}</p>
     <pre class="quest-admin-json">{{ preview | tojson(indent=2) }}</pre>
@@ -44,11 +67,13 @@
 <section class="quest-admin-card">
   <h2>Validation results</h2>
   {% if report.issues %}
-  <ul class="quest-admin-issues">
-    {% for issue in report.issues %}
-    <li class="quest-admin-issue-{{ issue.severity }}"><strong>{{ issue.severity }}</strong> {{ issue.message }}{% if issue.path %} <code>{{ issue.path }}</code>{% endif %}</li>
-    {% endfor %}
-  </ul>
+  <div class="alert alert-primary alert-warning" role="alert">
+    <ul class="quest-admin-issues">
+      {% for issue in report.issues %}
+      <li class="quest-admin-issue-{{ issue.severity }}"><strong>{{ issue.severity }}</strong> {{ issue.message }}{% if issue.path %} <code>{{ issue.path }}</code>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
   {% else %}
   <p>No issues found.</p>
   {% endif %}

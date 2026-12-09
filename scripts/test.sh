@@ -81,6 +81,7 @@ if [[ "$MODE" == "fast" ]]; then
     tests.test_questgen_jobs \
     tests.test_questgen_worker \
     tests.test_questgen_admin_routes \
+    tests.test_questgen_publish \
     tests.test_quest_content_schema \
     tests.test_translations \
     tests.test_migration_report \

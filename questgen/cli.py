@@ -22,6 +22,12 @@ from questgen.content import (
 )
 from questgen.doctor import format_report, run_doctor
 from questgen.jobs import JobStore
+from questgen.publish import (
+    PublishError,
+    build_runtime_quest,
+    publish_line,
+    validate_publish,
+)
 from questgen.schemas import authoring_json_schemas
 from questgen.store import StoreError, write_json
 from questgen.tasks.english import (
@@ -792,6 +798,71 @@ def worker_command(
     finally:
         for signum, handler in previous_handlers.items():
             signal.signal(signum, handler)
+
+
+@cli.command("publish")
+@click.argument("line")
+@click.option(
+    "--allow-reorder",
+    is_flag=True,
+    help="Permit reordering published episodes (explicit republish).",
+)
+@click.option(
+    "--dry-run",
+    is_flag=True,
+    help="Validate and print the runtime JSON without writing anything.",
+)
+@click.option("--json", "as_json", is_flag=True, help="Print machine-readable JSON.")
+@config_option
+def publish_command(
+    line: str,
+    allow_reorder: bool,
+    dry_run: bool,
+    as_json: bool,
+    config_path: Path | None,
+) -> None:
+    """Publish an approved quest line into quests/."""
+    config = _load_config(config_path)
+    bundle = _load_line(config, line)
+    report = validate_publish(config, bundle, allow_reorder=allow_reorder)
+    if report.errors:
+        if as_json:
+            click.echo(jsonlib.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+        else:
+            click.echo(format_validation_report(report, subject="publish"), err=True)
+        raise click.exceptions.Exit(1)
+
+    if dry_run:
+        payload = build_runtime_quest(bundle)
+        click.echo(jsonlib.dumps(payload, ensure_ascii=False, indent=2))
+        return
+
+    try:
+        result = publish_line(config, line, allow_reorder=allow_reorder)
+    except PublishError as exc:
+        if as_json:
+            click.echo(jsonlib.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
+        else:
+            click.echo(str(exc), err=True)
+        raise click.exceptions.Exit(1) from exc
+
+    if as_json:
+        click.echo(
+            jsonlib.dumps(
+                {
+                    "ok": True,
+                    "quest_id": result.quest_id,
+                    "path": str(result.path),
+                    "snapshot": str(result.snapshot_path) if result.snapshot_path else None,
+                    "generated_at": result.generated_at,
+                },
+                ensure_ascii=False,
+            )
+        )
+        return
+    click.echo(f"published {result.quest_id} -> {result.path}")
+    if result.snapshot_path is not None:
+        click.echo(f"snapshot: {result.snapshot_path}")
 
 
 def _load_config(config_path: Path | None):

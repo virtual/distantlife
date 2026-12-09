@@ -1,0 +1,309 @@
+{
+  "meta": {
+    "schema_version": "2.0.0",
+    "generator": "quest_pipeline_v1",
+    "generated_at": "2026-12-08T00:00:00Z"
+  },
+  "quest_id": "garden-adventure",
+  "quest_line_id": "garden-adventure",
+  "unlock_cost": 50,
+  "allowed_pet_type_ids": [
+    10
+  ],
+  "locales": {
+    "en": {
+      "locale": "en",
+      "theme": "vegetables",
+      "title": "Faun's Gardening Day",
+      "summary": "Faun loves gardening. He plants seeds and picks carrots.",
+      "episodes": [
+        {
+          "episode_id": "garden-adventure-ep01",
+          "title": "The Empty Basket",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "{{pet_name}} was very hungry.",
+              "female": "{{pet_name}} was very hungry."
+            },
+            {
+              "id": "s2",
+              "male": "He took a basket to the garden.",
+              "female": "She took a basket to the garden."
+            },
+            {
+              "id": "s3",
+              "male": "He put the seed in the dirt.",
+              "female": "She put the seed in the dirt."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s3",
+                "prompt": {
+                  "male": "He put the ____ in the dirt.",
+                  "female": "She put the ____ in the dirt."
+                },
+                "answer": "seed",
+                "accepted_answers": [
+                  "seed",
+                  "seeds"
+                ],
+                "options": [
+                  "seed",
+                  "basket",
+                  "garden",
+                  "carrot"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "sentence_id": "s2",
+                "prompt": "What did he take to the garden?",
+                "options": [
+                  "a basket",
+                  "a seed",
+                  "a carrot"
+                ],
+                "answer": "a basket"
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s2",
+                "prompt": "Put the words in order.",
+                "items": [
+                  "He",
+                  "took",
+                  "a",
+                  "basket"
+                ],
+                "correct_order": [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "Count the steps.",
+                "options": [
+                  "one",
+                  "two",
+                  "three",
+                  "four"
+                ],
+                "answer": [
+                  "one",
+                  "two",
+                  "three"
+                ]
+              }
+            ]
+          },
+          "vocabulary_targets": [],
+          "vocabulary_target_ids": [
+            136,
+            140
+          ]
+        },
+        {
+          "episode_id": "garden-adventure-ep02",
+          "title": "The Empty Basket",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "{{pet_name}} was very hungry.",
+              "female": "{{pet_name}} was very hungry."
+            },
+            {
+              "id": "s2",
+              "male": "He took a basket to the garden.",
+              "female": "She took a basket to the garden."
+            },
+            {
+              "id": "s3",
+              "male": "He put the seed in the dirt.",
+              "female": "She put the seed in the dirt."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s3",
+                "prompt": {
+                  "male": "He put the ____ in the dirt.",
+                  "female": "She put the ____ in the dirt."
+                },
+                "answer": "seed",
+                "accepted_answers": [
+                  "seed",
+                  "seeds"
+                ],
+                "options": [
+                  "seed",
+                  "basket",
+                  "garden",
+                  "carrot"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "sentence_id": "s2",
+                "prompt": "What did he take to the garden?",
+                "options": [
+                  "a basket",
+                  "a seed",
+                  "a carrot"
+                ],
+                "answer": "a basket"
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s2",
+                "prompt": "Put the words in order.",
+                "items": [
+                  "He",
+                  "took",
+                  "a",
+                  "basket"
+                ],
+                "correct_order": [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "Count the steps.",
+                "options": [
+                  "one",
+                  "two",
+                  "three",
+                  "four"
+                ],
+                "answer": [
+                  "one",
+                  "two",
+                  "three"
+                ]
+              }
+            ]
+          },
+          "vocabulary_targets": [],
+          "vocabulary_target_ids": [
+            136,
+            140
+          ]
+        }
+      ]
+    },
+    "he": {
+      "locale": "he",
+      "theme": "vegetables",
+      "title": "יום הגינון של פאון",
+      "summary": "פאון אוהב גינון. הוא שותל זרעים וקוטף גזר.",
+      "episodes": [
+        {
+          "episode_id": "garden-adventure-ep01",
+          "title": "הסל הריק",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "הוא היה רעב מאוד.",
+              "female": "היא הייתה רעבה מאוד."
+            },
+            {
+              "id": "s2",
+              "male": "הוא לקח סל לגן.",
+              "female": "היא לקחה סל לגן."
+            },
+            {
+              "id": "s3",
+              "male": "הוא שם את הזרע באדמה.",
+              "female": "היא שמה את הזרע באדמה."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s3",
+                "prompt": {
+                  "male": "הוא שם את ____ באדמה.",
+                  "female": "היא שמה את ____ באדמה."
+                },
+                "answer": "הזרע",
+                "accepted_answers": [
+                  "הזרע"
+                ],
+                "options": [
+                  "הזרע",
+                  "הסל",
+                  "הגן"
+                ]
+              }
+            ]
+          },
+          "vocabulary_targets": [],
+          "vocabulary_target_ids": [
+            136,
+            140
+          ]
+        },
+        {
+          "episode_id": "garden-adventure-ep02",
+          "title": "הסל הריק",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "הוא היה רעב מאוד.",
+              "female": "היא הייתה רעבה מאוד."
+            },
+            {
+              "id": "s2",
+              "male": "הוא לקח סל לגן.",
+              "female": "היא לקחה סל לגן."
+            },
+            {
+              "id": "s3",
+              "male": "הוא שם את הזרע באדמה.",
+              "female": "היא שמה את הזרע באדמה."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s3",
+                "prompt": {
+                  "male": "הוא שם את ____ באדמה.",
+                  "female": "היא שמה את ____ באדמה."
+                },
+                "answer": "הזרע",
+                "accepted_answers": [
+                  "הזרע"
+                ],
+                "options": [
+                  "הזרע",
+                  "הסל",
+                  "הגן"
+                ]
+              }
+            ]
+          },
+          "vocabulary_targets": [],
+          "vocabulary_target_ids": [
+            136,
+            140
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -44,6 +44,14 @@ from questgen.content import (
 )
 from questgen.jobs import ActiveJobExists, Job, JobStore
 from questgen.locks import LockError, episode_lock_path, file_lock
+from questgen.publish import (
+    PublishError,
+    build_runtime_quest,
+    publish_bundle,
+    published_episode_order,
+    quest_publish_path,
+    validate_publish,
+)
 from questgen.schemas import (
     DASH_CASE_PATTERN,
     PET_NAME_TOKEN,
@@ -243,59 +251,6 @@ def _display_report(
         quiz = episode.quizzes.en if locale == "en" else episode.quizzes.he
         if quiz.questions:
             report.extend(validate_quiz(episode, locale).issues)
-    return _dedupe(report)
-
-
-def _publish_report(config: Config, bundle: LineBundle) -> ValidationReport:
-    report = validate_line_bundle(bundle)
-    line = bundle.line
-
-    if line.review.summary != "approved":
-        report.error(
-            "summary_not_approved",
-            "the line summary must be approved before publishing",
-            path="review.summary",
-        )
-    for episode_id in line.episode_order:
-        episode = bundle.episodes[episode_id]
-        prefix = _episode_prefix(episode_id)
-        for label, status in (
-            ("English", episode.review.english),
-            ("Hebrew", episode.review.hebrew),
-            ("English quiz", episode.review.quiz.en),
-            ("Hebrew quiz", episode.review.quiz.he),
-        ):
-            if status != "approved":
-                report.error(
-                    "not_approved",
-                    f"{label} is {status!r}, not approved",
-                    path=f"{prefix}:review",
-                )
-        targets, target_report = _resolve_targets(config, episode)
-        _append_prefixed(report, target_report.issues, prefix)
-        if not target_report.errors:
-            _append_prefixed(
-                report,
-                validate_english_sentences(
-                    episode.sentences,
-                    episode,
-                    targets,
-                    enforce_sentence_count=True,
-                ).issues,
-                prefix,
-            )
-            _append_prefixed(
-                report,
-                validate_hebrew_sentences(
-                    episode.sentences,
-                    episode,
-                    targets,
-                    require_complete=True,
-                ).issues,
-                prefix,
-            )
-        for locale in LOCALES:
-            _append_prefixed(report, validate_quiz(episode, locale).issues, prefix)
     return _dedupe(report)
 
 
@@ -1381,18 +1336,22 @@ def cancel_job(job_id: int):
 def publish_screen(line_id: str):
     config = _config()
     bundle = _load_bundle(config, line_id)
-    report = _publish_report(config, bundle)
-    preview_path = (
-        config.resolve(config.paths.quests) / bundle.line.quest_line_id
-        / f"{bundle.line.quest_line_id}.json"
-    )
+    allow_reorder = request.args.get("allow_reorder") == "1"
+    report = validate_publish(config, bundle, allow_reorder=allow_reorder)
+    preview_path = quest_publish_path(config, bundle.line.quest_line_id)
     preview = None
     preview_error = None
-    if preview_path.is_file():
+    if not report.errors:
+        try:
+            preview = build_runtime_quest(bundle)
+        except PublishError as exc:
+            preview_error = str(exc)
+    elif preview_path.is_file():
         try:
             preview = read_json(preview_path)
         except StoreError as exc:
             preview_error = str(exc)
+
     summary = {
         "episodes": len(bundle.line.episode_order),
         "english_approved": sum(
@@ -1420,7 +1379,32 @@ def publish_screen(line_id: str):
         preview=preview,
         preview_error=preview_error,
         preview_path=preview_path,
+        published_order=published_episode_order(preview_path),
+        allow_reorder=allow_reorder,
     )
+
+
+@bp.post("/<line_id>/publish/")
+@login_required
+@admin_required
+def publish_line_action(line_id: str):
+    config = _config()
+    bundle = _load_bundle(config, line_id)
+    allow_reorder = bool(request.form.get("allow_reorder"))
+    try:
+        result = publish_bundle(
+            config,
+            bundle,
+            allow_reorder=allow_reorder,
+        )
+    except PublishError as exc:
+        for message in str(exc).splitlines():
+            flash(message)
+        return redirect(url_for("quest_admin.publish_screen", line_id=line_id))
+    flash(f"Published {result.quest_id} to {result.path}.")
+    if result.snapshot_path is not None:
+        flash(f"Snapshot saved to {result.snapshot_path}.")
+    return redirect(url_for("quest_admin.publish_screen", line_id=line_id))
 
 
 @bp.get("/vocabulary/")

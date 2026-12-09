@@ -707,6 +707,8 @@ scripts/questgen eval --suite golden --models aya-expanse:8b,qwen3:8b,gemma3:12b
 scripts/questgen worker
 ```
 
+`publish` validates every gate and writes the runtime document. `--dry-run` prints the assembled JSON without writing, and `--allow-reorder` performs an explicit republish when published episodes must change order; without it, published lines are append-only.
+
 `doctor` checks Ollama reachability, model presence, GPU visibility, writable directories, database access, and prompt template loading.
 
 `--dry-run` renders and prints the prompt without calling the model, so UI work and tests do not need a GPU.

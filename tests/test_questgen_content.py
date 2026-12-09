@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import json
 import tempfile
 import unittest
@@ -8,6 +9,7 @@ from unittest import mock
 
 from pydantic import ValidationError
 
+from questgen import locks
 from questgen.config import load_config
 from questgen.content import (
     StaleContentError,
@@ -207,6 +209,36 @@ class EpisodeLockTestCase(unittest.TestCase):
     def test_lock_file_is_created_under_configured_directory(self):
         with episode_lock(self.config, "garden-adventure-ep01"):
             self.assertTrue((self.root / "locks" / "garden-adventure-ep01.lock").is_file())
+
+    def test_windows_backend_enforces_exclusive_lock(self):
+        class FakeMsvcrt:
+            LK_LOCK = 1
+            LK_NBLCK = 2
+            LK_UNLCK = 3
+
+            def __init__(self):
+                self.locked = False
+
+            def locking(self, fileno, mode, nbytes):
+                if mode == self.LK_UNLCK:
+                    if not self.locked:
+                        raise OSError(errno.EACCES, "not locked")
+                    self.locked = False
+                    return
+                if self.locked:
+                    raise OSError(errno.EACCES, "already locked")
+                self.locked = True
+
+        fake = FakeMsvcrt()
+        path = self.root / "locks" / "windows.lock"
+        with mock.patch.object(locks, "fcntl", None):
+            with mock.patch.object(locks, "msvcrt", fake):
+                with locks.file_lock(path):
+                    with self.assertRaises(LockError):
+                        with locks.file_lock(path):
+                            pass
+                with locks.file_lock(path):
+                    pass
 
 
 class FixtureIntegrityTestCase(unittest.TestCase):

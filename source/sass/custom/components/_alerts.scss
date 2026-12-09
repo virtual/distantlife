@@ -9,29 +9,18 @@ $alertColours: (
 
 @each $alertColour, $i in $alertColours {
   .alert-#{$alertColour} {
-    background-color: $i;
+    border-left-color: $i;
   }
 }
 
 .alert {
   padding: ($gutter * .5) ($gutter * .75);
-  border-radius: $border-radius-base;
+  border-radius: 0;
   margin-bottom: $gutter * 1.25;
-
-  .theme-inversed & {
-    color: $alert-text;
-
-    h1, h2, h3, h4, h5, h6, p, ul, dl, ol {
-      color: $alert-text;
-    }
-
-    a:not(.btn),
-    a {
-      color: initial;
-
-      &:hover, &:focus, &:active {
-        color: $theme-link-color;
-      }
-    }
-  }
+  margin-top: $gutter * 1.25;
+  background-color: rgba($theme-primary, .25);
+  padding: 1rem;
+  border-width: 0;
+  border-left-width: 10px;
+  border-style: solid;
 }
