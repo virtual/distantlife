@@ -21,6 +21,7 @@ from questgen.content import (
     save_line,
 )
 from questgen.doctor import format_report, run_doctor
+from questgen.jobs import JobStore
 from questgen.schemas import authoring_json_schemas
 from questgen.store import StoreError, write_json
 from questgen.tasks.english import (
@@ -56,6 +57,7 @@ from questgen.validate import (
     validate_line_directory,
 )
 from questgen.vocabulary import build_vocabulary_resolver, resolve_targets
+from questgen.worker import Worker
 
 
 def config_option(function):
@@ -716,6 +718,80 @@ def quiz_validate(
 
     if not report.ok:
         raise click.exceptions.Exit(1)
+
+
+@cli.command("worker")
+@click.option("--once", is_flag=True, help="Process at most one queued job and exit.")
+@click.option(
+    "--poll-interval",
+    type=click.FloatRange(min=0.05),
+    default=1.0,
+    show_default=True,
+    help="Seconds to wait between queue polls.",
+)
+@click.option(
+    "--stale-after",
+    type=click.IntRange(min=0),
+    default=300,
+    show_default=True,
+    help="Seconds without a heartbeat before a running job is failed.",
+)
+@click.option(
+    "--concurrency",
+    type=click.IntRange(min=1),
+    default=1,
+    show_default=True,
+    help="Maximum number of running jobs.",
+)
+@config_option
+def worker_command(
+    once: bool,
+    poll_interval: float,
+    stale_after: int,
+    concurrency: int,
+    config_path: Path | None,
+) -> None:
+    """Process queued generation jobs."""
+    import signal
+    import threading
+
+    config = _load_config(config_path)
+    store = JobStore(config.resolve(config.paths.db))
+
+    def on_event(event: str, job, message: str) -> None:
+        click.echo(f"job {job.id} {job.kind} {event}: {message}")
+
+    worker = Worker(
+        config,
+        store=store,
+        poll_interval=poll_interval,
+        stale_after_seconds=stale_after,
+        max_concurrency=concurrency,
+        on_event=on_event,
+    )
+
+    if once:
+        store.recover_stale(stale_after_seconds=stale_after)
+        job = worker.process_one()
+        if job is None:
+            click.echo("no queued jobs")
+        elif job.state == "failed":
+            raise click.exceptions.Exit(1)
+        return
+
+    stop_event = threading.Event()
+    previous_handlers = {}
+
+    def request_stop(signum, frame) -> None:
+        stop_event.set()
+
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        previous_handlers[signum] = signal.signal(signum, request_stop)
+    try:
+        worker.run(stop_event=stop_event)
+    finally:
+        for signum, handler in previous_handlers.items():
+            signal.signal(signum, handler)
 
 
 def _load_config(config_path: Path | None):

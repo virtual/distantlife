@@ -1,6 +1,6 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Phase 6 implemented; Phase 7 next.
+**Status:** Phase 7 implemented; Phase 8 next.
 **Date:** 2026-12-07
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
@@ -293,14 +293,14 @@ Tests:
 
 Deliverables:
 
-- [ ] SQLite `quest_generation_jobs` table and migration.
-- [ ] Job states: queued, running, done, failed, cancelled.
-- [ ] One active job per episode.
-- [ ] Progress events and error messages.
-- [ ] Worker loop with graceful shutdown.
-- [ ] Stale-job recovery on startup.
-- [ ] `questgen worker` command.
-- [ ] Tests for queue claiming, locking, and recovery.
+- [x] SQLite `quest_generation_jobs` table and migration.
+- [x] Job states: queued, running, done, failed, cancelled.
+- [x] One active job per episode.
+- [x] Progress events and error messages.
+- [x] Worker loop with graceful shutdown.
+- [x] Stale-job recovery on startup.
+- [x] `questgen worker` command.
+- [x] Tests for queue claiming, locking, and recovery.
 
 Acceptance criteria:
 
@@ -316,6 +316,32 @@ Tests:
 - crash recovery
 - cancellation
 - concurrency limit
+
+Commands:
+
+```bash
+scripts/questgen worker                  # run until SIGINT/SIGTERM
+scripts/questgen worker --once          # process at most one queued job
+scripts/questgen worker --poll-interval 2 --concurrency 1
+scripts/questgen worker --stale-after 600
+```
+
+The queue lives in the application SQLite database
+(`quest_generation_jobs`). A partial unique index allows one queued or
+running job per episode; line summary jobs use `<line>/line` as their scope.
+Workers claim jobs with `BEGIN IMMEDIATE`, record a heartbeat as they make
+progress, and fail a running job whose heartbeat is older than
+`--stale-after` seconds. Generation never writes content directly: a job
+saves its episode or line only after the whole task succeeds, so a failed or
+cancelled job leaves the authoring tree untouched. A running job observes a
+cancellation request before dispatch and again before saving.
+
+Implemented in:
+
+- `questgen/jobs.py` — schema, enqueue, claim, heartbeat, cancel, recovery.
+- `questgen/worker.py` — dispatch for English, Hebrew, summary, and quiz jobs.
+- `migrations/006_quest_generation_jobs.sql` and `schema_current.sql`.
+- `tests/test_questgen_jobs.py` and `tests/test_questgen_worker.py`.
 
 ## 11. Phase 8 — Admin UI
 
