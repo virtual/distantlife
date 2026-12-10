@@ -33,6 +33,7 @@ REQUIRED_EPISODE_KEYS = {
     "quiz",
 }
 
+DEFAULT_PASS_THRESHOLD = 0.85
 SUPPORTED_QUESTION_TYPES = {
     "cloze",
     "multiple_choice",
@@ -110,6 +111,7 @@ def get_locale_view(quest_obj, locale):
         "unlock_cost": quest_obj.get("unlock_cost"),
         "quest_line_id": quest_obj.get("quest_line_id"),
         "allowed_pet_type_ids": quest_obj.get("allowed_pet_type_ids", []),
+        "pass_threshold": quest_obj.get("pass_threshold"),
         "title": locale_data.get("title"),
         "summary": locale_data.get("summary"),
         "locale": locale_data.get("locale", locale),
@@ -368,7 +370,125 @@ def _resolve_vocabulary_target_ids(vocabulary_targets, learning_lang_id):
     return resolved_ids
 
 
-def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
+def _coerce_pass_threshold(value):
+    """Return a 0..1 quiz pass threshold, or ``None`` when invalid."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        try:
+            value = float(value.strip())
+        except (TypeError, ValueError):
+            return None
+    if not isinstance(value, (int, float)):
+        return None
+    value = float(value)
+    if value < 0 or value > 1:
+        return None
+    return value
+
+
+def resolve_pass_threshold(quest, episode, default=DEFAULT_PASS_THRESHOLD):
+    """Resolve the pass threshold from episode override, line, then default."""
+    for candidate in (episode.get("pass_threshold"), quest.get("pass_threshold")):
+        threshold = _coerce_pass_threshold(candidate)
+        if threshold is not None:
+            return threshold
+    fallback = _coerce_pass_threshold(default)
+    return DEFAULT_PASS_THRESHOLD if fallback is None else fallback
+
+
+def quiz_attempt_passed(score, total, threshold):
+    """Return True when a quiz score reaches the threshold."""
+    try:
+        score = int(score)
+        total = int(total)
+        threshold = float(threshold)
+    except (TypeError, ValueError):
+        return False
+    if total <= 0:
+        return False
+    return (score / total) >= threshold - 1e-9
+
+
+def get_episode_unlock_state(user_id, quest_metadata, episode, *, now=None):
+    """Return whether an episode is unlocked by progression and cooldown.
+
+    The first episode of a line is always available.  Later episodes require
+    the previous episode to be completed and the per-line cooldown to have
+    elapsed.  Admins bypass both progression gates.
+    """
+    from helpers import (
+        format_quest_unlock_delay,
+        get_quest_cooldown,
+        has_completed_episode,
+        is_admin,
+    )
+
+    quest_id = quest_metadata.get("quest_id")
+    quest_line_id = quest_metadata.get("quest_line_id") or quest_id
+    previous_id = episode.get("previous_episode_id")
+
+    if is_admin():
+        return {
+            "unlocked": True,
+            "reason": "admin_bypass",
+            "previous_episode_id": previous_id,
+            "next_unlock_at": None,
+            "remaining_seconds": 0,
+            "remaining_label": "",
+            "message": "",
+        }
+
+    # Completed episodes stay replayable even while the line cooldown is
+    # active, so learners can revisit a story or retake its quiz.
+    if has_completed_episode(user_id, quest_id, episode.get("episode_id")):
+        return {
+            "unlocked": True,
+            "reason": "completed",
+            "previous_episode_id": previous_id,
+            "next_unlock_at": None,
+            "remaining_seconds": 0,
+            "remaining_label": "",
+            "message": "",
+        }
+
+    if previous_id and not has_completed_episode(user_id, quest_id, previous_id):
+        return {
+            "unlocked": False,
+            "reason": "previous_incomplete",
+            "previous_episode_id": previous_id,
+            "next_unlock_at": None,
+            "remaining_seconds": 0,
+            "remaining_label": "",
+            "message": "Complete the previous episode to unlock this one.",
+        }
+
+    if previous_id:
+        cooldown = get_quest_cooldown(user_id, quest_line_id, now=now)
+        if cooldown["remaining_seconds"] > 0:
+            label = format_quest_unlock_delay(cooldown["remaining_seconds"])
+            return {
+                "unlocked": False,
+                "reason": "cooldown",
+                "previous_episode_id": previous_id,
+                "next_unlock_at": cooldown["next_unlock_at"],
+                "remaining_seconds": cooldown["remaining_seconds"],
+                "remaining_label": label,
+                "message": f"Next episode unlocks in {label}.",
+            }
+
+    return {
+        "unlocked": True,
+        "reason": None,
+        "previous_episode_id": previous_id,
+        "next_unlock_at": None,
+        "remaining_seconds": 0,
+        "remaining_label": "",
+        "message": "",
+    }
+
+
+def get_quest_board_entries(user_id, locale="en", root_dir="quests", *, now=None):
     """
     Get quest board entries for a user, determining availability based on their active pet and owned pets.
     Args:
@@ -378,11 +498,21 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
     Returns:
         list of dicts, each containing quest details and availability state
     """
-    from helpers import get_active_pet_for_user, get_owned_pet_type_ids_for_user
+    from helpers import (
+        format_quest_unlock_delay,
+        get_active_pet_for_user,
+        get_lock_icon_class,
+        get_owned_pet_type_ids_for_user,
+        get_pet_type_info,
+        get_quest_cooldown,
+        has_completed_episode,
+        is_admin,
+    )
 
     active_pet = get_active_pet_for_user(user_id)
     active_pet_type_id = active_pet["type_id"] if active_pet else None
     owned_pet_type_ids = set(get_owned_pet_type_ids_for_user(user_id))
+    admin_bypass = is_admin()
 
     allowed_pet_labels = {
         1: "Dragon",
@@ -401,6 +531,15 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
             # Skip quests that don't have the requested locale
             continue
         allowed_pet_type_ids = quest.get("allowed_pet_type_ids", [])
+
+        animal_id = int(allowed_pet_type_ids[0]) if allowed_pet_type_ids else None
+        pet_type = get_pet_type_info(animal_id)
+        animal_name = (
+            (pet_type or {}).get("pet_type")
+            or allowed_pet_labels.get(animal_id)
+            or ("All pets" if animal_id is None else f"Pet type {animal_id}")
+        )
+        animal_image = ((pet_type or {}).get("imgsrc") or "").lstrip("/")
 
         if not allowed_pet_type_ids:
             allowed_pet_label = "All pets"
@@ -436,6 +575,49 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
             else:
                 lock_reason_label = f"Requires {allowed_pet_label}"
 
+        episodes = [
+            episode
+            for episode in quest.get("episodes", [])
+            if isinstance(episode, dict) and episode.get("episode_id")
+        ]
+        completed_count = sum(
+            1
+            for episode in episodes
+            if has_completed_episode(user_id, quest_id, episode["episode_id"])
+        )
+        next_episode = next(
+            (
+                episode
+                for episode in episodes
+                if not has_completed_episode(
+                    user_id, quest_id, episode["episode_id"]
+                )
+            ),
+            None,
+        )
+        next_index = (
+            episodes.index(next_episode) if next_episode is not None else None
+        )
+        quest_line_id = quest.get("quest_line_id") or quest_id
+        cooldown = get_quest_cooldown(user_id, quest_line_id, now=now)
+        cooldown_seconds = int(cooldown["remaining_seconds"] or 0)
+        cooldown_label = format_quest_unlock_delay(cooldown_seconds)
+
+        if state != "available":
+            availability = "locked"
+        elif next_episode is None:
+            availability = "complete"
+        elif next_index == 0 or admin_bypass or cooldown_seconds <= 0:
+            availability = "available"
+        else:
+            availability = "cooldown"
+
+        episode_count = len(episodes)
+        progress_percent = (
+            round(completed_count * 100 / episode_count) if episode_count else 0
+        )
+        locked = availability in ("locked", "cooldown")
+
         # Add the quest entry with all relevant details and computed state
         entries.append(
             {
@@ -445,7 +627,24 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
                 "quest_line_id": quest.get("quest_line_id"),
                 "allowed_pet_type_ids": allowed_pet_type_ids,
                 "allowed_pet_label": allowed_pet_label,
-                "episode_count": len(quest.get("episodes", [])),
+                "animal_id": animal_id,
+                "animal_name": animal_name,
+                "animal_image": animal_image,
+                "episode_count": episode_count,
+                "completed_count": completed_count,
+                "progress_percent": progress_percent,
+                "next_episode_id": (
+                    next_episode.get("episode_id") if next_episode else None
+                ),
+                "next_episode_title": (
+                    next_episode.get("title") if next_episode else None
+                ),
+                "cooldown_remaining_seconds": cooldown_seconds,
+                "cooldown_label": cooldown_label,
+                "next_unlock_at": cooldown["next_unlock_at"],
+                "availability": availability,
+                "locked": locked,
+                "lock_icon_class": get_lock_icon_class(locked),
                 "state": state,
                 "switchable": switchable,
                 "lock_reason_label": lock_reason_label,
@@ -473,6 +672,17 @@ def _has_gendered_variant(value):
     if "neutral" in value and isinstance(value["neutral"], str):
         return True
     return isinstance(value.get("male"), str) and isinstance(value.get("female"), str)
+
+
+def _validate_optional_threshold(value, location):
+    """Return an error message for an invalid optional pass threshold."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return f"pass_threshold must be a number between 0 and 1 in {location}"
+    if value < 0 or value > 1:
+        return f"pass_threshold must be between 0 and 1 in {location}"
+    return None
 
 
 def _validate_question_shape(question, episode_id, question_index):
@@ -581,6 +791,12 @@ def validate_quest_content(quest):
     if "quest_id" not in quest or not isinstance(quest.get("quest_id"), str):
         errors.append("quest_id must be a non-empty string")
 
+    threshold_error = _validate_optional_threshold(
+        quest.get("pass_threshold"), "quest"
+    )
+    if threshold_error:
+        errors.append(threshold_error)
+
     locales = quest.get("locales")
     if not isinstance(locales, dict) or not locales:
         errors.append("locales must be a non-empty mapping of locale codes to locale data")
@@ -617,6 +833,13 @@ def validate_quest_content(quest):
                 errors.append(f"Duplicate episode_id: {episode_id} in locale '{locale_code}'")
             else:
                 seen_episode_ids.add(episode_id)
+
+            threshold_error = _validate_optional_threshold(
+                episode.get("pass_threshold"),
+                f"episode '{episode_id}' (locale '{locale_code}')",
+            )
+            if threshold_error:
+                errors.append(threshold_error)
 
             # story_sentences validation
             story_sentences = episode.get("story_sentences")
@@ -944,6 +1167,7 @@ def load_episode_from_quest(
         "title": quest.get("title"),
         "allowed_pet_label": quest.get("allowed_pet_label", ""),
         "locale": quest.get("locale", locale),
+        "pass_threshold": quest.get("pass_threshold"),
         "total_episodes": len(episodes),
         "episode_number": episode_index + 1,  # 1-based index for display
         "episode_index": episode_index,  # 0-based index for navigation

@@ -288,7 +288,7 @@ def _runtime_episode(episode: Episode, locale: str) -> dict[str, Any]:
         )
 
     quiz = episode.quizzes.en if locale == "en" else episode.quizzes.he
-    return {
+    runtime_episode = {
         "episode_id": episode.episode_id,
         "title": title,
         "story_sentences": sentences,
@@ -305,6 +305,9 @@ def _runtime_episode(episode: Episode, locale: str) -> dict[str, Any]:
             target.sense_id for target in episode.targets
         ],
     }
+    if episode.pass_threshold is not None:
+        runtime_episode["pass_threshold"] = episode.pass_threshold
+    return runtime_episode
 
 
 def build_runtime_quest(
@@ -338,6 +341,11 @@ def build_runtime_quest(
         "quest_line_id": line.quest_line_id,
         "unlock_cost": line.unlock_cost,
         "allowed_pet_type_ids": [line.pet_type_id],
+        **(
+            {"pass_threshold": line.pass_threshold}
+            if line.pass_threshold is not None
+            else {}
+        ),
         "locales": locales,
     }
 

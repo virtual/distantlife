@@ -53,3 +53,11 @@ a {
 .sub-footer-container {
   background-color:  $theme-secondary;
 }
+
+.is-correct {
+  color: var(--color-success, #2e7d32);
+}
+
+.is-incorrect {
+  color: var(--color-danger, #c62828);
+}

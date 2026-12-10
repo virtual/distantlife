@@ -305,6 +305,51 @@ class QuestAdminRouteTestCase(unittest.TestCase):
         self.assertEqual(stored["locales"]["en"]["summary"], "A brand new English summary.")
         self.assertEqual(stored["review"]["summary"], "stale")
 
+    def test_save_line_metadata_sets_and_clears_pass_threshold(self):
+        self._login_admin()
+        payload = self._line_payload()
+        data = {
+            "pet_type_id": str(payload["pet_type_id"]),
+            "theme": payload["theme"],
+            "level": payload["level"],
+            "unlock_cost": str(payload["unlock_cost"]),
+            "pass_threshold": "90",
+            "title_en": payload["locales"]["en"]["title"],
+            "summary_en": payload["locales"]["en"]["summary"],
+            "title_he": payload["locales"]["he"]["title"],
+            "summary_he": payload["locales"]["he"]["summary"],
+            "expected_hash": self._hash(self.line_path),
+        }
+        response = self.client.post(f"/admin/quests/{LINE_ID}/", data=data)
+        self.assertEqual(response.status_code, 302)
+        stored = self._line_payload()
+        self.assertEqual(0.9, stored["pass_threshold"])
+
+        data["pass_threshold"] = ""
+        data["expected_hash"] = self._hash(self.line_path)
+        response = self.client.post(f"/admin/quests/{LINE_ID}/", data=data)
+        self.assertEqual(response.status_code, 302)
+        self.assertNotIn("pass_threshold", self._line_payload())
+
+    def test_save_line_metadata_rejects_bad_pass_threshold_without_writing(self):
+        self._login_admin()
+        before = self._hash(self.line_path)
+        payload = self._line_payload()
+        self.client.post(
+            f"/admin/quests/{LINE_ID}/",
+            data={
+                "pet_type_id": str(payload["pet_type_id"]),
+                "unlock_cost": str(payload["unlock_cost"]),
+                "pass_threshold": "150",
+                "title_en": payload["locales"]["en"]["title"],
+                "summary_en": payload["locales"]["en"]["summary"],
+                "title_he": payload["locales"]["he"]["title"],
+                "summary_he": payload["locales"]["he"]["summary"],
+                "expected_hash": before,
+            },
+        )
+        self.assertEqual(self._hash(self.line_path), before)
+
     def test_save_line_metadata_rejects_bad_integer_without_writing(self):
         self._login_admin()
         before = self._hash(self.line_path)
@@ -379,6 +424,35 @@ class QuestAdminRouteTestCase(unittest.TestCase):
         )
         self.assertEqual(stored["review"]["english"], "reviewed")
         self.assertEqual(stored["review"]["hebrew"], "stale")
+
+    def test_save_storyline_updates_pass_threshold(self):
+        self._login_admin()
+        episode = self._episode_payload()
+        characters = episode["characters"]
+        response = self.client.post(
+            f"/admin/quests/{LINE_ID}/episodes/{EPISODE_ONE}/storyline",
+            data={
+                "title_en": episode["title"]["en"],
+                "title_he": episode["title"]["he"],
+                "storyline_en": episode["storyline_en"],
+                "pass_threshold": "75",
+                "expected_hash": self._hash(self.episode_one_path),
+                "character_name": [character["name"] for character in characters],
+                "character_role": [character["role"] for character in characters],
+                "character_gender": [
+                    character.get("gender", "") for character in characters
+                ],
+                "target_sense_id": [
+                    str(target["sense_id"]) for target in episode["targets"]
+                ],
+                "target_sentence_key": [
+                    target.get("sentence_key") or ""
+                    for target in episode["targets"]
+                ],
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(0.75, self._episode_payload()["pass_threshold"])
 
     def test_save_storyline_rejects_non_numeric_target_without_writing(self):
         self._login_admin()

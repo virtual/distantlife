@@ -18,65 +18,88 @@
     </div>
   </div>
 
-  <!-- Episode Title and Story -->
-  <section class="quest-section card-accent card" dir="{{ language_dir() }}">
-    <div class="quest-story-text">
-      <h3>{{ episode.title }}</h3>
-      {% for sentence in episode.story_sentences %}
-        <p>{{ sentence }}</p>
-      {% endfor %}
-    </div>
-  </section>
-
-  <!-- Vocabulary Targets -->
-  {% if vocabulary_with_translations or episode.vocabulary_targets %}
-    <section class="quest-section card">
-      <h4>{{ _('ui.quests.vocabulary_targets') }}</h4>
-      {% if vocabulary_with_translations %}
-        <table class="vocabulary-table">
-          <thead>
-            <tr>
-              <th dir="{{ language_dir() }}">{{ quest_metadata.locale.upper() }}</th>
-              <th>{{ session.language.charcode.upper() if session.language else 'EN' }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for vocab in vocabulary_with_translations %}
-              <tr>
-                <td class="vocab-word" dir="{{ language_dir() }}">{{ vocab.word }}</td>
-                <td class="vocab-translation">{{ vocab.translation }}</td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <p>{{ episode.vocabulary_targets | join(', ') }}</p>
+  {% if episode_locked %}
+    <section class="quest-section card quest-episode-locked" data-unlock-reason="{{ episode_locked.reason }}">
+      <h3>Episode locked</h3>
+      <p>{{ episode_locked.message }}</p>
+      {% if episode_locked.next_unlock_at %}
+        <p class="quest-lock-countdown">
+          Unlocks in <strong>{{ episode_locked.remaining_label }}</strong>
+          ({{ episode_locked.next_unlock_at }})
+        </p>
       {% endif %}
+      <div class="quest-episode-actions">
+        <div class="nav-buttons">
+          {% if episode_locked.previous_episode_id %}
+            <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode_locked.previous_episode_id }}">
+              {{ _('ui.quests.previous_episode') }}
+            </a>
+          {% endif %}
+          <a class="btn btn-primary" href="/quests">{{ _('ui.quests.back_to_board') }}</a>
+        </div>
+      </div>
     </section>
-  {% endif %}
+  {% else %}
+    <!-- Episode Title and Story -->
+    <section class="quest-section card-accent card" dir="{{ language_dir() }}">
+      <div class="quest-story-text">
+        <h3>{{ episode.title }}</h3>
+        {% for sentence in episode.story_sentences %}
+          <p>{{ sentence }}</p>
+        {% endfor %}
+      </div>
+    </section>
 
-  <!-- Navigation and Actions -->
-  <div class="quest-episode-actions">
-    <div class="nav-buttons">
-      {% if episode.has_previous %}
-        <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode.previous_episode_id }}">
-          {{ _('ui.quests.previous_episode') }}
+    <!-- Vocabulary Targets -->
+    {% if vocabulary_with_translations or episode.vocabulary_targets %}
+      <section class="quest-section card">
+        <h4>{{ _('ui.quests.vocabulary_targets') }}</h4>
+        {% if vocabulary_with_translations %}
+          <table class="vocabulary-table">
+            <thead>
+              <tr>
+                <th dir="{{ language_dir() }}">{{ quest_metadata.locale.upper() }}</th>
+                <th>{{ session.language.charcode.upper() if session.language else 'EN' }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for vocab in vocabulary_with_translations %}
+                <tr>
+                  <td class="vocab-word" dir="{{ language_dir() }}">{{ vocab.word }}</td>
+                  <td class="vocab-translation">{{ vocab.translation }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p>{{ episode.vocabulary_targets | join(', ') }}</p>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    <!-- Navigation and Actions -->
+    <div class="quest-episode-actions">
+      <div class="nav-buttons">
+        {% if episode.has_previous %}
+          <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode.previous_episode_id }}">
+            {{ _('ui.quests.previous_episode') }}
+          </a>
+        {% endif %}
+
+        <a class="btn btn-primary" href="/quiz/{{ quest_metadata.quest_id }}/{{ episode.episode_id }}">
+          {{ _('ui.quests.take_quiz') }}
         </a>
-      {% endif %}
-      
-      <a class="btn btn-primary" href="/quiz/{{ quest_metadata.quest_id }}/{{ episode.episode_id }}">
-        {{ _('ui.quests.take_quiz') }}
-      </a>
-      
-      {% if episode.has_next %}
-        <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode.next_episode_id }}">
-          {{ _('ui.quests.next_episode') }}
-        </a>
-      {% endif %}
+
+        {% if episode.has_next %}
+          <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode.next_episode_id }}">
+            {{ _('ui.quests.next_episode') }}
+          </a>
+        {% endif %}
+      </div>
+
+      <a class="btn btn-tertiary" href="/quests">{{ _('ui.quests.back_to_board') }}</a>
     </div>
-    
-    <a class="btn btn-tertiary" href="/quests">{{ _('ui.quests.back_to_board') }}</a>
-  </div>
+  {% endif %}
 </article>
 
 <!-- Removed unused sentence-list script: no sentence list on this page -->

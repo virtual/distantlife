@@ -14,17 +14,30 @@
   {% if quiz_state.finished %}
     <section class="quiz-summary card-accent" dir="{{ language_dir() }}">
       <h3>Quiz complete</h3>
-      <p>{{ quiz_state.score }} / {{ quiz_state.total_steps }} points</p>
-      {% if xp_awarded > 0 %}
-        <p class="quiz-xp-reward">
-          {% if is_practice_run %}
-            Practice run complete: +{{ xp_awarded }} XP
-          {% else %}
-            +{{ xp_awarded }} XP earned
-          {% endif %}
-        </p>
+      {% if quiz_state.passed %}
+        <p class="quiz-result is-correct"><strong>Passed</strong></p>
       {% else %}
-        <p class="quiz-xp-reward">No XP earned this attempt.</p>
+        <p class="quiz-result is-incorrect"><strong>Quiz not passed</strong></p>
+      {% endif %}
+      <p>{{ quiz_state.score }} / {{ quiz_state.total_steps }} points ({{ quiz_state.percent }}%)</p>
+      <p class="quiz-threshold">Pass threshold: {{ quiz_state.pass_threshold_percent }}%</p>
+      {% if quiz_state.passed %}
+        {% if xp_awarded > 0 %}
+          <p class="quiz-xp-reward">
+            {% if is_practice_run %}
+              Practice run complete: +{{ xp_awarded }} XP
+            {% else %}
+              +{{ xp_awarded }} XP earned
+            {% endif %}
+          </p>
+        {% else %}
+          <p class="quiz-xp-reward">No XP earned this attempt.</p>
+        {% endif %}
+      {% else %}
+        <p class="quiz-xp-reward">
+          You need {{ quiz_state.pass_threshold_percent }}% to complete this episode.
+          Try again when you are ready.
+        </p>
       {% endif %}
       <div class="quiz-summary-list">
         {% for item in quiz_results %}
@@ -40,16 +53,25 @@
         {% endfor %}
       </div>
       <div class="quiz-actions">
-        <form method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-finish-form">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-          <button type="submit" name="action" value="finish" class="btn btn-primary btn-lg">
-            {% if next_episode_url %}{{ _('ui.quests.next_episode_continue') }}{% else %}Finish Quiz{% endif %}
-          </button>
-        </form>
-        <form method="get" action="{{ url_for('quiz_episode', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-restart-form">
-          <input type="hidden" name="restart" value="1" />
-          <button role="button" type="submit" class="btn btn-secondary">Restart quiz</button>
-        </form>
+        {% if quiz_state.passed %}
+          <form method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-finish-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" name="action" value="finish" class="btn btn-primary btn-lg">
+              {% if next_episode_url %}{{ _('ui.quests.next_episode_continue') }}{% else %}Finish Quiz{% endif %}
+            </button>
+          </form>
+        {% else %}
+          <form method="get" action="{{ url_for('quiz_episode', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-restart-form">
+            <input type="hidden" name="restart" value="1" />
+            <button role="button" type="submit" class="btn btn-primary btn-lg">Try again</button>
+          </form>
+        {% endif %}
+        {% if quiz_state.passed %}
+          <form method="get" action="{{ url_for('quiz_episode', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-restart-form">
+            <input type="hidden" name="restart" value="1" />
+            <button role="button" type="submit" class="btn btn-secondary">Restart quiz</button>
+          </form>
+        {% endif %}
         <a class="btn btn-tertiary" href="/quests">{{ _('ui.quests.back_to_board') }}</a>
       </div>
     </section>

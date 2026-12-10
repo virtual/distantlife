@@ -1179,6 +1179,14 @@ a {
   background-color: #216784;
 }
 
+.is-correct {
+  color: var(--color-success, #2e7d32);
+}
+
+.is-incorrect {
+  color: var(--color-danger, #c62828);
+}
+
 body {
   font-weight: 400;
   font-size: 18px;
@@ -2156,6 +2164,10 @@ figure .figure-img {
   max-width: 300px;
 }
 
+.icon-md {
+  font-size: 18px;
+}
+
 .icon-xxl {
   font-size: 60px;
 }
@@ -2858,6 +2870,58 @@ ul.panel {
 }
 .quest-story-text {
   font-size: 23.4px;
+}
+
+.quest-animal-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.quest-animal-header p {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.quest-animal-image {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.quest-card-meta {
+  display: -webkit-box;
+  display: -moz-box;
+  display: -ms-flexbox;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box: 1;
+  -moz-box: 1;
+  -webkit-flex: 1 0 auto;
+  -ms-flex: 1 0 auto;
+  flex: 1 0 auto;
+  -webkit-flex-wrap: nowrap;
+  -ms-flex-wrap: none;
+  flex-wrap: nowrap;
+  -webkit-box-pack: end;
+  -moz-box-pack: end;
+  -ms-flex-pack: end;
+  -webkit-justify-content: flex-end;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.quest-lock-countdown strong {
+  display: inline-block;
+}
+
+.quest-episode-locked {
+  border: 1px solid var(--color-border);
+}
+
+.quiz-threshold {
+  color: var(--color-text-secondary);
 }
 
 .quiz-container {

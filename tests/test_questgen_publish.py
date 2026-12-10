@@ -196,6 +196,26 @@ class PublishTestCase(unittest.TestCase):
         self.assertEqual([136, 140], episode["vocabulary_target_ids"])
         self.assertEqual([], episode["vocabulary_targets"])
 
+    def test_pass_thresholds_are_omitted_by_default(self):
+        payload = build_runtime_quest(self._bundle())
+        self.assertNotIn("pass_threshold", payload)
+        for locale in ("en", "he"):
+            for episode in payload["locales"][locale]["episodes"]:
+                self.assertNotIn("pass_threshold", episode)
+
+    def test_pass_thresholds_are_exported_when_configured(self):
+        self._edit_line(lambda line: line.update(pass_threshold=0.8))
+        self._edit_episode(
+            EPISODE_ONE, lambda episode: episode.update(pass_threshold=0.9)
+        )
+
+        payload = build_runtime_quest(self._bundle())
+        self.assertEqual(0.8, payload["pass_threshold"])
+        for locale in ("en", "he"):
+            episodes = payload["locales"][locale]["episodes"]
+            self.assertEqual(0.9, episodes[0]["pass_threshold"])
+            self.assertNotIn("pass_threshold", episodes[1])
+
     # -- gates ------------------------------------------------------------
 
     def test_validate_publish_passes_for_clean_line(self):

@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from werkzeug.security import generate_password_hash
@@ -12,7 +13,12 @@ from application import (
     app,
 )
 from connections import get_db_connection
-from helpers import initialize_user_pet_unlocks
+from helpers import get_lock_icon_class, get_quest_cooldown, initialize_user_pet_unlocks
+from quest_content import (
+    get_episode_unlock_state,
+    quiz_attempt_passed,
+    resolve_pass_threshold,
+)
 
 
 class QuestRouteTestCase(unittest.TestCase):
@@ -100,6 +106,12 @@ class QuestRouteTestCase(unittest.TestCase):
             self.db.execute(
                 "DELETE FROM user_completed_episodes WHERE user_id = ?", (int(user_id),)
             )
+        if self.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user_quest_progress'"
+        ).fetchone():
+            self.db.execute(
+                "DELETE FROM user_quest_progress WHERE user_id = ?", (int(user_id),)
+            )
         self.db.execute("DELETE FROM users WHERE id = ?", (int(user_id),))
 
         for pet_id in pet_ids:
@@ -150,6 +162,51 @@ class QuestRouteTestCase(unittest.TestCase):
                 }
             ],
         }
+
+    def _complete_episode(self, episode_id="garden_adventure_ep1", quest_id="garden_adventure"):
+        self.db.execute(
+            "INSERT OR IGNORE INTO user_completed_episodes"
+            "(user_id, quest_id, episode_id, completed_at) "
+            "VALUES (?, ?, ?, CURRENT_TIMESTAMP)",
+            (self.user_id, quest_id, episode_id),
+        )
+        self.db.commit()
+
+    def _set_line_cooldown(self, quest_line_id, *, remaining_seconds):
+        # Ensure the lazily created progress table exists.
+        get_quest_cooldown(self.user_id, quest_line_id)
+        unlocks_at = datetime.now(timezone.utc) + timedelta(
+            seconds=remaining_seconds
+        )
+        timestamp = unlocks_at.isoformat(timespec="seconds").replace("+00:00", "Z")
+        self.db.execute(
+            """
+            INSERT INTO user_quest_progress
+                (user_id, quest_line_id, last_completed_at, next_unlock_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id, quest_line_id) DO UPDATE SET
+                last_completed_at = excluded.last_completed_at,
+                next_unlock_at = excluded.next_unlock_at
+            """,
+            (self.user_id, quest_line_id, timestamp, timestamp),
+        )
+        self.db.commit()
+        return timestamp
+
+    def _progress_row(self, quest_line_id):
+        row = self.db.execute(
+            "SELECT last_completed_at, next_unlock_at FROM user_quest_progress "
+            "WHERE user_id = ? AND quest_line_id = ?",
+            (self.user_id, quest_line_id),
+        ).fetchone()
+        return dict(row) if row else None
+
+    def _completed_episode_count(self, quest_id="garden_adventure"):
+        return self.db.execute(
+            "SELECT COUNT(*) AS count FROM user_completed_episodes "
+            "WHERE user_id = ? AND quest_id = ?",
+            (self.user_id, quest_id),
+        ).fetchone()["count"]
 
     def test_quests_page_renders_for_logged_in_user(self):
         self._login()
@@ -386,7 +443,7 @@ class QuestRouteTestCase(unittest.TestCase):
         self._create_active_pet(pet_type=10, name="Bramble")
         session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
         with self.client.session_transaction() as sess:
-            sess[session_key] = self._sentence_quiz_state(finished=True)
+            sess[session_key] = self._sentence_quiz_state(finished=True, score=1)
 
         fake_metadata = {"quest_id": "garden_adventure", "title": "Garden", "locale": "en"}
         fake_episode = {
@@ -605,6 +662,415 @@ class QuestRouteTestCase(unittest.TestCase):
 
         with self.client.session_transaction() as sess:
             self.assertIsNone(sess.get("quiz_wizard:garden_adventure:garden_adventure_ep1"))
+
+
+    def test_lock_icon_class_matches_state(self):
+        self.assertEqual("fa fa-solid fa-lock", get_lock_icon_class(True))
+        self.assertEqual("fa fa-solid fa-unlock", get_lock_icon_class(False))
+        self.assertEqual("fa fa-solid fa-lock", get_lock_icon_class())
+
+    def test_pass_threshold_resolution_and_comparison(self):
+        self.assertEqual(
+            0.5,
+            resolve_pass_threshold(
+                {"pass_threshold": 0.7}, {"pass_threshold": 0.5}
+            ),
+        )
+        self.assertEqual(0.7, resolve_pass_threshold({"pass_threshold": 0.7}, {}))
+        self.assertEqual(0.85, resolve_pass_threshold({}, {}))
+        self.assertEqual(0.9, resolve_pass_threshold({}, {}, default=0.9))
+        self.assertFalse(quiz_attempt_passed(84, 100, 0.85))
+        self.assertTrue(quiz_attempt_passed(85, 100, 0.85))
+        self.assertFalse(quiz_attempt_passed(0, 0, 0.85))
+
+    def test_failed_quiz_does_not_complete_episode_or_start_cooldown(self):
+        self._login()
+        pet_id = self._create_active_pet(pet_type=10, name="Bramble")
+        session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
+        with self.client.session_transaction() as sess:
+            sess[session_key] = self._sentence_quiz_state(finished=True, score=0)
+
+        response = self.client.post(
+            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            data={"action": "finish"},
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("Quiz not passed", body)
+        self.assertIn("Pass threshold: 85%", body)
+        self.assertIn("Try again", body)
+
+        self.assertEqual(0, self._completed_episode_count())
+        self.assertIsNone(self._progress_row("garden_adventure"))
+        exp = self.db.execute(
+            "SELECT exp FROM pets WHERE id = ?", (pet_id,)
+        ).fetchone()["exp"]
+        self.assertEqual(0, exp)
+        with self.client.session_transaction() as sess:
+            self.assertTrue(sess[session_key]["finished"])
+            self.assertFalse(sess[session_key]["passed"])
+
+    def test_passing_quiz_records_completion_and_starts_cooldown(self):
+        self._login()
+        pet_id = self._create_active_pet(pet_type=10, name="Bramble")
+        session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
+        with self.client.session_transaction() as sess:
+            sess[session_key] = self._sentence_quiz_state(finished=True, score=1)
+
+        response = self.client.post(
+            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            data={"action": "finish"},
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Quiz complete! +1 XP.", response.get_data(as_text=True))
+
+        self.assertEqual(1, self._completed_episode_count())
+        progress = self._progress_row("garden_adventure")
+        self.assertIsNotNone(progress)
+        remaining = get_quest_cooldown(self.user_id, "garden_adventure")[
+            "remaining_seconds"
+        ]
+        self.assertGreater(remaining, 23 * 3600)
+        self.assertLessEqual(remaining, 24 * 3600)
+        exp = self.db.execute(
+            "SELECT exp FROM pets WHERE id = ?", (pet_id,)
+        ).fetchone()["exp"]
+        self.assertEqual(1, exp)
+
+    def test_retake_does_not_reset_cooldown_or_duplicate_completion(self):
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+        self._complete_episode()
+        original_unlock = self._set_line_cooldown(
+            "garden_adventure", remaining_seconds=7200
+        )
+
+        session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
+        with self.client.session_transaction() as sess:
+            sess[session_key] = self._sentence_quiz_state(finished=True, score=1)
+
+        response = self.client.post(
+            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            data={"action": "finish"},
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Practice complete! +1 XP.", response.get_data(as_text=True))
+
+        self.assertEqual(1, self._completed_episode_count())
+        self.assertEqual(original_unlock, self._progress_row("garden_adventure")["next_unlock_at"])
+
+    def test_episode_route_shows_cooldown_lock(self):
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+        self._complete_episode("garden_adventure_ep1")
+        self._set_line_cooldown("garden_adventure", remaining_seconds=7200)
+
+        fake_metadata = {
+            "quest_id": "garden_adventure",
+            "quest_line_id": "garden_adventure",
+            "title": "Garden",
+            "locale": "en",
+            "total_episodes": 2,
+        }
+        fake_episode = {
+            "episode_id": "garden_adventure_ep2",
+            "previous_episode_id": "garden_adventure_ep1",
+            "episode_number": 2,
+            "total_episodes": 2,
+            "has_previous": True,
+            "title": "Episode two",
+            "story_sentences": ["This story is still locked."],
+            "vocabulary_targets": [],
+        }
+        with patch(
+            "application.load_episode_from_quest",
+            return_value=(fake_metadata, fake_episode),
+        ):
+            response = self.client.get("/quest/garden_adventure/garden_adventure_ep2")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("Episode locked", body)
+        self.assertIn("Unlocks in", body)
+        self.assertNotIn("This story is still locked.", body)
+
+    def test_quiz_route_redirects_while_cooldown_is_active(self):
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+        self._complete_episode("garden_adventure_ep1")
+        self._set_line_cooldown("garden_adventure", remaining_seconds=7200)
+
+        fake_metadata = {
+            "quest_id": "garden_adventure",
+            "quest_line_id": "garden_adventure",
+            "title": "Garden",
+            "locale": "en",
+            "total_episodes": 2,
+        }
+        fake_episode = {
+            "episode_id": "garden_adventure_ep2",
+            "previous_episode_id": "garden_adventure_ep1",
+            "episode_number": 2,
+            "total_episodes": 2,
+            "has_previous": True,
+            "title": "Episode two",
+            "story_sentences": ["This story is still locked."],
+            "quiz": {"questions": []},
+            "vocabulary_targets": [],
+        }
+        with patch(
+            "application.load_episode_from_quest",
+            return_value=(fake_metadata, fake_episode),
+        ):
+            response = self.client.get(
+                "/quiz/garden_adventure/garden_adventure_ep2",
+                follow_redirects=False,
+            )
+        self.assertEqual(302, response.status_code)
+        self.assertTrue(
+            response.headers["Location"].endswith(
+                "/quest/garden_adventure/garden_adventure_ep2"
+            )
+        )
+
+    def test_cooldown_boundary_unlocks_after_expiry(self):
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+        self._complete_episode("garden_adventure_ep1")
+        self._set_line_cooldown("garden_adventure", remaining_seconds=-5)
+
+        fake_metadata = {
+            "quest_id": "garden_adventure",
+            "quest_line_id": "garden_adventure",
+            "title": "Garden",
+            "locale": "en",
+            "total_episodes": 2,
+        }
+        fake_episode = {
+            "episode_id": "garden_adventure_ep2",
+            "previous_episode_id": "garden_adventure_ep1",
+            "episode_number": 2,
+            "total_episodes": 2,
+            "has_previous": True,
+            "title": "Episode two",
+            "story_sentences": ["The cooldown has finished."],
+            "vocabulary_targets": [],
+        }
+        with patch(
+            "application.load_episode_from_quest",
+            return_value=(fake_metadata, fake_episode),
+        ):
+            response = self.client.get("/quest/garden_adventure/garden_adventure_ep2")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("The cooldown has finished.", body)
+        self.assertNotIn("Episode locked", body)
+
+    def test_completed_episodes_stay_replayable_during_cooldown(self):
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+        self._complete_episode("garden_adventure_ep1")
+        self._set_line_cooldown("garden_adventure", remaining_seconds=7200)
+
+        fake_metadata = {
+            "quest_id": "garden_adventure",
+            "quest_line_id": "garden_adventure",
+            "title": "Garden",
+            "locale": "en",
+            "total_episodes": 2,
+        }
+        fake_episode = {
+            "episode_id": "garden_adventure_ep1",
+            "episode_number": 1,
+            "total_episodes": 2,
+            "has_next": True,
+            "next_episode_id": "garden_adventure_ep2",
+            "title": "Episode one",
+            "story_sentences": ["A completed story stays open."],
+            "vocabulary_targets": [],
+        }
+        with patch(
+            "application.load_episode_from_quest",
+            return_value=(fake_metadata, fake_episode),
+        ):
+            response = self.client.get("/quest/garden_adventure/garden_adventure_ep1")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            "A completed story stays open.", response.get_data(as_text=True)
+        )
+
+    def test_admin_bypasses_episode_progression_gate(self):
+        self.db.execute(
+            "UPDATE users SET roles = 9 WHERE id = ?", (self.user_id,)
+        )
+        self.db.commit()
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+
+        fake_metadata = {
+            "quest_id": "garden_adventure",
+            "quest_line_id": "garden_adventure",
+            "title": "Garden",
+            "locale": "en",
+            "total_episodes": 2,
+        }
+        fake_episode = {
+            "episode_id": "garden_adventure_ep2",
+            "previous_episode_id": "garden_adventure_ep1",
+            "episode_number": 2,
+            "total_episodes": 2,
+            "has_previous": True,
+            "title": "Episode two",
+            "story_sentences": ["Admins can read ahead."],
+            "vocabulary_targets": [],
+        }
+        with patch(
+            "application.load_episode_from_quest",
+            return_value=(fake_metadata, fake_episode),
+        ):
+            response = self.client.get("/quest/garden_adventure/garden_adventure_ep2")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Admins can read ahead.", response.get_data(as_text=True))
+
+    def test_episode_threshold_override_beats_line_threshold(self):
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+        session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
+        state = self._sentence_quiz_state(finished=True, score=1)
+        state["steps"].append(dict(state["steps"][0]))
+        state["current_step"] = 2
+        with self.client.session_transaction() as sess:
+            sess[session_key] = state
+
+        fake_metadata = {
+            "quest_id": "garden_adventure",
+            "quest_line_id": "garden_adventure",
+            "title": "Garden",
+            "locale": "en",
+            "pass_threshold": 0.95,
+        }
+        fake_episode = {
+            "episode_id": "garden_adventure_ep1",
+            "pass_threshold": 0.5,
+        }
+        with patch(
+            "application.load_episode_from_quest",
+            return_value=(fake_metadata, fake_episode),
+        ):
+            response = self.client.post(
+                "/quiz/garden_adventure/garden_adventure_ep1/submit",
+                data={"action": "finish"},
+                follow_redirects=False,
+            )
+        self.assertEqual(302, response.status_code)
+        self.assertEqual(1, self._completed_episode_count())
+
+    def test_line_cooldowns_are_independent(self):
+        self._login()
+        self._set_line_cooldown("garden-adventure", remaining_seconds=3600)
+        self.assertGreater(
+            get_quest_cooldown(self.user_id, "garden-adventure")[
+                "remaining_seconds"
+            ],
+            0,
+        )
+        self.assertEqual(
+            0,
+            get_quest_cooldown(self.user_id, "another-adventure")[
+                "remaining_seconds"
+            ],
+        )
+
+    def test_unlock_state_reports_first_episode_available(self):
+        self._login()
+        from flask import session as flask_session
+
+        with app.test_request_context():
+            flask_session["user_id"] = self.user_id
+            state = get_episode_unlock_state(
+                self.user_id,
+                {"quest_id": "garden_adventure", "quest_line_id": "garden_adventure"},
+                {"episode_id": "garden_adventure_ep1"},
+            )
+        self.assertTrue(state["unlocked"])
+        self.assertIsNone(state["reason"])
+
+    def test_quests_board_groups_by_animal_with_progress_and_cooldown(self):
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+        base = {
+            "quest_id": "garden-adventure",
+            "quest_line_id": "garden-adventure",
+            "summary": "A garden story.",
+            "allowed_pet_type_ids": [10],
+            "allowed_pet_label": "Faun",
+            "animal_id": 10,
+            "animal_name": "Faun",
+            "animal_image": "",
+            "state": "available",
+            "switchable": False,
+            "lock_reason_label": "",
+            "next_episode_title": "Episode three",
+            "locked": False,
+            "lock_icon_class": "fa fa-solid fa-unlock",
+        }
+        entries = [
+            {
+                **base,
+                "title": "Garden Adventure",
+                "episode_count": 3,
+                "completed_count": 2,
+                "progress_percent": 67,
+                "next_episode_id": "garden-adventure-ep3",
+                "cooldown_remaining_seconds": 4800,
+                "cooldown_label": "1h 20m",
+                "next_unlock_at": "2026-12-09T12:00:00Z",
+                "availability": "cooldown",
+                "locked": True,
+                "lock_icon_class": "fa fa-solid fa-lock",
+            },
+            {
+                **base,
+                "quest_id": "dragon-quest",
+                "quest_line_id": "dragon-quest",
+                "title": "Dragon Quest",
+                "allowed_pet_type_ids": [1],
+                "allowed_pet_label": "Dragon",
+                "animal_id": 1,
+                "animal_name": "Dragon",
+                "episode_count": 2,
+                "completed_count": 2,
+                "progress_percent": 100,
+                "next_episode_id": None,
+                "next_episode_title": None,
+                "cooldown_remaining_seconds": 0,
+                "cooldown_label": "",
+                "next_unlock_at": None,
+                "availability": "complete",
+            },
+        ]
+        with patch(
+            "application.get_quest_board_entries", return_value=entries
+        ):
+            response = self.client.get("/quests")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("Faun", body)
+        self.assertIn("Dragon", body)
+        self.assertIn("Garden Adventure", body)
+        self.assertIn("Dragon Quest", body)
+        self.assertIn("2 / 3", body)
+        self.assertIn("Unlocks in 1h 20m", body)
+        self.assertIn("2 / 2", body)
+        self.assertIn('class="progressbar"', body)
+        self.assertIn("progress-width-67", body)
+        self.assertIn("progress-width-100", body)
+        self.assertIn('<a href="/quest/dragon-quest">Dragon Quest</a>', body)
+        self.assertNotIn('<a href="/quest/garden-adventure">', body)
+        self.assertIn("fa fa-solid fa-lock", body)
+        self.assertIn("fa fa-solid fa-unlock", body)
 
 
 if __name__ == "__main__":

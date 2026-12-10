@@ -94,6 +94,28 @@ class AuthoringSchemaTestCase(unittest.TestCase):
         with self.assertRaises(ValidationError):
             Line.model_validate(raw_line)
 
+    def test_pass_threshold_bounds_and_serialization(self):
+        bundle = load_bundle(FIXTURE_LINE)
+
+        raw_line = serialize_line(bundle.line)
+        self.assertNotIn("pass_threshold", raw_line)
+        raw_line["pass_threshold"] = 0.9
+        self.assertEqual(0.9, Line.model_validate(raw_line).pass_threshold)
+        for invalid in (-0.1, 1.1):
+            raw_line["pass_threshold"] = invalid
+            with self.assertRaises(ValidationError):
+                Line.model_validate(raw_line)
+
+        raw_episode = serialize_episode(bundle.episodes["garden-adventure-ep01"])
+        self.assertNotIn("pass_threshold", raw_episode)
+        raw_episode["pass_threshold"] = 0.5
+        self.assertEqual(
+            0.5, Episode.model_validate(raw_episode).pass_threshold
+        )
+        raw_episode["pass_threshold"] = 1.5
+        with self.assertRaises(ValidationError):
+            Episode.model_validate(raw_episode)
+
     def test_multiple_choice_answer_must_be_an_option(self):
         with self.assertRaises(ValidationError):
             MultipleChoiceQuestion(

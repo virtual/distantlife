@@ -93,6 +93,8 @@
     </div>
     <p><label for="storyline_en">English storyline</label>
       <textarea id="storyline_en" name="storyline_en" rows="4" {% if locked %}disabled{% endif %}>{{ episode.storyline_en }}</textarea></p>
+    <p><label for="pass_threshold">Quiz pass threshold override (%)</label>
+      <input id="pass_threshold" type="number" min="0" max="100" step="1" name="pass_threshold" value="{% if episode.pass_threshold is not none %}{{ (episode.pass_threshold * 100) | round | int }}{% endif %}" placeholder="Line default" {% if locked %}disabled{% endif %}></p>
 
     <h3>Characters</h3>
     <table class="table quest-admin-table">

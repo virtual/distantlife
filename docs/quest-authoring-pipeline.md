@@ -135,6 +135,7 @@ quests/
   "theme": "vegetables",
   "level": "A2",
   "unlock_cost": 50,
+  "pass_threshold": 0.85,
   "episode_order": [
     "garden-adventure-ep01",
     "garden-adventure-ep02"
@@ -258,6 +259,7 @@ Publishing assembles the existing runtime shape:
   "quest_id": "garden-adventure",
   "quest_line_id": "garden-adventure",
   "unlock_cost": 50,
+  "pass_threshold": 0.85,
   "allowed_pet_type_ids": [10],
   "locales": {
     "en": {
@@ -306,7 +308,7 @@ Publishing assembles the existing runtime shape:
 }
 ```
 
-The runtime validator requires `meta.generator == "quest_pipeline_v1"` and `meta.generated_at`. Keep both for compatibility.
+The runtime validator requires `meta.generator == "quest_pipeline_v1"` and `meta.generated_at`. Keep both for compatibility. `pass_threshold` is optional at the line and episode levels; when set on an episode it overrides the line value, which overrides the app default.
 
 ## 6. Authoring Workflow
 

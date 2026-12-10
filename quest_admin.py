@@ -273,6 +273,19 @@ def _integer(name: str, default: int | None = None) -> int:
         raise FormError(f"{name} must be a whole number") from exc
 
 
+def _optional_percent(name: str) -> float | None:
+    raw = (request.form.get(name) or "").strip()
+    if raw == "":
+        return None
+    try:
+        value = float(raw)
+    except (TypeError, ValueError) as exc:
+        raise FormError(f"{name} must be a percentage between 0 and 100") from exc
+    if value < 0 or value > 100:
+        raise FormError(f"{name} must be a percentage between 0 and 100")
+    return round(value / 100.0, 4)
+
+
 def _expected_hash() -> str | None:
     value = (request.form.get("expected_hash") or "").strip()
     return value or None
@@ -506,6 +519,7 @@ def save_line_metadata(line_id: str):
     try:
         pet_type_id = _integer("pet_type_id", bundle.line.pet_type_id)
         unlock_cost = _integer("unlock_cost", bundle.line.unlock_cost)
+        pass_threshold = _optional_percent("pass_threshold")
     except FormError as exc:
         flash(str(exc))
         return redirect(url_for("quest_admin.line_editor", line_id=line_id))
@@ -527,6 +541,7 @@ def save_line_metadata(line_id: str):
             theme=_text("theme"),
             level=_text("level") or "A2",
             unlock_cost=unlock_cost,
+            pass_threshold=pass_threshold,
             locales=locales,
         )
     except ValidationError as exc:
@@ -744,10 +759,12 @@ def save_storyline(line_id: str, episode_id: str):
     try:
         characters = _characters_from_form()
         targets = _targets_from_form()
+        pass_threshold = _optional_percent("pass_threshold")
         candidate = _updated_episode(
             episode,
             title={"en": _text("title_en"), "he": _text("title_he")},
             storyline_en=_text("storyline_en"),
+            pass_threshold=pass_threshold,
             characters=[character.model_dump(mode="json") for character in characters],
             targets=[target.model_dump(mode="json") for target in targets],
         )

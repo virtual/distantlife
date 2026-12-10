@@ -105,6 +105,18 @@ CREATE TABLE user_completed_episodes (
                 UNIQUE(user_id, quest_id, episode_id)
             );
 
+CREATE TABLE user_quest_progress (
+    user_id INTEGER NOT NULL,
+    quest_line_id TEXT NOT NULL,
+    last_completed_at TEXT,
+    next_unlock_at TEXT,
+    PRIMARY KEY (user_id, quest_line_id),
+    FOREIGN KEY(user_id) REFERENCES users(id)
+);
+
+CREATE INDEX idx_user_quest_progress_unlock
+    ON user_quest_progress(user_id, next_unlock_at);
+
 CREATE TABLE user_pet_unlocks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL,

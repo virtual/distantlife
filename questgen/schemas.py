@@ -144,6 +144,7 @@ class Line(AuthoringModel):
     theme: str = ""
     level: str = "A2"
     unlock_cost: int = Field(default=0, ge=0)
+    pass_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
     episode_order: list[str] = Field(min_length=1)
     locales: LineLocales = Field(default_factory=LineLocales)
     review: LineReview = Field(default_factory=LineReview)
@@ -227,6 +228,7 @@ class Episode(AuthoringModel):
     episode_id: str = Field(pattern=DASH_CASE_PATTERN)
     title: LocalizedTitle = Field(default_factory=LocalizedTitle)
     storyline_en: str = ""
+    pass_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
     characters: list[Character] = Field(default_factory=list)
     targets: list[Target] = Field(default_factory=list)
     sentences: list[Sentence] = Field(default_factory=list)

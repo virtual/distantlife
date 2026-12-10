@@ -71,6 +71,13 @@ class LineValidationTestCase(unittest.TestCase):
 
         self.assertIn("unlisted_episode", {issue.code for issue in report.errors})
 
+    def test_pass_threshold_out_of_range_is_reported(self):
+        self.edit("line.json", lambda line: line.update(pass_threshold=1.5))
+
+        report = validate_line_directory(self.line_dir)
+
+        self.assertFalse(report.ok)
+
     def test_duplicate_sentence_key_is_reported(self):
         def change(episode):
             episode["sentences"][1]["key"] = "s1"

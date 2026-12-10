@@ -33,6 +33,10 @@
         <label for="unlock_cost">Unlock cost</label>
         <input id="unlock_cost" type="number" min="0" name="unlock_cost" value="{{ line.unlock_cost }}">
       </p>
+      <p>
+        <label for="pass_threshold">Quiz pass threshold (%)</label>
+        <input id="pass_threshold" type="number" min="0" max="100" step="1" name="pass_threshold" value="{% if line.pass_threshold is not none %}{{ (line.pass_threshold * 100) | round | int }}{% endif %}" placeholder="85 (default)">
+      </p>
       <div class="quest-admin-grid-2">
         <fieldset>
           <legend>English title and summary</legend>

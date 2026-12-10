@@ -49,11 +49,10 @@ from helpers import (
     get_sets,
     get_word_translation,
     get_words_by_set_id,
-    has_completed_episode,
     initialize_user_pet_unlocks,
     is_admin,
     login_required,
-    record_episode_completed,
+    record_quest_episode_completion,
     record_set_learned,
     record_words_learned,
     resolve_canonical_sense_id,
@@ -75,10 +74,13 @@ from pos import parse_pos_id, pos_id_exists
 from quest_admin import bp as quest_admin_bp
 from quest_content import (
     can_user_access_quest,
+    get_episode_unlock_state,
     get_quest_board_entries,
     get_vocabulary_with_translations,
     load_and_personalize_quest,
     load_episode_from_quest,
+    quiz_attempt_passed,
+    resolve_pass_threshold,
 )
 
 r = get_redis_client()
@@ -95,7 +97,24 @@ def env_flag(name, default=False):
     return value.strip().lower() not in {"0", "false", "no", "off"}
 
 
+def env_float(name, default):
+    """Read a float environment variable, falling back on invalid input."""
+    value = os.environ.get(name)
+    if value is None or not value.strip():
+        return default
+    try:
+        return float(value)
+    except ValueError:
+        return default
+
+
 app.config["TEMPLATES_AUTO_RELOAD"] = True
+app.config["QUEST_PASS_THRESHOLD"] = min(
+    max(env_float("QUEST_PASS_THRESHOLD", 0.85), 0.0), 1.0
+)
+app.config["QUEST_UNLOCK_COOLDOWN_HOURS"] = max(
+    env_float("QUEST_UNLOCK_COOLDOWN_HOURS", 24.0), 0.0
+)
 
 # Enforced policy. Inline scripts and event handlers live in static JS files.
 # The Font Awesome kit is loaded from its CDN and injects a <style> element at
@@ -467,21 +486,44 @@ def index():
 @app.route("/quests")
 @login_required
 def quests():
-    """Quest board showing available and locked quest lines."""
+    """Quest board showing available and locked quest lines grouped by animal."""
     user_id = session_get_int("user_id")
     locale = get_learning_language_charcode(user_id)
 
     board_entries = get_quest_board_entries(user_id, locale=locale)
     active_pet = session.get("active_pet") or get_active_pet_for_user(user_id)
 
-    available_quests = [quest for quest in board_entries if quest["state"] == "available"]
+    animal_groups = []
+    groups_by_animal = {}
+    for quest in board_entries:
+        key = quest.get("animal_id") or 0
+        group = groups_by_animal.get(key)
+        if group is None:
+            group = {
+                "animal_id": key,
+                "animal_name": quest.get("animal_name") or "All pets",
+                "animal_image": quest.get("animal_image") or "",
+                "quests": [],
+            }
+            groups_by_animal[key] = group
+            animal_groups.append(group)
+        group["quests"].append(quest)
+
+    available_quests = [
+        quest
+        for quest in board_entries
+        if quest["state"] == "available" and quest["availability"] == "available"
+    ]
     locked_quests = [quest for quest in board_entries if quest["state"] == "locked"]
-    switchable_quests = [quest for quest in locked_quests if quest.get("switchable")]
+    switchable_quests = [
+        quest for quest in locked_quests if quest.get("switchable")
+    ]
     featured_quest = available_quests[0] if available_quests else None
 
     return render_template(
         "quests.html",
         active_pet=active_pet,
+        animal_groups=animal_groups,
         available_quests=available_quests,
         locked_quests=locked_quests,
         switchable_quests=switchable_quests,
@@ -544,11 +586,25 @@ def quest_episode(quest_id, episode_id):
         flash(str(e))
         return redirect(f"/quest/{quest_id}")
 
-    # Enforce sequential episode access: require previous episode completion
-    prev_ep = episode.get("previous_episode_id")
-    if prev_ep and not has_completed_episode(session_get_int("user_id"), quest_id, prev_ep):
-        flash("This episode is locked. Complete the previous episode to unlock.")
-        return redirect(f"/quest/{quest_id}/{prev_ep}")
+    # Enforce the previous-episode and daily cooldown gates.
+    unlock_state = get_episode_unlock_state(user_id, quest_metadata, episode)
+    if not unlock_state["unlocked"]:
+        if (
+            unlock_state["reason"] == "previous_incomplete"
+            and unlock_state["previous_episode_id"]
+        ):
+            flash(unlock_state["message"])
+            return redirect(
+                f"/quest/{quest_id}/{unlock_state['previous_episode_id']}"
+            )
+        return render_template(
+            "quest_episode.html",
+            quest_metadata=quest_metadata,
+            episode=episode,
+            active_pet=active_pet,
+            vocabulary_with_translations=[],
+            episode_locked=unlock_state,
+        )
 
     # Get vocabulary with translations
     vocabulary_with_translations = []
@@ -571,6 +627,7 @@ def quest_episode(quest_id, episode_id):
         episode=episode,
         active_pet=active_pet,
         vocabulary_with_translations=vocabulary_with_translations,
+        episode_locked=None,
     )
 
 
@@ -991,20 +1048,59 @@ def _grade_quiz_step(step, form_data):
 PRACTICE_XP_CAP = 2
 
 
-def _finalize_quiz_completion(user_id, state, quest_id, episode_id):
+def _quest_pass_threshold(quest_metadata, episode):
+    return resolve_pass_threshold(
+        quest_metadata,
+        episode,
+        default=app.config.get("QUEST_PASS_THRESHOLD", 0.85),
+    )
+
+
+def _finalize_quiz_completion(
+    user_id,
+    state,
+    quest_id,
+    episode_id,
+    *,
+    quest_metadata,
+    episode,
+):
     """Record a finished quiz attempt and award experience.
 
-    The first completed attempt awards one XP per first-try correct answer.
-    Replays still earn a small capped practice bonus so repeated practice is
-    rewarded without allowing unlimited farming.
+    Only a passing attempt completes the episode and starts the per-line
+    cooldown.  The first completed attempt awards one XP per first-try correct
+    answer; replays earn a small capped practice bonus.  Failed attempts award
+    no XP and can be retried.
 
     Returns the XP awarded for this attempt.
     """
-    if state.get("recorded_completion"):
+    if state.get("attempt_finalized"):
         return int(state.get("xp_awarded", 0) or 0)
 
+    threshold = _quest_pass_threshold(quest_metadata, episode)
     score = int(state.get("score", 0) or 0)
-    first_time = record_episode_completed(user_id, quest_id, episode_id)
+    total = len(state.get("steps") or [])
+    passed = quiz_attempt_passed(score, total, threshold)
+
+    state["pass_threshold"] = threshold
+    state["percent"] = round(score * 100 / total) if total else 0
+    state["passed"] = passed
+    state["attempt_finalized"] = True
+
+    if not passed:
+        state["recorded_completion"] = False
+        state["xp_awarded"] = 0
+        state["is_practice_run"] = False
+        return 0
+
+    quest_line_id = quest_metadata.get("quest_line_id") or quest_id
+    first_time = record_quest_episode_completion(
+        user_id,
+        quest_id,
+        quest_line_id,
+        episode_id,
+        cooldown_hours=app.config.get("QUEST_UNLOCK_COOLDOWN_HOURS", 24),
+    )
     xp_awarded = score if first_time else min(score, PRACTICE_XP_CAP)
     if xp_awarded > 0:
         update_experience(xp_awarded)
@@ -1100,11 +1196,18 @@ def quiz_episode(quest_id, episode_id):
                 if word and translation:
                     vocabulary_translation_map[word] = translation
 
-    # Enforce sequential episode access for quizzes as well
-    prev_ep = episode.get("previous_episode_id")
-    if prev_ep and not has_completed_episode(session_get_int("user_id"), quest_id, prev_ep):
-        flash("This episode is locked. Complete the previous episode to unlock.")
-        return redirect(f"/quest/{quest_id}/{prev_ep}")
+    # Enforce the previous-episode and daily cooldown gates for quizzes as well.
+    unlock_state = get_episode_unlock_state(user_id, quest_metadata, episode)
+    if not unlock_state["unlocked"]:
+        flash(unlock_state["message"])
+        if (
+            unlock_state["reason"] == "previous_incomplete"
+            and unlock_state["previous_episode_id"]
+        ):
+            return redirect(
+                f"/quest/{quest_id}/{unlock_state['previous_episode_id']}"
+            )
+        return redirect(f"/quest/{quest_id}/{episode_id}")
 
     state_key = _quiz_state_key(quest_id, episode_id)
     restart_requested = request.args.get("restart") == "1"
@@ -1161,11 +1264,23 @@ def quiz_episode(quest_id, episode_id):
         session[state_key] = state
 
     if state.get("finished"):
-        _finalize_quiz_completion(user_id, state, quest_id, episode_id)
+        _finalize_quiz_completion(
+            user_id,
+            state,
+            quest_id,
+            episode_id,
+            quest_metadata=quest_metadata,
+            episode=episode,
+        )
         session[state_key] = state
 
     next_episode_url = None
-    if state.get("finished") and episode.get("has_next") and episode.get("next_episode_id"):
+    if (
+        state.get("finished")
+        and state.get("passed")
+        and episode.get("has_next")
+        and episode.get("next_episode_id")
+    ):
         next_episode_url = f"/quest/{quest_id}/{episode.get('next_episode_id')}"
 
     quiz_results = _build_quiz_results(state)
@@ -1185,6 +1300,12 @@ def quiz_episode(quest_id, episode_id):
             "total_steps": len(steps),
             "score": state.get("score", 0),
             "finished": bool(state.get("finished")),
+            "passed": bool(state.get("passed")),
+            "percent": int(state.get("percent", 0) or 0),
+            "pass_threshold": float(state.get("pass_threshold", 0) or 0),
+            "pass_threshold_percent": round(
+                float(state.get("pass_threshold", 0) or 0) * 100
+            ),
         },
         quiz_step=quiz_step,
         quiz_results=quiz_results,
@@ -1224,6 +1345,11 @@ def quiz_episode_submit(quest_id, episode_id):
         flash(str(e))
         return redirect(f"/quest/{quest_id}")
 
+    unlock_state = get_episode_unlock_state(user_id, quest_metadata, episode)
+    if not unlock_state["unlocked"]:
+        flash(unlock_state["message"])
+        return redirect(f"/quest/{quest_id}/{episode_id}")
+
     state_key = _quiz_state_key(quest_id, episode_id)
     state = session.get(state_key)
     if (
@@ -1248,7 +1374,23 @@ def quiz_episode_submit(quest_id, episode_id):
         if not state.get("finished"):
             return redirect(f"/quiz/{quest_id}/{episode_id}")
 
-        xp_awarded = _finalize_quiz_completion(user_id, state, quest_id, episode_id)
+        xp_awarded = _finalize_quiz_completion(
+            user_id,
+            state,
+            quest_id,
+            episode_id,
+            quest_metadata=quest_metadata,
+            episode=episode,
+        )
+        if not state.get("passed"):
+            session[state_key] = state
+            flash(
+                "Quiz not passed. You need "
+                f"{round(float(state.get('pass_threshold', 0)) * 100)}% "
+                "to complete this episode."
+            )
+            return redirect(f"/quiz/{quest_id}/{episode_id}")
+
         is_practice_run = bool(state.get("is_practice_run"))
         session.pop(state_key, None)
 
@@ -1267,7 +1409,14 @@ def quiz_episode_submit(quest_id, episode_id):
     current_step_index = int(state.get("current_step", 0) or 0)
     if current_step_index < 0 or current_step_index >= len(steps):
         state["finished"] = True
-        _finalize_quiz_completion(user_id, state, quest_id, episode_id)
+        _finalize_quiz_completion(
+            user_id,
+            state,
+            quest_id,
+            episode_id,
+            quest_metadata=quest_metadata,
+            episode=episode,
+        )
         session[state_key] = state
         return redirect(f"/quiz/{quest_id}/{episode_id}")
 
@@ -1282,7 +1431,14 @@ def quiz_episode_submit(quest_id, episode_id):
             state["current_step"] = current_step_index + 1
             if state["current_step"] >= len(steps):
                 state["finished"] = True
-                _finalize_quiz_completion(user_id, state, quest_id, episode_id)
+                _finalize_quiz_completion(
+                    user_id,
+                    state,
+                    quest_id,
+                    episode_id,
+                    quest_metadata=quest_metadata,
+                    episode=episode,
+                )
             session[state_key] = state
         return redirect(f"/quiz/{quest_id}/{episode_id}")
 

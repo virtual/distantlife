@@ -2,7 +2,7 @@ import math
 import os
 import random
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 from flask import flash, redirect, render_template, session
@@ -313,6 +313,13 @@ def get_pet_gender_icon_class(gender):
     if normalized_gender == "female":
         return "fa fa-solid fa-venus"
     return "fa fa-solid fa-genderless"
+
+
+def get_lock_icon_class(locked=True):
+    """Return the Font Awesome icon class for a locked or unlocked state."""
+    if locked:
+        return "fal fa-lock"
+    return "fal fa-unlock"
 
 
 def set_languages(user_id):
@@ -802,6 +809,17 @@ def get_active_pet_for_user(user_id):
     return dict(pet) if pet else None
 
 
+def get_pet_type_info(pet_type_id):
+    """Return ``{id, pet_type, imgsrc}`` for a pet type, or ``None``."""
+    if pet_type_id is None:
+        return None
+    row = db.execute(
+        "SELECT id, pet_type, imgsrc FROM pet_types WHERE id = ?",
+        (int(pet_type_id),),
+    ).fetchone()
+    return dict(row) if row else None
+
+
 def get_owned_pet_type_ids_for_user(user_id):
     """
     Return a list of pet type IDs owned by the user.
@@ -979,6 +997,140 @@ def record_episode_completed(user_id, quest_id, episode_id):
     )
     con.commit()
     return True
+
+
+def _ensure_quest_progress_table():
+    """Create the per-line progress table lazily for older databases."""
+    if table_exists("user_quest_progress"):
+        return
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS user_quest_progress (
+            user_id INTEGER NOT NULL,
+            quest_line_id TEXT NOT NULL,
+            last_completed_at TEXT,
+            next_unlock_at TEXT,
+            PRIMARY KEY (user_id, quest_line_id),
+            FOREIGN KEY(user_id) REFERENCES users(id)
+        )
+        """
+    )
+    db.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_user_quest_progress_unlock
+        ON user_quest_progress(user_id, next_unlock_at)
+        """
+    )
+    con.commit()
+
+
+def _quest_utc_now(now=None):
+    if now is None:
+        return datetime.now(timezone.utc)
+    if isinstance(now, str):
+        text = now.strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        value = datetime.fromisoformat(text)
+    else:
+        value = now
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _quest_timestamp(value):
+    return (
+        _quest_utc_now(value)
+        .isoformat(timespec="seconds")
+        .replace("+00:00", "Z")
+    )
+
+
+def get_quest_progress(user_id, quest_line_id):
+    """Return the stored per-line progress row, or ``None``."""
+    _ensure_quest_progress_table()
+    row = db.execute(
+        """
+        SELECT last_completed_at, next_unlock_at
+        FROM user_quest_progress
+        WHERE user_id = ? AND quest_line_id = ?
+        """,
+        (int(user_id), str(quest_line_id)),
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def get_quest_cooldown(user_id, quest_line_id, *, now=None):
+    """Return the line cooldown as ``{next_unlock_at, remaining_seconds}``."""
+    progress = get_quest_progress(user_id, quest_line_id)
+    if not progress or not progress.get("next_unlock_at"):
+        return {"next_unlock_at": None, "remaining_seconds": 0}
+
+    next_unlock = _quest_utc_now(progress["next_unlock_at"])
+    remaining = (next_unlock - _quest_utc_now(now)).total_seconds()
+    remaining = max(0, int(math.ceil(remaining)))
+    return {
+        "next_unlock_at": progress["next_unlock_at"],
+        "remaining_seconds": remaining,
+    }
+
+
+def record_quest_episode_completion(
+    user_id,
+    quest_id,
+    quest_line_id,
+    episode_id,
+    *,
+    cooldown_hours=24,
+    now=None,
+):
+    """Record an episode completion and start the line cooldown.
+
+    The cooldown only moves when the episode is newly completed.  Retaking an
+    already-completed episode therefore never resets or extends it.
+
+    Returns ``True`` when this was the first completion of the episode.
+    """
+    first_time = record_episode_completed(user_id, quest_id, episode_id)
+    if not first_time:
+        return False
+
+    _ensure_quest_progress_table()
+    completed_at = _quest_utc_now(now)
+    unlocks_at = completed_at + timedelta(hours=float(cooldown_hours))
+    db.execute(
+        """
+        INSERT INTO user_quest_progress
+            (user_id, quest_line_id, last_completed_at, next_unlock_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(user_id, quest_line_id) DO UPDATE SET
+            last_completed_at = excluded.last_completed_at,
+            next_unlock_at = excluded.next_unlock_at
+        """,
+        (
+            int(user_id),
+            str(quest_line_id),
+            _quest_timestamp(completed_at),
+            _quest_timestamp(unlocks_at),
+        ),
+    )
+    con.commit()
+    return True
+
+
+def format_quest_unlock_delay(seconds):
+    """Format a cooldown as a short human-readable ``23h 59m`` label."""
+    seconds = max(0, int(seconds or 0))
+    if seconds <= 0:
+        return ""
+    hours, remainder = divmod(seconds, 3600)
+    minutes, secs = divmod(remainder, 60)
+    if hours:
+        return f"{hours}h {minutes}m"
+    if minutes:
+        return f"{minutes}m"
+    return f"{secs}s"
 
 
 def get_learning_progress(user_id):

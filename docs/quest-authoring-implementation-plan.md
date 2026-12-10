@@ -1,7 +1,7 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Phase 9 implemented; Phase 10 next.
-**Date:** 2026-12-07
+**Status:** Phase 10 implemented; Phase 11 next.
+**Date:** 2026-12-09
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
 ## 1. How to Use This Plan
@@ -416,14 +416,14 @@ Tests:
 
 Deliverables:
 
-- [ ] `user_quest_progress` table and migration.
-- [ ] Pass threshold configuration, default 85%.
-- [ ] Record completion only on a passing attempt.
-- [ ] 24-hour `next_unlock_at` per quest line.
-- [ ] Admin bypass.
-- [ ] Board grouping by animal with progress and countdown.
-- [ ] Episode page "unlocks in ..." state.
-- [ ] Tests for pass/fail, cooldown, and no accumulation.
+- [x] `user_quest_progress` table and migration.
+- [x] Pass threshold configuration, default 85%.
+- [x] Record completion only on a passing attempt.
+- [x] 24-hour `next_unlock_at` per quest line.
+- [x] Admin bypass.
+- [x] Board grouping by animal with progress and countdown.
+- [x] Episode page "unlocks in ..." state.
+- [x] Tests for pass/fail, cooldown, and no accumulation.
 
 Acceptance criteria:
 
@@ -441,6 +441,13 @@ Tests:
 - independent lines
 - admin bypass
 - board progress rendering
+
+Implementation notes:
+
+- `QUEST_PASS_THRESHOLD` (default `0.85`) and `QUEST_UNLOCK_COOLDOWN_HOURS` (default `24`) are read once at application startup.
+- Authoring `line.json` and episode files accept an optional `pass_threshold` in `0..1`. Publishing exports it only when set; the runtime resolves episode override, then line, then the app default.
+- A passing attempt calls `record_quest_episode_completion`, which stores `next_unlock_at` per `(user_id, quest_line_id)`. Retakes of a completed episode never move the cooldown.
+- `get_episode_unlock_state` gates episode and quiz routes. Completed episodes stay replayable while a cooldown is active, and admins bypass progression gates for previews.
 
 ## 14. Phase 11 — Gender Migration
 
