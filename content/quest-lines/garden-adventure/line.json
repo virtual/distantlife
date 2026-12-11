@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "quest_line_id": "garden-adventure",
+  "pet_type_id": 10,
+  "theme": "vegetables",
+  "level": "A2",
+  "unlock_cost": 50,
+  "episode_order": [
+    "garden-adventure-ep1"
+  ],
+  "locales": {
+    "en": {
+      "title": "Faun's Gardening Day",
+      "summary": "Faun is hungry for asweet, crunchy treat. He decides to become a gardener for a day, taking a basket of tools out to the sunny garden. He carefully buries a small seed in the dirt, waters it, and proudly harvests his very first home-grown carrot."
+    },
+    "he": {
+      "title": "יום הגינון של פאון",
+      "summary": "Faun has a strong רָעָב (hunger) for a sweet, crunchy treat. He decides to become a gardener for a day, taking a סַל (basket) of tools out to the sunny גַּן (garden). He carefully buries a small זֶרַע (seed) in the dirt, waters it, and proudly harvests his very first home-grown גֶּזֶר (carrot)."
+    }
+  },
+  "review": {
+    "summary": "stale",
+    "publish": "draft"
+  },
+  "generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-21T03:46:25.346634"
+  },
+  "summary_generation": {
+    "en": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-v1",
+      "generated_at": "2026-05-21T03:46:25.346634"
+    },
+    "he": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-v1",
+      "generated_at": "2026-05-21T03:46:25.346634"
+    }
+  }
+}

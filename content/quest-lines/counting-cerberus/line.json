@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0",
+  "quest_line_id": "counting-cerberus",
+  "pet_type_id": 26,
+  "theme": "numbers_and_counting",
+  "level": "A2",
+  "unlock_cost": 0,
+  "episode_order": [
+    "counting-cerberus-01-ep1",
+    "counting-cerberus-01-ep2"
+  ],
+  "locales": {
+    "en": {
+      "title": "Three Heads, One Number Lesson",
+      "summary": "A Cerberus with three curious heads learns to count from one to ten and use number words in daily tasks."
+    },
+    "he": {
+      "title": "שלושה ראשים, שיעור אחד במספרים",
+      "summary": "קרברוס עם שלושה ראשים סקרנים לומד לספור מאחד עד עשר ולהשתמש במספרים במשימות בכל יום."
+    }
+  },
+  "review": {
+    "summary": "approved",
+    "publish": "draft"
+  },
+  "generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.790592"
+  },
+  "summary_generation": {
+    "en": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-v1",
+      "generated_at": "2026-05-19T19:03:23.790592"
+    },
+    "he": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-v1",
+      "generated_at": "2026-05-19T19:03:23.790592"
+    }
+  }
+}

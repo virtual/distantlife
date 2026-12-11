@@ -1,0 +1,157 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "counting-cerberus-01-ep1",
+  "title": {
+    "en": "Count the Steps",
+    "he": "סופרים את המדרגות"
+  },
+  "storyline_en": "{{pet_name}} had three heads, and each head shouted a different number. He took a deep breath and said, 'We will count together.' He walked up the hill and counted each step from one to five.",
+  "characters": [
+    {
+      "name": "{{pet_name}}",
+      "role": "pet"
+    }
+  ],
+  "targets": [
+    {
+      "sense_id": 58
+    },
+    {
+      "sense_id": 60
+    },
+    {
+      "sense_id": 62
+    },
+    {
+      "sense_id": 64
+    },
+    {
+      "sense_id": 66
+    },
+    {
+      "sense_id": 475
+    },
+    {
+      "sense_id": 476
+    },
+    {
+      "sense_id": 477
+    }
+  ],
+  "sentences": [
+    {
+      "key": "s1",
+      "variants": {
+        "en": {
+          "male": "{{pet_name}} had three heads, and each head shouted a different number.",
+          "female": "{{pet_name}} had three heads, and each head shouted a different number."
+        },
+        "he": {
+          "male": "ל-{{pet_name}} היו שלושה ראשים, וכל ראש צעק מספר אחר.",
+          "female": "ל-{{pet_name}} היו שלושה ראשים, וכל ראש צעק מספר אחר."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s2",
+      "variants": {
+        "en": {
+          "male": "He took a deep breath and said, 'We will count together.' He walked up the hill and counted each step from one to five.",
+          "female": "She took a deep breath and said, 'We will count together.' She walked up the hill and counted each step from one to five."
+        },
+        "he": {
+          "male": "הוא נשם עמוק ואמר: 'נספור ביחד.' הוא עלה על הגבעה וספר כל מדרגה מאחת עד חמש.",
+          "female": "היא נשמה עמוק ואמרה: 'נספור ביחד.' היא עלתה על הגבעה וספרה כל מדרגה מאחת עד חמש."
+        }
+      },
+      "hebrew_stale": false
+    }
+  ],
+  "quizzes": {
+    "en": {
+      "questions": [
+        {
+          "type": "multiple_choice",
+          "sentence_id": "s1",
+          "prompt": "Which sentence belongs to this story?",
+          "options": [
+            "{{pet_name}} had three heads, and each head shouted a different number.",
+            "He took a deep breath and said, 'We will count together.' He walked up the hill and counted each step from one to five."
+          ],
+          "answer": "{{pet_name}} had three heads, and each head shouted a different number."
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "{{pet_name}} had three heads, and each head shouted a _____ number.",
+            "female": "{{pet_name}} had three heads, and each head shouted a _____ number."
+          },
+          "answer": "different",
+          "accepted_answers": [],
+          "options": []
+        }
+      ],
+      "sentence_building_steps": 2
+    },
+    "he": {
+      "questions": [
+        {
+          "type": "multiple_choice",
+          "sentence_id": "s1",
+          "prompt": "איזה משפט שייך לסיפור הזה?",
+          "options": [
+            "ל-{{pet_name}} היו שלושה ראשים, וכל ראש צעק מספר אחר.",
+            "הוא נשם עמוק ואמר: 'נספור ביחד.' הוא עלה על הגבעה וספר כל מדרגה מאחת עד חמש."
+          ],
+          "answer": "ל-{{pet_name}} היו שלושה ראשים, וכל ראש צעק מספר אחר."
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "ל-{{pet_name}} היו שלושה _____, וכל ראש צעק מספר אחר.",
+            "female": "ל-{{pet_name}} היו שלושה _____, וכל ראש צעק מספר אחר."
+          },
+          "answer": "ראשים",
+          "accepted_answers": [],
+          "options": []
+        }
+      ],
+      "sentence_building_steps": 2
+    }
+  },
+  "review": {
+    "english": "reviewed",
+    "hebrew": "reviewed",
+    "quiz": {
+      "en": "generated",
+      "he": "generated"
+    }
+  },
+  "generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.790592"
+  },
+  "hebrew_generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.790592"
+  },
+  "quiz_generation": {
+    "en": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-quiz-v1",
+      "generated_at": "2026-05-19T19:03:23.790592",
+      "source_digest": "09bdd42d879f5d6306647f87e6c8fb8772e8a0001b0a57c45923dd3888980ae9"
+    },
+    "he": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-quiz-v1",
+      "generated_at": "2026-05-19T19:03:23.790592",
+      "source_digest": "58f1455dddeb824843642348b17326c9e53ca51c5b80dad012013e9f3ce7e24d"
+    }
+  }
+}

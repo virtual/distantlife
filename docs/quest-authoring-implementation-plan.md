@@ -491,15 +491,15 @@ Implementation notes:
 
 Deliverables:
 
-- [ ] Migration command that reads `quests/` and writes `content/`.
-- [ ] Legacy quest mapping: `garden_adventure` (Faun), `counting_cerberus` (Cerberus), `hungry_faun` (Faun).
-- [ ] Incomplete `hungry_carrot` handled or skipped with a report.
-- [ ] Existing quiz questions dropped.
-- [ ] New quiz drafts generated from migrated stories.
-- [ ] Mixed-language Hebrew summaries marked stale.
-- [ ] Unresolved vocabulary targets reported and drafted.
+- [x] Migration command that reads `quests/` and writes `content/`.
+- [x] Legacy quest mapping: `garden_adventure` (Faun), `counting_cerberus` (Cerberus), `hungry_faun` (Faun).
+- [x] Incomplete `hungry_carrot` handled or skipped with a report.
+- [x] Existing quiz questions dropped.
+- [x] New quiz drafts generated from migrated stories.
+- [x] Mixed-language Hebrew summaries marked stale.
+- [x] Unresolved vocabulary targets reported and drafted.
 - [ ] Legacy `quests/en/`, `quests/he/`, and notebook assets archived after verification.
-- [ ] Migration report committed under `docs/` or `.local/` as appropriate.
+- [x] Migration report committed under `docs/` or `.local/` as appropriate.
 
 Acceptance criteria:
 
@@ -516,6 +516,18 @@ Tests:
 - unresolved target reporting
 - stale summary marking
 - quiz regeneration
+
+Implementation notes:
+
+- `questgen migrate-content` reads the legacy `quests/` tree and writes `content/quest-lines/<line-id>/line.json` plus ordered episode files. It never modifies the published `quests/` JSON.
+- Combined locale files (`locales`) and per-locale files are merged into one line; nested per-episode assets are ignored.
+- Migrated episodes are written with `review.english` / `review.hebrew` set to `reviewed` (or `stale` for partial Hebrew) and `review.publish` set to `draft`; summaries are never approved automatically.
+- Legacy quiz questions are discarded. Deterministic quiz drafts are built from the migrated sentences for each locale that has story text.
+- Vocabulary targets prefer explicit `vocabulary_target_ids`, then Hebrew surface forms, then English surface forms. Unresolved forms are inserted as `draft` lemmas by default; use `--no-draft-vocabulary` to report only. The report lists every target whose sense is not published, with `state` and a `created` flag for lemmas added by that run.
+- `neutral` is dropped. Sentences with only a neutral variant copy it to male and female and are flagged in the report.
+- Re-running without `--force` skips lines whose content already exists; `--force` rewrites identical content for the same inputs. Draft lemmas are reused instead of duplicated.
+- The default report path is `docs/quest-migration-report.json`. Archive candidates are listed but not deleted; archiving stays deferred until the migrated lines are reviewed and republished.
+- `hungry_carrot` is reported as skipped because only incomplete notebook content exists.
 
 ## 16. Phase 13 — Runtime Integration and Cleanup
 

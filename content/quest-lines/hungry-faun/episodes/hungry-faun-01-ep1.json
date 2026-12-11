@@ -1,0 +1,219 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "hungry-faun-01-ep1",
+  "title": {
+    "en": "The Empty Basket",
+    "he": "הסל הריק"
+  },
+  "storyline_en": "{{pet_name}} woke up hungry. He checked his basket, but it was empty. He walked to the village garden and saw dry soil. A gardener gave him a carrot seed and said, 'Plant it, water it, and be patient.'",
+  "characters": [
+    {
+      "name": "{{pet_name}}",
+      "role": "pet"
+    }
+  ],
+  "targets": [
+    {
+      "sense_id": 481
+    },
+    {
+      "sense_id": 138
+    },
+    {
+      "sense_id": 140
+    },
+    {
+      "sense_id": 142
+    },
+    {
+      "sense_id": 482
+    },
+    {
+      "sense_id": 483
+    },
+    {
+      "sense_id": 484
+    },
+    {
+      "sense_id": 150
+    }
+  ],
+  "sentences": [
+    {
+      "key": "s1",
+      "variants": {
+        "en": {
+          "male": "{{pet_name}} woke up hungry.",
+          "female": "{{pet_name}} woke up hungry."
+        },
+        "he": {
+          "male": "הפאון היה רעב.",
+          "female": "הפאון היה רעב."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s2",
+      "variants": {
+        "en": {
+          "male": "He checked his basket, but it was empty.",
+          "female": "She checked her basket, but it was empty."
+        },
+        "he": {
+          "male": "לקח סל.",
+          "female": "לקחה סל."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s3",
+      "variants": {
+        "en": {
+          "male": "He walked to the village garden and saw dry soil.",
+          "female": "She walked to the village garden and saw dry soil."
+        },
+        "he": {
+          "male": "הלך לחדר הנוף.",
+          "female": "היא הלכה לחדר הנוף."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s4",
+      "variants": {
+        "en": {
+          "male": "A gardener gave him a carrot seed and said, 'Plant it, water it, and be patient.'",
+          "female": "A gardener gave her a carrot seed and said, 'Plant it, water it, and be patient.'"
+        },
+        "he": {
+          "male": "הפאון ניטעל זרע.",
+          "female": "הפאון ניטעל זרע."
+        }
+      },
+      "hebrew_stale": false
+    }
+  ],
+  "quizzes": {
+    "en": {
+      "questions": [
+        {
+          "type": "multiple_choice",
+          "sentence_id": "s1",
+          "prompt": "Which sentence belongs to this story?",
+          "options": [
+            "{{pet_name}} woke up hungry.",
+            "He checked his basket, but it was empty.",
+            "He walked to the village garden and saw dry soil."
+          ],
+          "answer": "{{pet_name}} woke up hungry."
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "{{pet_name}} woke up _____.",
+            "female": "{{pet_name}} woke up _____."
+          },
+          "answer": "hungry",
+          "accepted_answers": [],
+          "options": []
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "Put the words in the correct order.",
+          "items": [
+            "woke",
+            "up",
+            "hungry.",
+            "{{pet_name}}"
+          ],
+          "correct_order": [
+            2,
+            3,
+            4,
+            1
+          ]
+        }
+      ],
+      "sentence_building_steps": 3
+    },
+    "he": {
+      "questions": [
+        {
+          "type": "multiple_choice",
+          "sentence_id": "s1",
+          "prompt": "איזה משפט שייך לסיפור הזה?",
+          "options": [
+            "הפאון היה רעב.",
+            "לקח סל.",
+            "הלך לחדר הנוף."
+          ],
+          "answer": "הפאון היה רעב."
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "_____ היה רעב.",
+            "female": "_____ היה רעב."
+          },
+          "answer": "הפאון",
+          "accepted_answers": [],
+          "options": []
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "סדרו את המילים לפי הסדר הנכון.",
+          "items": [
+            "היה",
+            "רעב.",
+            "הפאון"
+          ],
+          "correct_order": [
+            2,
+            3,
+            1
+          ]
+        }
+      ],
+      "sentence_building_steps": 3
+    }
+  },
+  "review": {
+    "english": "reviewed",
+    "hebrew": "reviewed",
+    "quiz": {
+      "en": "generated",
+      "he": "generated"
+    }
+  },
+  "generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.791902"
+  },
+  "hebrew_generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.791902"
+  },
+  "quiz_generation": {
+    "en": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-quiz-v1",
+      "generated_at": "2026-05-19T19:03:23.791902",
+      "source_digest": "42b0619936caf1370df77cee7c6a22fadae32c6fa05b30686e6a92e90b27de90"
+    },
+    "he": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-quiz-v1",
+      "generated_at": "2026-05-19T19:03:23.791902",
+      "source_digest": "b8ab5bb25f9301ae37640c3a67759fd504a7c562c5de710e83cc403add28250a"
+    }
+  }
+}

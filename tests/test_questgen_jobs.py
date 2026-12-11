@@ -271,6 +271,16 @@ class JobStoreTestCase(unittest.TestCase):
         with self.assertRaises(JobStoreError):
             JobStore(":memory:")
 
+    def test_uses_the_portable_rollback_journal(self):
+        # WAL fails on WSL /mnt drive mounts, so the queue must not force it.
+        connection = sqlite3.connect(self.path)
+        try:
+            mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
+        finally:
+            connection.close()
+
+        self.assertEqual("delete", str(mode).lower())
+
 
 if __name__ == "__main__":
     unittest.main()

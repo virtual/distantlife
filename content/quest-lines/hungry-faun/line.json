@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0",
+  "quest_line_id": "hungry-faun",
+  "pet_type_id": 10,
+  "theme": "food_and_garden",
+  "level": "A2",
+  "unlock_cost": 0,
+  "episode_order": [
+    "hungry-faun-01-ep1",
+    "hungry-faun-01-ep2"
+  ],
+  "locales": {
+    "en": {
+      "title": "The Hungry Faun and the Missing Lunch",
+      "summary": "A hungry faun learns food words while finding and growing carrots in a village garden."
+    },
+    "he": {
+      "title": "placeholder",
+      "summary": "placeholder"
+    }
+  },
+  "review": {
+    "summary": "stale",
+    "publish": "draft"
+  },
+  "generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.791902"
+  },
+  "summary_generation": {
+    "en": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-v1",
+      "generated_at": "2026-05-19T19:03:23.791902"
+    },
+    "he": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-v1",
+      "generated_at": "2026-05-19T19:03:23.791902"
+    }
+  }
+}

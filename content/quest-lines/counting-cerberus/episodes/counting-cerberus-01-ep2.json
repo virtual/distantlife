@@ -1,0 +1,173 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "counting-cerberus-01-ep2",
+  "title": {
+    "en": "Count to Ten at the Gate",
+    "he": "סופרים עד עשר בשער"
+  },
+  "storyline_en": "At the city gate, {{pet_name}} helped sort ten small stones. He placed them in two rows and counted out loud: one, two, three, four, five, six, seven, eight, nine, ten. All three heads smiled because they agreed.",
+  "characters": [
+    {
+      "name": "{{pet_name}}",
+      "role": "pet"
+    }
+  ],
+  "targets": [
+    {
+      "sense_id": 68
+    },
+    {
+      "sense_id": 70
+    },
+    {
+      "sense_id": 72
+    },
+    {
+      "sense_id": 74
+    },
+    {
+      "sense_id": 76
+    },
+    {
+      "sense_id": 478
+    },
+    {
+      "sense_id": 479
+    },
+    {
+      "sense_id": 480
+    }
+  ],
+  "sentences": [
+    {
+      "key": "s1",
+      "variants": {
+        "en": {
+          "male": "At the city gate, {{pet_name}} helped sort ten small stones.",
+          "female": "At the city gate, {{pet_name}} helped sort ten small stones."
+        },
+        "he": {
+          "male": "בשער העיר, {{pet_name}} עזר למיין עשר אבנים קטנות.",
+          "female": "בשער העיר, {{pet_name}} עזרה למיין עשר אבנים קטנות."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s2",
+      "variants": {
+        "en": {
+          "male": "He placed them in two rows and counted out loud: one, two, three, four, five, six, seven, eight, nine, ten.",
+          "female": "She placed them in two rows and counted out loud: one, two, three, four, five, six, seven, eight, nine, ten."
+        },
+        "he": {
+          "male": "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+          "female": "היא סידרה אותן בשתי שורות וספרה בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s3",
+      "variants": {
+        "en": {
+          "male": "All three heads smiled because they agreed.",
+          "female": "All three heads smiled because they agreed."
+        },
+        "he": {
+          "male": "כל שלושת הראשים חייכו כי הם הסכימו.",
+          "female": "כל שלושת הראשים חייכו כי הם הסכימו."
+        }
+      },
+      "hebrew_stale": false
+    }
+  ],
+  "quizzes": {
+    "en": {
+      "questions": [
+        {
+          "type": "multiple_choice",
+          "sentence_id": "s1",
+          "prompt": "Which sentence belongs to this story?",
+          "options": [
+            "At the city gate, {{pet_name}} helped sort ten small stones.",
+            "He placed them in two rows and counted out loud: one, two, three, four, five, six, seven, eight, nine, ten.",
+            "All three heads smiled because they agreed."
+          ],
+          "answer": "At the city gate, {{pet_name}} helped sort ten small stones."
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "At the city gate, {{pet_name}} _____ sort ten small stones.",
+            "female": "At the city gate, {{pet_name}} _____ sort ten small stones."
+          },
+          "answer": "helped",
+          "accepted_answers": [],
+          "options": []
+        }
+      ],
+      "sentence_building_steps": 3
+    },
+    "he": {
+      "questions": [
+        {
+          "type": "multiple_choice",
+          "sentence_id": "s1",
+          "prompt": "איזה משפט שייך לסיפור הזה?",
+          "options": [
+            "בשער העיר, {{pet_name}} עזר למיין עשר אבנים קטנות.",
+            "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+            "כל שלושת הראשים חייכו כי הם הסכימו."
+          ],
+          "answer": "בשער העיר, {{pet_name}} עזר למיין עשר אבנים קטנות."
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "בשער העיר, {{pet_name}} עזר למיין עשר אבנים _____.",
+            "female": "בשער העיר, {{pet_name}} עזרה למיין עשר אבנים _____."
+          },
+          "answer": "קטנות",
+          "accepted_answers": [],
+          "options": []
+        }
+      ],
+      "sentence_building_steps": 3
+    }
+  },
+  "review": {
+    "english": "reviewed",
+    "hebrew": "reviewed",
+    "quiz": {
+      "en": "generated",
+      "he": "generated"
+    }
+  },
+  "generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.790592"
+  },
+  "hebrew_generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.790592"
+  },
+  "quiz_generation": {
+    "en": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-quiz-v1",
+      "generated_at": "2026-05-19T19:03:23.790592",
+      "source_digest": "fae3ddf464553622d4521675188371b7b5bf0d8b50972301fdd12382a688c8c3"
+    },
+    "he": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-quiz-v1",
+      "generated_at": "2026-05-19T19:03:23.790592",
+      "source_digest": "8fff17523501fd09e39b7a93bb6792d3f0486021338616aead80c4621497674f"
+    }
+  }
+}

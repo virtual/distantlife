@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "hungry-faun-01-ep2",
+  "title": {
+    "en": "The First Harvest",
+    "he": ""
+  },
+  "storyline_en": "After a few days, {{pet_name}} returned to the garden. He saw a small green leaf, then a strong orange carrot. He pulled it from the soil, washed it, and shared soup with friends.",
+  "characters": [
+    {
+      "name": "{{pet_name}}",
+      "role": "pet"
+    }
+  ],
+  "targets": [
+    {
+      "sense_id": 118
+    },
+    {
+      "sense_id": 122
+    },
+    {
+      "sense_id": 485
+    },
+    {
+      "sense_id": 486
+    },
+    {
+      "sense_id": 487
+    },
+    {
+      "sense_id": 130
+    },
+    {
+      "sense_id": 488
+    },
+    {
+      "sense_id": 134
+    }
+  ],
+  "sentences": [
+    {
+      "key": "s1",
+      "variants": {
+        "en": {
+          "male": "After a few days, {{pet_name}} returned to the garden.",
+          "female": "After a few days, {{pet_name}} returned to the garden."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s2",
+      "variants": {
+        "en": {
+          "male": "He saw a small green leaf, then a strong orange carrot.",
+          "female": "She saw a small green leaf, then a strong orange carrot."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s3",
+      "variants": {
+        "en": {
+          "male": "He pulled it from the soil, washed it, and shared soup with friends.",
+          "female": "She pulled it from the soil, washed it, and shared soup with friends."
+        }
+      },
+      "hebrew_stale": false
+    }
+  ],
+  "quizzes": {
+    "en": {
+      "questions": [
+        {
+          "type": "multiple_choice",
+          "sentence_id": "s1",
+          "prompt": "Which sentence belongs to this story?",
+          "options": [
+            "After a few days, {{pet_name}} returned to the garden.",
+            "He saw a small green leaf, then a strong orange carrot.",
+            "He pulled it from the soil, washed it, and shared soup with friends."
+          ],
+          "answer": "After a few days, {{pet_name}} returned to the garden."
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "After a few days, {{pet_name}} _____ to the garden.",
+            "female": "After a few days, {{pet_name}} _____ to the garden."
+          },
+          "answer": "returned",
+          "accepted_answers": [],
+          "options": []
+        }
+      ],
+      "sentence_building_steps": 3
+    },
+    "he": {
+      "questions": [],
+      "sentence_building_steps": 0
+    }
+  },
+  "review": {
+    "english": "reviewed",
+    "hebrew": "not_started",
+    "quiz": {
+      "en": "generated",
+      "he": "missing"
+    }
+  },
+  "generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.791902"
+  },
+  "quiz_generation": {
+    "en": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-quiz-v1",
+      "generated_at": "2026-05-19T19:03:23.791902",
+      "source_digest": "7fe841af4e9eeae916a7cef44d35faf41ba82bd4d582ff45850ac925f62c3584"
+    }
+  }
+}

@@ -22,6 +22,7 @@ from questgen.content import (
 )
 from questgen.doctor import format_report, run_doctor
 from questgen.jobs import JobStore
+from questgen.migration import migrate_legacy_lines, write_migration_report
 from questgen.publish import (
     PublishError,
     build_runtime_quest,
@@ -798,6 +799,85 @@ def worker_command(
     finally:
         for signum, handler in previous_handlers.items():
             signal.signal(signum, handler)
+
+
+@cli.command("migrate-content")
+@click.option(
+    "--quests",
+    "quests_root",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=None,
+    help="Legacy runtime quest tree (defaults to the configured quests path).",
+)
+@click.option(
+    "--content",
+    "content_root",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=None,
+    help="Authoring content root containing quest-lines/ (defaults to the configured content path).",
+)
+@click.option(
+    "--db",
+    "db_path",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Vocabulary database (defaults to the configured database path).",
+)
+@click.option(
+    "--report",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Write the migration report here (defaults to docs/quest-migration-report.json).",
+)
+@click.option("--force", is_flag=True, help="Overwrite existing authoring lines.")
+@click.option("--dry-run", is_flag=True, help="Resolve and report without writing content.")
+@click.option("--no-quizzes", is_flag=True, help="Do not generate quiz drafts.")
+@click.option(
+    "--no-draft-vocabulary",
+    is_flag=True,
+    help="Report unresolved vocabulary targets without creating draft lemmas.",
+)
+@click.option("--json", "as_json", is_flag=True, help="Print machine-readable JSON.")
+@config_option
+def migrate_content_command(
+    quests_root: Path | None,
+    content_root: Path | None,
+    db_path: Path | None,
+    report: Path | None,
+    force: bool,
+    dry_run: bool,
+    no_quizzes: bool,
+    no_draft_vocabulary: bool,
+    as_json: bool,
+    config_path: Path | None,
+) -> None:
+    """Import legacy quests/ content into the authoring content tree."""
+    config = _load_config(config_path)
+    result = migrate_legacy_lines(
+        config,
+        quests_root=quests_root,
+        content_root=content_root,
+        db_path=db_path,
+        force=force,
+        dry_run=dry_run,
+        generate_quizzes=not no_quizzes,
+        create_vocabulary_drafts=not no_draft_vocabulary,
+    )
+
+    if not dry_run:
+        report_path = (
+            Path(report).expanduser()
+            if report is not None
+            else config.root / "docs" / "quest-migration-report.json"
+        )
+        write_migration_report(report_path, result)
+
+    if as_json:
+        click.echo(jsonlib.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+        return
+    click.echo(result.format_summary())
+    if not dry_run:
+        click.echo(f"report: {report_path}")
 
 
 @cli.command("publish")

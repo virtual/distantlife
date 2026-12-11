@@ -681,6 +681,7 @@ Environment overrides (`QUESTGEN_MODELS_HEBREW=...`) make it easy to test a mode
 - The UI keeps a content hash/version and rejects stale saves.
 - If a job crashes, the episode JSON remains unchanged; the job can be retried.
 - Job status, progress, and errors are stored in SQLite.
+- Run the Flask app and the worker on the same operating system. The queue is a SQLite file, and sharing it between Windows and WSL (a `/mnt/<drive>` path) makes SQLite fail intermittently with `disk I/O error`; the queue therefore uses the portable rollback journal instead of WAL.
 - Generation survives page navigation and app restarts.
 - Raw model responses are stored under `.local/questgen/runs/` for debugging and are gitignored.
 
@@ -786,6 +787,22 @@ Because existing quiz content can be removed and user progress need not be prese
 - Preserve existing published `quests/` JSON until the migrated content is reviewed and republished.
 - Archive legacy `quests/en/`, `quests/he/`, and notebook generation assets after the new pipeline is verified.
 - Hide or disable "Take quiz" links when an episode has no questions.
+
+Run the import with:
+
+```bash
+scripts/questgen migrate-content --dry-run
+scripts/questgen migrate-content
+scripts/questgen migrate-content --force   # rewrite existing lines
+```
+
+The command writes `content/quest-lines/<line-id>/` and a JSON report at
+`docs/quest-migration-report.json`. It reads the vocabulary database but leaves
+the published `quests/` tree untouched. Unresolved targets are inserted as
+draft lemmas by default; pass `--no-draft-vocabulary` to only report them. The
+report lists every target whose sense is still a draft (blocking publish) plus
+the legacy assets that can be archived after the migrated lines are reviewed
+and republished.
 
 ## 15. Development Environment
 

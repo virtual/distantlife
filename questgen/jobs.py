@@ -69,6 +69,22 @@ class ActiveJobExists(JobStoreError):
     """Raised when an episode already has a queued or running job."""
 
 
+def _use_rollback_journal(connection: sqlite3.Connection) -> None:
+    """Keep the queue on the portable rollback journal.
+
+    WAL mode needs shared-memory files that fail on some filesystems, most
+    notably the DrvFs/9p mounts WSL uses for ``/mnt/<drive>`` paths.  The queue
+    is low-concurrency (one worker plus short Flask writes), so the rollback
+    journal plus a busy timeout is enough and works everywhere.
+    """
+    try:
+        connection.execute("PRAGMA journal_mode = DELETE")
+    except sqlite3.OperationalError:
+        # Another process may be holding the database open.  Keep whatever
+        # mode is already in effect rather than refusing to start the worker.
+        pass
+
+
 @dataclass(frozen=True)
 class Job:
     id: int
@@ -111,8 +127,9 @@ class JobStore:
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(str(self.db_path), timeout=10.0)
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA busy_timeout = 10000")
         connection.execute("PRAGMA foreign_keys = ON")
-        connection.execute("PRAGMA journal_mode = WAL")
+        _use_rollback_journal(connection)
         return connection
 
     @contextmanager

@@ -1,0 +1,254 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "garden-adventure-ep1",
+  "title": {
+    "en": "The Empty Basket",
+    "he": "הסל הריק"
+  },
+  "storyline_en": "{{pet_name}} was very hungry. He took a basket of tools. Faun dug a small hole. He put the seed in the dirt. Faun watered the seed. He waited for the carrot to grow. {{pet_name}} pulled out a big carrot.",
+  "characters": [
+    {
+      "name": "{{pet_name}}",
+      "role": "pet"
+    }
+  ],
+  "targets": [
+    {
+      "sense_id": 136
+    },
+    {
+      "sense_id": 138
+    },
+    {
+      "sense_id": 140
+    },
+    {
+      "sense_id": 142
+    },
+    {
+      "sense_id": 150
+    }
+  ],
+  "sentences": [
+    {
+      "key": "s1",
+      "variants": {
+        "en": {
+          "male": "{{pet_name}} was very hungry.",
+          "female": "{{pet_name}} was very hungry."
+        },
+        "he": {
+          "male": "הוא היה רעב מאוד.",
+          "female": "היא היה רעב מאוד."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s2",
+      "variants": {
+        "en": {
+          "male": "He took a basket of tools.",
+          "female": "She took a basket of tools."
+        },
+        "he": {
+          "male": "הוא לקח סל של כלים.",
+          "female": "היא לקחה סל של כלי."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s3",
+      "variants": {
+        "en": {
+          "male": "Faun dug a small hole.",
+          "female": "She dug a small hole."
+        },
+        "he": {
+          "male": "הוא חפר בור קטן.",
+          "female": "היא חפרה בור קטן."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s4",
+      "variants": {
+        "en": {
+          "male": "He put the seed in the dirt.",
+          "female": "She put the seed in the dirt."
+        },
+        "he": {
+          "male": "הוא השתיל את הזרע באדמה.",
+          "female": "היא הכניסה את הזרע לאדמה."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s5",
+      "variants": {
+        "en": {
+          "male": "Faun watered the seed.",
+          "female": "She watered the seed."
+        },
+        "he": {
+          "male": "הוא השתיל את הזרע.",
+          "female": "היא השקתה את הזרע."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s6",
+      "variants": {
+        "en": {
+          "male": "He waited for the carrot to grow.",
+          "female": "She waited for the carrot to grow."
+        },
+        "he": {
+          "male": "הוא החכיר לקרניות לצמוח.",
+          "female": "היא המתינה לגדלת השורק."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s7",
+      "variants": {
+        "en": {
+          "male": "{{pet_name}} pulled out a big carrot.",
+          "female": "She pulled out a big carrot."
+        },
+        "he": {
+          "male": "הוא הוציא גזר גדול.",
+          "female": "היא הוצאה גזר גדול."
+        }
+      },
+      "hebrew_stale": false
+    }
+  ],
+  "quizzes": {
+    "en": {
+      "questions": [
+        {
+          "type": "multiple_choice",
+          "sentence_id": "s1",
+          "prompt": "Which sentence belongs to this story?",
+          "options": [
+            "{{pet_name}} was very hungry.",
+            "He took a basket of tools.",
+            "Faun dug a small hole."
+          ],
+          "answer": "{{pet_name}} was very hungry."
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "{{pet_name}} was very _____.",
+            "female": "{{pet_name}} was very _____."
+          },
+          "answer": "hungry",
+          "accepted_answers": [],
+          "options": []
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "Put the words in the correct order.",
+          "items": [
+            "was",
+            "very",
+            "hungry.",
+            "{{pet_name}}"
+          ],
+          "correct_order": [
+            2,
+            3,
+            4,
+            1
+          ]
+        }
+      ],
+      "sentence_building_steps": 3
+    },
+    "he": {
+      "questions": [
+        {
+          "type": "multiple_choice",
+          "sentence_id": "s1",
+          "prompt": "איזה משפט שייך לסיפור הזה?",
+          "options": [
+            "הוא היה רעב מאוד.",
+            "הוא לקח סל של כלים.",
+            "הוא חפר בור קטן."
+          ],
+          "answer": "הוא היה רעב מאוד."
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "הוא היה רעב _____.",
+            "female": "היא היה רעב _____."
+          },
+          "answer": "מאוד",
+          "accepted_answers": [],
+          "options": []
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "סדרו את המילים לפי הסדר הנכון.",
+          "items": [
+            "היה",
+            "רעב",
+            "מאוד.",
+            "הוא"
+          ],
+          "correct_order": [
+            2,
+            3,
+            4,
+            1
+          ]
+        }
+      ],
+      "sentence_building_steps": 3
+    }
+  },
+  "review": {
+    "english": "reviewed",
+    "hebrew": "reviewed",
+    "quiz": {
+      "en": "generated",
+      "he": "generated"
+    }
+  },
+  "generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-21T03:46:25.346634"
+  },
+  "hebrew_generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-21T03:46:25.346634"
+  },
+  "quiz_generation": {
+    "en": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-quiz-v1",
+      "generated_at": "2026-05-21T03:46:25.346634",
+      "source_digest": "3d270c89dbdbef7f49d88b9f0d2392af858e39506c0d12aa6d0a46702ed249b1"
+    },
+    "he": {
+      "model": "legacy-migration",
+      "prompt_version": "legacy-migration-quiz-v1",
+      "generated_at": "2026-05-21T03:46:25.346634",
+      "source_digest": "5a81194b326560bad4979b0dafb1ee91b5a3c88ba8ae894b01345fa02b922831"
+    }
+  }
+}
