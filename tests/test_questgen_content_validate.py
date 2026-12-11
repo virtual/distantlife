@@ -150,6 +150,14 @@ class LineValidationTestCase(unittest.TestCase):
 
         self.assertIn("empty_english_variant", self.codes())
 
+    def test_schema_rejects_a_neutral_variant(self):
+        def change(episode):
+            episode["sentences"][0]["variants"]["en"]["neutral"] = "They planted it."
+
+        self.edit(EPISODE_ONE, change)
+
+        self.assertIn("schema", self.codes())
+
     def test_quiz_must_reference_an_existing_sentence(self):
         def change(episode):
             episode["quizzes"]["en"]["questions"][0]["sentence_id"] = "s99"

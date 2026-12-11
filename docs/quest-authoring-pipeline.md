@@ -89,7 +89,7 @@ The current notebook (`notebooks/generate-story.ipynb`) has several problems:
 
 The current runtime (`quest_content.py`) already supports the combined quest shape and the quiz types, but:
 
-- It resolves gender variants through a `neutral` fallback.
+- It resolves gender variants through a `male`/`female` fallback.
 - It accepts sense IDs, lemma IDs, and legacy IDs for vocabulary targets.
 - It always renders quiz links even when an episode has no questions.
 - It does not know about authoring state, target coverage, or publish gates.
@@ -464,36 +464,26 @@ The admin can edit the character map before approving the English baseline.
 
 ### 7.2 Pet Data Changes
 
-Currently:
-
-- `pets.gender` defaults to `neutral`.
-- `normalize_pet_gender()` returns `neutral` for unknown values.
-- Several routes fall back to `"neutral"`.
-- The UI has a genderless icon and an "unknown" label.
-
-New behavior:
-
-- `pets.gender` is only `male` or `female`.
+- `pets.gender` is only `male` or `female`; `schema_current.sql` defaults it to `male`.
 - New pets are assigned `male` or `female` from `pet_types.default_gender`; if that is `random`, choose randomly.
-- Existing pets with `neutral` are migrated deterministically, using `pet_types.default_gender` first and then pet ID parity.
-- `normalize_pet_gender()` no longer returns `neutral`. For corrupt legacy data, fall back to `male` and log a warning.
-- Remove the genderless icon and "unknown" label from the pet gender UI, or keep them only as an unreachable defensive fallback.
-- Update `schema_current.sql` and add a migration for existing databases.
+- Existing pets with `neutral` are migrated deterministically, using `pet_types.default_gender` first and then pet ID parity (even IDs become `female`).
+- `normalize_pet_gender()` no longer returns `neutral`. For corrupt legacy data, it falls back to `male` and logs a warning.
+- The genderless icon and "unknown" label are no longer used by the UI.
+- `migrations/008_pet_gender_backfill.sql` backfills existing databases, and `scripts/migrate_pet_gender.py` applies the same rule while printing or writing a change report.
 
 ### 7.3 Runtime Changes
 
 In `quest_content.py`:
 
-- Replace `_has_neutral_variant()` with `_has_gender_variants()` requiring non-empty `male` and `female`.
-- Update `resolve_gender_variant()` to select only `male` or `female`.
-- If the requested variant is missing, fall back to the other variant for safety, but validation reports the missing field.
-- Update `apply_personalization()` to recognize dicts with `male`/`female` keys, not `neutral`.
+- `_has_gender_variants()` requires non-empty `male` and `female` variants.
+- `resolve_gender_variant()` selects only `male` or `female`. If the requested variant is missing, it falls back to the other variant; validation reports the missing field.
+- `apply_personalization()` recognizes dicts with `male`/`female` keys and ignores `neutral`.
 
 In `application.py` and `helpers.py`:
 
-- Replace `"neutral"` fallbacks with `normalize_pet_gender(...)`.
-- Remove the neutral/genderless display path.
-- Update tests that assert neutral fallback behavior.
+- All gender fallbacks go through `normalize_pet_gender(...)`.
+- The neutral/genderless display path has been removed.
+- Tests assert male/female behavior instead of neutral fallback.
 
 ## 8. Vocabulary Integration
 

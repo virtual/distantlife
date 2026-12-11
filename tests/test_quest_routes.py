@@ -665,9 +665,9 @@ class QuestRouteTestCase(unittest.TestCase):
 
 
     def test_lock_icon_class_matches_state(self):
-        self.assertEqual("fa fa-solid fa-lock", get_lock_icon_class(True))
-        self.assertEqual("fa fa-solid fa-unlock", get_lock_icon_class(False))
-        self.assertEqual("fa fa-solid fa-lock", get_lock_icon_class())
+        self.assertEqual("fal fa-lock", get_lock_icon_class(True))
+        self.assertEqual("fal fa-unlock", get_lock_icon_class(False))
+        self.assertEqual("fal fa-lock", get_lock_icon_class())
 
     def test_pass_threshold_resolution_and_comparison(self):
         self.assertEqual(
@@ -1014,7 +1014,7 @@ class QuestRouteTestCase(unittest.TestCase):
             "lock_reason_label": "",
             "next_episode_title": "Episode three",
             "locked": False,
-            "lock_icon_class": "fa fa-solid fa-unlock",
+            "lock_icon_class": "fal fa-unlock",
         }
         entries = [
             {
@@ -1029,7 +1029,7 @@ class QuestRouteTestCase(unittest.TestCase):
                 "next_unlock_at": "2026-12-09T12:00:00Z",
                 "availability": "cooldown",
                 "locked": True,
-                "lock_icon_class": "fa fa-solid fa-lock",
+                "lock_icon_class": "fal fa-lock",
             },
             {
                 **base,
@@ -1069,8 +1069,8 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertIn("progress-width-100", body)
         self.assertIn('<a href="/quest/dragon-quest">Dragon Quest</a>', body)
         self.assertNotIn('<a href="/quest/garden-adventure">', body)
-        self.assertIn("fa fa-solid fa-lock", body)
-        self.assertIn("fa fa-solid fa-unlock", body)
+        self.assertIn("fal fa-lock", body)
+        self.assertIn("fal fa-unlock", body)
 
 
 if __name__ == "__main__":

@@ -79,20 +79,19 @@ class QuestRuntimeTestCase(unittest.TestCase):
         text_obj = {
             "male": "He planted it.",
             "female": "She planted it.",
-            "neutral": "They planted it.",
         }
         resolved = resolve_gender_variant(text_obj, gender="male")
         self.assertEqual("He planted it.", resolved)
 
-    def test_resolve_gender_variant_fallback_to_neutral(self):
-        text_obj = {"male": "He did it.", "neutral": "It was done."}
+    def test_resolve_gender_variant_falls_back_to_the_other_gender(self):
+        text_obj = {"male": "He did it."}
         resolved = resolve_gender_variant(text_obj, gender="female")
-        self.assertEqual("It was done.", resolved)
+        self.assertEqual("He did it.", resolved)
 
-    def test_resolve_gender_variant_fallback_chain(self):
+    def test_resolve_gender_variant_ignores_neutral(self):
         text_obj = {"neutral": "Done."}
         resolved = resolve_gender_variant(text_obj, gender="male")
-        self.assertEqual("Done.", resolved)
+        self.assertEqual("", resolved)
 
     def test_resolve_gender_variant_plain_string(self):
         text = "This is a plain string."
@@ -119,7 +118,6 @@ class QuestRuntimeTestCase(unittest.TestCase):
             "story": {
                 "male": "He went to {{pet_name}}'s house.",
                 "female": "She went to {{pet_name}}'s house.",
-                "neutral": "They went to {{pet_name}}'s house.",
             }
         }
         result = apply_personalization(obj, gender="male", pet_name="Dragon")
@@ -127,8 +125,8 @@ class QuestRuntimeTestCase(unittest.TestCase):
 
     def test_apply_personalization_recursive_lists(self):
         obj = [
-            {"text": {"neutral": "First: {{pet_name}}"}},
-            {"text": {"neutral": "Second: {{pet_name}}"}},
+            {"text": {"male": "First: {{pet_name}}", "female": "First: {{pet_name}}"}},
+            {"text": {"male": "Second: {{pet_name}}", "female": "Second: {{pet_name}}"}},
         ]
         result = apply_personalization(obj, pet_name="Faun")
         self.assertEqual("First: Faun", result[0]["text"])
@@ -224,7 +222,6 @@ class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
                                     "id": "s1",
                                     "male": "Story.",
                                     "female": "Story.",
-                                    "neutral": "Story.",
                                 }
                             ],
                             "quiz": {
@@ -282,6 +279,18 @@ class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
         self.assertTrue(
             any("story_sentences" in err and "id" in err for err in errors),
             f"Expected story sentence id validation error, got: {errors}",
+        )
+
+    def test_story_sentence_requires_male_and_female_variants(self):
+        quest = self._minimal_valid_quest()
+        quest["episodes"][0]["story_sentences"][0] = {
+            "id": "s1",
+            "neutral": "Story.",
+        }
+        errors = validate_quest_content(quest)
+        self.assertTrue(
+            any("male and female" in err for err in errors),
+            f"Expected gender variant validation error, got: {errors}",
         )
 
     def test_cloze_sentence_id_must_exist(self):

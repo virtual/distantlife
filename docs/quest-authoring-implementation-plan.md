@@ -455,14 +455,14 @@ Implementation notes:
 
 Deliverables:
 
-- [ ] Content schema requires `male` and `female` only.
-- [ ] `quest_content.py` uses `_has_gender_variants()` and male/female resolution.
-- [ ] `application.py` and `helpers.py` use `normalize_pet_gender()`.
-- [ ] `schema_current.sql` updated.
-- [ ] Migration assigns existing neutral pets deterministically.
-- [ ] UI removes the genderless icon and unknown label.
-- [ ] Tests updated from neutral fallback to male/female behavior.
-- [ ] Migration report lists changed pets.
+- [x] Content schema requires `male` and `female` only.
+- [x] `quest_content.py` uses `_has_gender_variants()` and male/female resolution.
+- [x] `application.py` and `helpers.py` use `normalize_pet_gender()`.
+- [x] `schema_current.sql` updated.
+- [x] Migration assigns existing neutral pets deterministically.
+- [x] UI removes the genderless icon and unknown label.
+- [x] Tests updated from neutral fallback to male/female behavior.
+- [x] Migration report lists changed pets.
 
 Acceptance criteria:
 
@@ -477,6 +477,13 @@ Tests:
 - runtime resolution for both genders
 - pet migration determinism
 - UI rendering for male and female
+
+Implementation notes:
+
+- Runtime validation requires non-empty `male` and `female` variants and ignores legacy `neutral` keys, so already-published quests remain valid until Phase 12 drops them.
+- `normalize_pet_gender()` falls back to `male` and logs a warning for corrupt values; labels and icons only render male or female.
+- `migrations/008_pet_gender_backfill.sql` backfills existing databases using `pet_types.default_gender` first, then even-ID-means-`female` parity.
+- `scripts/migrate_pet_gender.py` applies the same rule, supports `--dry-run`, and can write the per-pet change report as JSON with `--report`.
 
 ## 15. Phase 12 — Content Migration
 

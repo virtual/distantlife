@@ -55,7 +55,7 @@ CREATE TABLE `pets` (
   `type` integer,
   `name` varchar(255),
   `created` timestamp,
-  `exp` integer, gender TEXT NOT NULL DEFAULT 'neutral',
+  `exp` integer, gender TEXT NOT NULL DEFAULT 'male',
   PRIMARY KEY(id)
 );
 

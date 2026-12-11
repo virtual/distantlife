@@ -1,3 +1,4 @@
+import logging
 import math
 import os
 import random
@@ -13,6 +14,8 @@ from lexicon import get_primary_form_for_sense, get_sense_translations
 
 con = get_db_connection()
 db = con
+
+logger = logging.getLogger(__name__)
 
 
 STARTER_PET_TYPE_IDS = (1, 6, 10, 26, 16)  # Dragon, Genie, Faun, Cerberus, Cyclops
@@ -265,7 +268,7 @@ def set_active_pet_in_session(user_id):
         (user_id,),
     ).fetchall()
     if len(active_pet_info) == 1:
-        gender = active_pet_info[0]["gender"] or "neutral"
+        gender = normalize_pet_gender(active_pet_info[0]["gender"])
         active_pet = {
             "name": active_pet_info[0]["name"],
             "type": active_pet_info[0]["pet_type"],
@@ -281,38 +284,33 @@ def set_active_pet_in_session(user_id):
 
 
 def normalize_pet_gender(gender):
-    """Normalize a pet gender value for display and personalization."""
+    """Return a valid pet gender, falling back to ``male`` for legacy data."""
     if gender in ("male", "female"):
         return gender
-    return "neutral"
+    if gender is not None:
+        logger.warning("Invalid pet gender %r; falling back to 'male'", gender)
+    return "male"
 
 
 def choose_pet_gender(default_gender=None):
     """Choose a gender for a new pet."""
-    normalized_default = normalize_pet_gender(default_gender)
-    if normalized_default in ("male", "female"):
-        return normalized_default
+    if default_gender in ("male", "female"):
+        return default_gender
     return random.choice(["male", "female"])
 
 
 def get_pet_gender_label(gender):
     """Return a translated pet gender label."""
-    normalized_gender = normalize_pet_gender(gender)
-    if normalized_gender == "male":
-        return _("ui.gender.male")
-    if normalized_gender == "female":
+    if normalize_pet_gender(gender) == "female":
         return _("ui.gender.female")
-    return _("ui.gender.unknown")
+    return _("ui.gender.male")
 
 
 def get_pet_gender_icon_class(gender):
     """Return the icon class used to render the pet gender."""
-    normalized_gender = normalize_pet_gender(gender)
-    if normalized_gender == "male":
-        return "fa fa-solid fa-mars"
-    if normalized_gender == "female":
+    if normalize_pet_gender(gender) == "female":
         return "fa fa-solid fa-venus"
-    return "fa fa-solid fa-genderless"
+    return "fa fa-solid fa-mars"
 
 
 def get_lock_icon_class(locked=True):
@@ -806,7 +804,11 @@ def get_active_pet_for_user(user_id):
         """,
         (int(user_id),),
     ).fetchone()
-    return dict(pet) if pet else None
+    if pet is None:
+        return None
+    result = dict(pet)
+    result["gender"] = normalize_pet_gender(result.get("gender"))
+    return result
 
 
 def get_pet_type_info(pet_type_id):

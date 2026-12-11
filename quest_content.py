@@ -654,24 +654,25 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests", *, now=None
     return [entry for entry in entries if entry.get("episode_count", 0) > 0]
 
 
-def _has_gendered_variant(value):
+def _has_gender_variants(value):
     """
-    Check that a story sentence has usable gender variants.
+    Check that a story sentence has both usable gender variants.
 
-    Current pipeline content stores ``male`` and ``female``.  Older published
-    content also stores a ``neutral`` variant, so accept either shape until the
-    runtime gender migration removes the neutral fallback.
+    Published pipeline content stores both ``male`` and ``female``.  Legacy
+    content may still contain a ``neutral`` key, but it is ignored: a sentence
+    is valid only when both gender variants are present and non-empty.
 
     Args:
-        value: the value to check, which can be a string or a dict with gender
+        value: the value to check, which must be a dict with gender variants
     Returns:
-        bool: True if the value has neutral or both male and female variants
+        bool: True if the value has non-empty male and female variants
     """
     if not isinstance(value, dict):
         return False
-    if "neutral" in value and isinstance(value["neutral"], str):
-        return True
-    return isinstance(value.get("male"), str) and isinstance(value.get("female"), str)
+    return all(
+        isinstance(value.get(gender), str) and bool(value[gender].strip())
+        for gender in ("male", "female")
+    )
 
 
 def _validate_optional_threshold(value, location):
@@ -851,7 +852,7 @@ def validate_quest_content(quest):
 
             story_sentence_ids = set()
             for i, sentence in enumerate(story_sentences, start=1):
-                if not _has_gendered_variant(sentence):
+                if not _has_gender_variants(sentence):
                     errors.append(
                         f"story_sentences[{i}] must include male and female variants in episode '{episode_id}' (locale '{locale_code}')"
                     )
@@ -937,19 +938,18 @@ def validate_quest_file(file_path):
 # ============================================================================
 
 
-def resolve_gender_variant(text_obj, gender="neutral"):
+def resolve_gender_variant(text_obj, gender="male"):
     """
-    Resolve a gendered text object to a single string using fallback order.
+    Resolve a gendered text object to a single string.
 
     Args:
-        text_obj: dict with keys like {"male": "...", "female": "...", "neutral": "..."}
-                 or a plain string
-        gender: preferred gender ("male", "female", or "neutral")
+        text_obj: dict with ``male`` and/or ``female`` keys, or a plain string
+        gender: preferred gender (``male`` or ``female``)
 
     Returns:
-        str: resolved text, or empty string if no variant found
+        str: resolved text, or empty string if no variant is available
 
-    Fallback order: requested gender -> neutral -> male -> female
+    Fallback order: requested gender -> the other variant.
     """
     if isinstance(text_obj, str):
         return text_obj
@@ -957,21 +957,12 @@ def resolve_gender_variant(text_obj, gender="neutral"):
     if not isinstance(text_obj, dict):
         return ""
 
-    # Try requested gender first
-    if gender in text_obj and isinstance(text_obj[gender], str):
-        return text_obj[gender]
+    preferred = "female" if gender == "female" else "male"
+    other = "male" if preferred == "female" else "female"
 
-    # Try neutral
-    if "neutral" in text_obj and isinstance(text_obj["neutral"], str):
-        return text_obj["neutral"]
-
-    # Try male
-    if "male" in text_obj and isinstance(text_obj["male"], str):
-        return text_obj["male"]
-
-    # Try female
-    if "female" in text_obj and isinstance(text_obj["female"], str):
-        return text_obj["female"]
+    for key in (preferred, other):
+        if isinstance(text_obj.get(key), str):
+            return text_obj[key]
 
     return ""
 
@@ -1006,7 +997,7 @@ def replace_tokens(text, **context):
     return result
 
 
-def apply_personalization(obj, gender="neutral", **context):
+def apply_personalization(obj, gender="male", **context):
     """
     Recursively apply gender resolution and token replacement to a quest object.
 
@@ -1022,7 +1013,7 @@ def apply_personalization(obj, gender="neutral", **context):
     """
     if isinstance(obj, dict):
         # Check if this dict is a gender variant object (has gender keys)
-        if any(k in obj for k in ("male", "female", "neutral")) and all(
+        if any(k in obj for k in ("male", "female")) and all(
             isinstance(v, str) or v is None for v in obj.values()
         ):
             resolved = resolve_gender_variant(obj, gender)
@@ -1042,7 +1033,7 @@ def apply_personalization(obj, gender="neutral", **context):
 
 
 def load_and_personalize_quest(
-    quest_id, locale="en", gender="neutral", pet_name=None, root_dir="quests"
+    quest_id, locale="en", gender="male", pet_name=None, root_dir="quests"
 ):
     """
     Load a quest and apply gender resolution and token replacement.
@@ -1072,7 +1063,7 @@ def load_and_personalize_quest(
 
 
 def load_episode_from_quest(
-    quest_id, episode_id, locale="en", gender="neutral", pet_name=None, root_dir="quests"
+    quest_id, episode_id, locale="en", gender="male", pet_name=None, root_dir="quests"
 ):
     """
     Load a specific episode from a quest and apply personalization.

@@ -30,10 +30,6 @@ msgstr "זכר"
 msgid "ui.gender.female"
 msgstr "נקבה"
 
-#: helpers.py:155
-msgid "ui.gender.unknown"
-msgstr "לא ידוע"
-
 #: templates/about.html:5 templates/about.html:11
 #: templates/global/footer.html:4
 msgid "ui.about"

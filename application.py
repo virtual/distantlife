@@ -52,6 +52,7 @@ from helpers import (
     initialize_user_pet_unlocks,
     is_admin,
     login_required,
+    normalize_pet_gender,
     record_quest_episode_completion,
     record_set_learned,
     record_words_learned,
@@ -550,7 +551,7 @@ def quest_detail(quest_id):
     quest = load_and_personalize_quest(
         quest_id,
         locale=locale,
-        gender=active_pet.get("gender", "neutral") or "neutral",
+        gender=normalize_pet_gender(active_pet.get("gender")),
         pet_name=active_pet.get("name"),
     )
 
@@ -579,7 +580,7 @@ def quest_episode(quest_id, episode_id):
             quest_id,
             episode_id,
             locale=locale,
-            gender=active_pet.get("gender", "neutral") or "neutral",
+            gender=normalize_pet_gender(active_pet.get("gender")),
             pet_name=active_pet.get("name"),
         )
     except ValueError as e:
@@ -1155,7 +1156,7 @@ def quiz_episode(quest_id, episode_id):
             quest_id,
             episode_id,
             locale=locale,
-            gender=active_pet.get("gender", "neutral") or "neutral",
+            gender=normalize_pet_gender(active_pet.get("gender")),
             pet_name=active_pet.get("name"),
         )
     except ValueError as e:
@@ -1170,7 +1171,7 @@ def quiz_episode(quest_id, episode_id):
                 quest_id,
                 episode_id,
                 locale="en",
-                gender=active_pet.get("gender", "neutral") or "neutral",
+                gender=normalize_pet_gender(active_pet.get("gender")),
                 pet_name=active_pet.get("name"),
             )
         except ValueError:
@@ -1338,7 +1339,7 @@ def quiz_episode_submit(quest_id, episode_id):
             quest_id,
             episode_id,
             locale=locale,
-            gender=active_pet.get("gender", "neutral") or "neutral",
+            gender=normalize_pet_gender(active_pet.get("gender")),
             pet_name=active_pet.get("name"),
         )
     except ValueError as e:
@@ -1507,7 +1508,7 @@ def pets():
     pets_owned = [
         {
             **dict(pet),
-            "gender": dict(pet).get("gender") or "neutral",
+            "gender": normalize_pet_gender(dict(pet).get("gender")),
             "gender_label": get_pet_gender_label(dict(pet).get("gender")),
             "gender_icon_class": get_pet_gender_icon_class(dict(pet).get("gender")),
         }
@@ -2742,7 +2743,7 @@ def petedit():
             pet_info = [
                 {
                     **dict(pet),
-                    "gender": dict(pet).get("gender") or "neutral",
+                    "gender": normalize_pet_gender(dict(pet).get("gender")),
                     "gender_label": get_pet_gender_label(dict(pet).get("gender")),
                     "gender_icon_class": get_pet_gender_icon_class(dict(pet).get("gender")),
                 }
