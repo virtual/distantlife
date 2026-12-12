@@ -24,12 +24,16 @@
   margin-right: $gutter * .25;
   bottom: 1px;
   position: relative;
+  text-transform: none;
+  font-weight: $theme-body-font-weight-bold;
 }
-.badge-success {
+.badge-success,
+.badge-approved {
   background-color: $alert-success;
   color: $theme-primary;
 }
-.badge-warning {
+.badge-warning,
+.badge-stale {
   background-color: $alert-warning;
   color: $theme-primary;
 }
@@ -37,7 +41,8 @@
   background-color: $alert-danger;
   color: $theme-primary;
 }
-.badge-info {
+.badge-info,
+.badge-reviewed {
   background-color: $alert-info;
   color: $theme-primary;
 }

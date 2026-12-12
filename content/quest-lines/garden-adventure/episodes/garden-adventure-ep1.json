@@ -2,8 +2,8 @@
   "schema_version": "1.0.0",
   "episode_id": "garden-adventure-ep1",
   "title": {
-    "en": "The Empty Basket",
-    "he": "הסל הריק"
+    "en": "A carrot seed",
+    "he": "זרע גזר"
   },
   "storyline_en": "{{pet_name}} was very hungry. He took a large basket of tools to the garden. He dug a small hole. He put the seed in the dirt. Then, {{pet_name}} watered the seed. He waited for the carrot to grow. The next day, {{pet_name}} pulled out a big carrot.",
   "characters": [

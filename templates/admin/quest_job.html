@@ -3,9 +3,9 @@
 {% set secondary_wide = True %}
 {% block title %}Admin — Job #{{ job.id }}{% endblock %}
 {% block main %}
-<p class="quest-admin-muted"><a href="{{ url_for('quest_admin.jobs') }}">← All jobs</a></p>
+<p class="text-muted"><a href="{{ url_for('quest_admin.jobs') }}">← All jobs</a></p>
 <h1>Job #{{ job.id }}</h1>
-<p class="quest-admin-muted">{{ job.kind }} · {{ job.line_id }}{% if job.episode_id %}/{{ job.episode_id }}{% endif %}{% if job.locale %} · {{ job.locale }}{% endif %}</p>
+<p class="text-muted">{{ job.kind }} · {{ job.line_id }}{% if job.episode_id %}/{{ job.episode_id }}{% endif %}{% if job.locale %} · {{ job.locale }}{% endif %}</p>
 
 <section class="quest-admin-card" data-job-poll>
   <div data-job-id="{{ job.id }}" data-job-state="{{ job.state }}">
@@ -51,7 +51,7 @@
     </tbody>
   </table>
   {% else %}
-  <p class="quest-admin-muted">No other jobs for this target.</p>
+  <p class="text-muted">No other jobs for this target.</p>
   {% endif %}
 </section>
 <script defer src="{{ url_for('static', filename='quest-admin.js') }}"></script>

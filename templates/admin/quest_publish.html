@@ -3,12 +3,12 @@
 {% set secondary_wide = True %}
 {% block title %}Admin — Publish {{ line.quest_line_id }}{% endblock %}
 {% block main %}
-<p class="quest-admin-muted">
+<p class="text-muted">
   <a href="{{ url_for('quest_admin.index') }}">All quest lines</a> ·
   <a href="{{ url_for('quest_admin.line_editor', line_id=line.quest_line_id) }}">{{ line.locales.en.title or line.quest_line_id }}</a>
 </p>
 <h1>Publish check</h1>
-<p class="quest-admin-muted">{{ line.quest_line_id }} · {{ line.review.publish }}</p>
+<p class="text-muted">{{ line.quest_line_id }} · {{ line.review.publish }}</p>
 
 <div class="quest-admin-grid-2">
   <section class="quest-admin-card">
@@ -38,7 +38,7 @@
     <button type="button" disabled>Publish line</button>
     {% endif %}
 
-    <p class="quest-admin-muted">
+    <p class="text-muted">
       <a href="{{ url_for('quest_admin.vocabulary_queue') }}">Review draft vocabulary</a>
       · <a href="{{ url_for('quest_admin.jobs') }}">Job status</a>
     </p>
@@ -47,7 +47,7 @@
     <div class="alert alert-primary alert-info" role="alert">
       <p>
         <a href="{{ url_for('quest_admin.publish_screen', line_id=line.quest_line_id, allow_reorder=1) }}">Allow reordering and re-check</a>
-        <span class="quest-admin-muted">(explicit republish; normally published order is locked)</span>
+        <span class="text-muted">(explicit republish; normally published order is locked)</span>
       </p>
     </div>
     {% endif %}
@@ -60,10 +60,10 @@
       <p class="quest-admin-issue-error">{{ preview_error }}</p>
     </div>
     {% elif preview %}
-    <p class="quest-admin-muted">{{ preview_path }}</p>
+    <p class="text-muted">{{ preview_path }}</p>
     <pre class="quest-admin-json">{{ preview | tojson(indent=2) }}</pre>
     {% else %}
-    <p class="quest-admin-muted">This line has not been published yet.</p>
+    <p class="text-muted">This line has not been published yet.</p>
     <p><code>{{ preview_path }}</code></p>
     {% endif %}
   </section>

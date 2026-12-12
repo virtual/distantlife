@@ -16,6 +16,12 @@ label {
   text-transform: $theme-label-text-transform;
 }
 
+textarea {
+  min-height: 100px;
+  font-size: $theme-font-size-base;
+  font-family: $theme-font-family;
+}
+
 .form-group {
   position: relative;
   &.has-danger {
@@ -37,10 +43,8 @@ label {
     }
   }
 
-  textarea {
-    min-height: 100px;
-    font-size: $theme-font-size-base;
-    font-family: $theme-font-family;
+  textarea.code {
+    font-family: $theme-font-family-monospace;
   }
 
   textarea.wide {

@@ -21,7 +21,7 @@
 {% if not groups %}
 <div class="quest-admin-card">
   <p>No quest lines found under <code>{{ content_root }}</code>.</p>
-  <p class="quest-admin-muted">Lines appear here once they exist in the authoring tree.</p>
+  <p class="text-muted">Lines appear here once they exist in the authoring tree.</p>
 </div>
 {% endif %}
 
@@ -45,9 +45,9 @@
       <tr>
         <td>
           <a href="{{ url_for('quest_admin.line_editor', line_id=row.line_id) }}">{{ row.title_en }}</a>
-          <div class="quest-admin-muted">{{ row.line_id }}</div>
+          <div class="text-muted">{{ row.line_id }}</div>
         </td>
-        <td>{{ row.theme or '—' }}<div class="quest-admin-muted">{{ row.level }}</div></td>
+        <td>{{ row.theme or '—' }}<div class="text-muted">{{ row.level }}</div></td>
         <td>{{ row.episode_count }}</td>
         <td>
           EN {{ row.english_approved }}/{{ row.episode_count }}<br>

@@ -8,7 +8,7 @@
   <a href="{{ url_for('quest_admin.index') }}">Quest authoring</a>
   <a href="{{ url_for('quest_admin.vocabulary_queue') }}">Vocabulary queue</a>
 </div>
-<p class="quest-admin-muted">The page polls active jobs every two seconds and reloads when one finishes.</p>
+<p class="text-muted">The page polls active jobs every two seconds and reloads when one finishes.</p>
 
 {% if jobs %}
 <table class="table quest-admin-table" data-job-poll>
@@ -17,8 +17,8 @@
     {% for job in jobs %}
     <tr data-job-id="{{ job.id }}" data-job-state="{{ job.state }}">
       <td><a href="{{ url_for('quest_admin.job_status', job_id=job.id) }}">#{{ job.id }}</a></td>
-      <td>{{ job.line_id }}{% if job.episode_id %}<div class="quest-admin-muted">{{ job.episode_id }}</div>{% endif %}</td>
-      <td>{{ job.kind }}{% if job.locale %} <span class="quest-admin-muted">{{ job.locale }}</span>{% endif %}</td>
+      <td>{{ job.line_id }}{% if job.episode_id %}<div class="text-muted">{{ job.episode_id }}</div>{% endif %}</td>
+      <td>{{ job.kind }}{% if job.locale %} <span class="text-muted">{{ job.locale }}</span>{% endif %}</td>
       <td class="job-state">{{ job.state }}</td>
       <td>
         <progress class="quest-admin-progress" value="{{ job.progress }}" max="100">{{ job.progress }}%</progress>

@@ -10,16 +10,16 @@
   ],
   "locales": {
     "en": {
-      "title": "Faun's Gardening Day",
-      "summary": "Faun is hungry for asweet, crunchy treat. He decides to become a gardener for a day, taking a basket of tools out to the sunny garden. He carefully buries a small seed in the dirt, waters it, and proudly harvests his very first home-grown carrot."
+      "title": "A Journey to the Garden",
+      "summary": "{{pet_name}} went on a journey to the garden, planted a carrot seed, watered it, and waited. The next day, {{pet_name}} proudly pulled out a big, juicy carrot."
     },
     "he": {
-      "title": "יום הגינון של פאון",
-      "summary": "Faun has a strong רָעָב (hunger) for a sweet, crunchy treat. He decides to become a gardener for a day, taking a סַל (basket) of tools out to the sunny גַּן (garden). He carefully buries a small זֶרַע (seed) in the dirt, waters it, and proudly harvests his very first home-grown גֶּזֶר (carrot)."
+      "title": "מסע לגן",
+      "summary": "{{pet_name}} יצא למסע בגן, חפר חור, שתל גזר, השקה אותו וחיכה לצמיחה. למחרת, קטף {{pet_name}} גזר גדול מהאדמה."
     }
   },
   "review": {
-    "summary": "stale",
+    "summary": "generated",
     "publish": "draft"
   },
   "generation": {
@@ -29,14 +29,22 @@
   },
   "summary_generation": {
     "en": {
-      "model": "legacy-migration",
-      "prompt_version": "legacy-migration-v1",
-      "generated_at": "2026-05-21T03:46:25.346634"
+      "model": "aya-expanse:8b",
+      "prompt_version": "summary-v1",
+      "generated_at": "2026-12-12T22:06:59Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",
+      "source_digest": "b429d7604d1cb89b5ffc9e7ab2e97c76836b412bd99c562e9744ca8c7a82bc81"
     },
     "he": {
-      "model": "legacy-migration",
-      "prompt_version": "legacy-migration-v1",
-      "generated_at": "2026-05-21T03:46:25.346634"
+      "model": "aya-expanse:8b",
+      "prompt_version": "summary-v1",
+      "generated_at": "2026-12-12T22:07:00Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",
+      "source_digest": "8881d308ea3a875989a4d5755a465741c646c441f0b789a856b243a0e8ee954b"
     }
   }
 }

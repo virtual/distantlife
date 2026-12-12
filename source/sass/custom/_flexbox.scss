@@ -3,6 +3,7 @@
 // Flexbox SASS mixins
 // The spec: http://www.w3.org/TR/css3-flexbox
 // --------------------------------------------------
+@use 'sass:meta';
 
 // Flexbox display
 @mixin flexbox {
@@ -32,7 +33,7 @@
 
   // Box-Flex only supports a flex-grow value so lets grab the
   // first item in the list and just return that.
-  @if type-of($fg) == 'list' {
+  @if meta.type-of($fg) == 'list' {
     $fg-boxflex: nth($fg, 1);
   }
 
