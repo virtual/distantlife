@@ -393,7 +393,10 @@ def _check_hebrew_text(
 ) -> None:
     if not text.strip():
         return
-    if LATIN_LETTERS.search(text):
+    # The pet-name placeholder is ASCII and substituted at runtime; validate
+    # the sentence without it so it is not mistaken for Latin text.
+    stripped = text.replace(PET_NAME_TOKEN, " ")
+    if LATIN_LETTERS.search(stripped):
         report.add(
             ValidationIssue(
                 code="hebrew_latin_text",

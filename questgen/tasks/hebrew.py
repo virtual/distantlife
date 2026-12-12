@@ -88,7 +88,9 @@ def translate_hebrew(
     stale_only: bool = False,
     max_attempts: int | None = None,
 ) -> HebrewTranslation:
-    """Translate missing or stale sentences, preserving keys and array order."""
+    """Translate missing or stale sentences as close to the original sentence as possible, 
+    output language should only include the language translated to, 
+    all other languages should not be used; preserve keys and array order."""
     if episode.review.english != "approved":
         report = ValidationReport()
         report.error(
@@ -379,22 +381,25 @@ def _check_variant(text: str, report: ValidationReport, path: str) -> None:
     if not text.strip():
         report.error("empty_hebrew_variant", "the Hebrew variant is empty", path=path)
         return
-    if has_latin_letters(text):
+    # The pet-name placeholder is ASCII and contains braces.  It is valid
+    # content and is substituted at runtime, so validate the sentence without it.
+    stripped = text.replace(PET_NAME_TOKEN, " ")
+    if has_latin_letters(stripped):
         report.error(
             "hebrew_latin_text",
-            "Hebrew text contains Latin letters or transliteration",
+            "Hebrew text contains Latin letters or transliteration: " + text,
             path=path,
         )
-    if has_parenthetical(text):
+    if has_parenthetical(stripped):
         report.error(
             "hebrew_parenthetical",
-            "Hebrew text contains a parenthetical gloss",
+            "Hebrew text contains a parenthetical gloss: " + text,
             path=path,
         )
-    if not has_hebrew_letters(text):
+    if not has_hebrew_letters(stripped):
         report.error(
             "hebrew_missing_letters",
-            "the variant does not contain Hebrew letters",
+            "the variant does not contain Hebrew letters: " + text,
             path=path,
         )
 

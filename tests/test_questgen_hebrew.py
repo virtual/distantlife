@@ -269,6 +269,18 @@ class HebrewValidationTestCase(unittest.TestCase):
 
         self.assertIn("hebrew_parenthetical", {issue.code for issue in report.errors})
 
+    def test_pet_name_placeholder_is_allowed(self):
+        episode = self.episode.model_copy(deep=True)
+        episode.sentences[0].variants.he.male = "{{pet_name}} היה רעב מאוד."
+        episode.sentences[0].variants.he.female = "{{pet_name}} הייתה רעבה מאוד."
+
+        report = validate_hebrew_sentences(episode.sentences, episode, TARGETS)
+
+        codes = {issue.code for issue in report.errors}
+        self.assertNotIn("hebrew_latin_text", codes)
+        self.assertNotIn("hebrew_parenthetical", codes)
+        self.assertNotIn("hebrew_missing_letters", codes)
+
     def test_missing_variants_are_errors(self):
         episode = self.episode.model_copy(deep=True)
         episode.sentences[0].variants.he = None

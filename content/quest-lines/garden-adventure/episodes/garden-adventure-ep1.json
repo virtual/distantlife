@@ -5,7 +5,7 @@
     "en": "The Empty Basket",
     "he": "הסל הריק"
   },
-  "storyline_en": "{{pet_name}} was very hungry. He took a basket of tools. Faun dug a small hole. He put the seed in the dirt. Faun watered the seed. He waited for the carrot to grow. {{pet_name}} pulled out a big carrot.",
+  "storyline_en": "{{pet_name}} was very hungry. He took a large basket of tools to the garden. He dug a small hole. He put the seed in the dirt. Then, {{pet_name}} watered the seed. He waited for the carrot to grow. The next day, {{pet_name}} pulled out a big carrot.",
   "characters": [
     {
       "name": "{{pet_name}}",
@@ -38,8 +38,8 @@
           "female": "{{pet_name}} was very hungry."
         },
         "he": {
-          "male": "הוא היה רעב מאוד.",
-          "female": "היא היה רעב מאוד."
+          "male": "{{pet_name}} היה רעב מאוד.",
+          "female": "{{pet_name}} הייתה רעבה מאוד."
         }
       },
       "hebrew_stale": false
@@ -48,12 +48,12 @@
       "key": "s2",
       "variants": {
         "en": {
-          "male": "He took a basket of tools.",
-          "female": "She took a basket of tools."
+          "male": "He took a large basket to the garden.",
+          "female": "She took a large basket to the garden."
         },
         "he": {
-          "male": "הוא לקח סל של כלים.",
-          "female": "היא לקחה סל של כלי."
+          "male": "הוא לקח סל גדול לגן.",
+          "female": "היא לקחה סל גדול לגן."
         }
       },
       "hebrew_stale": false
@@ -62,12 +62,12 @@
       "key": "s3",
       "variants": {
         "en": {
-          "male": "Faun dug a small hole.",
+          "male": "He dug a small hole.",
           "female": "She dug a small hole."
         },
         "he": {
-          "male": "הוא חפר בור קטן.",
-          "female": "היא חפרה בור קטן."
+          "male": "הוא חפר חור קטן",
+          "female": "היא חפרה חור קטן"
         }
       },
       "hebrew_stale": false
@@ -80,8 +80,8 @@
           "female": "She put the seed in the dirt."
         },
         "he": {
-          "male": "הוא השתיל את הזרע באדמה.",
-          "female": "היא הכניסה את הזרע לאדמה."
+          "male": "הוא הניח את הזרע באדמה",
+          "female": "היא הניחה את הזרע באדמה"
         }
       },
       "hebrew_stale": false
@@ -90,12 +90,12 @@
       "key": "s5",
       "variants": {
         "en": {
-          "male": "Faun watered the seed.",
-          "female": "She watered the seed."
+          "male": "Then, {{pet_name}} watered the seed.",
+          "female": "Then, {{pet_name}} watered the seed."
         },
         "he": {
-          "male": "הוא השתיל את הזרע.",
-          "female": "היא השקתה את הזרע."
+          "male": "אז {{pet_name}} השקה את הזרע.",
+          "female": "אז {{pet_name}} השקתה את הזרע."
         }
       },
       "hebrew_stale": false
@@ -108,8 +108,8 @@
           "female": "She waited for the carrot to grow."
         },
         "he": {
-          "male": "הוא החכיר לקרניות לצמוח.",
-          "female": "היא המתינה לגדלת השורק."
+          "male": "הוא חיכה שהגזר יגדל.",
+          "female": "היא חיכתה שהגזר יגדל."
         }
       },
       "hebrew_stale": false
@@ -118,12 +118,12 @@
       "key": "s7",
       "variants": {
         "en": {
-          "male": "{{pet_name}} pulled out a big carrot.",
-          "female": "She pulled out a big carrot."
+          "male": "The next day, {{pet_name}} pulled out a big carrot.",
+          "female": "The next day, {{pet_name}} pulled out a big carrot."
         },
         "he": {
-          "male": "הוא הוציא גזר גדול.",
-          "female": "היא הוצאה גזר גדול."
+          "male": "למחרת, {{pet_name}} משך גזר גדול מהאדמה.",
+          "female": "למחרת, {{pet_name}} משכה גזר גדול מהאדמה."
         }
       },
       "hebrew_stale": false
@@ -220,22 +220,28 @@
     }
   },
   "review": {
-    "english": "reviewed",
-    "hebrew": "reviewed",
+    "english": "approved",
+    "hebrew": "approved",
     "quiz": {
-      "en": "generated",
-      "he": "generated"
+      "en": "stale",
+      "he": "stale"
     }
   },
   "generation": {
-    "model": "legacy-migration",
-    "prompt_version": "legacy-migration-v1",
-    "generated_at": "2026-05-21T03:46:25.346634"
+    "model": "qwen3:8b",
+    "prompt_version": "english-v1",
+    "generated_at": "2026-12-12T03:23:07Z",
+    "temperature": 0.2,
+    "seed": 42,
+    "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
   },
   "hebrew_generation": {
-    "model": "legacy-migration",
-    "prompt_version": "legacy-migration-v1",
-    "generated_at": "2026-05-21T03:46:25.346634"
+    "model": "aya-expanse:8b",
+    "prompt_version": "hebrew-v1",
+    "generated_at": "2026-12-12T16:16:36Z",
+    "temperature": 0.2,
+    "seed": 42,
+    "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e"
   },
   "quiz_generation": {
     "en": {

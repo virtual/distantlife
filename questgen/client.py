@@ -112,6 +112,9 @@ class OllamaClient:
                 {"role": "user", "content": user},
             ],
             "stream": False,
+            # Reasoning models can spend the whole context on thinking and
+            # return an empty message.  These calls need structured JSON only.
+            "think": False,
         }
         if schema is not None:
             payload["format"] = schema
@@ -127,6 +130,12 @@ class OllamaClient:
         message = data.get("message") if isinstance(data, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str) or not content.strip():
+            thinking = message.get("thinking") if isinstance(message, dict) else None
+            if isinstance(thinking, str) and thinking.strip():
+                raise LLMResponseError(
+                    "Ollama /api/chat returned reasoning but no message content; "
+                    "disable thinking or increase the model context"
+                )
             raise LLMResponseError("Ollama /api/chat response is missing message content")
 
         try:

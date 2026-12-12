@@ -492,6 +492,8 @@ In `application.py` and `helpers.py`:
 - `resolve_canonical_sense_id` remains the compatibility helper for legacy input, but new authoring stores sense IDs only.
 - A target may be pinned to a sentence key (`sentence_key`) or left free for the episode.
 - Missing target vocabulary is created as a draft in the vocabulary lifecycle. Drafts are usable for generation but block publishing until published.
+- A target that only has one language form is usable when generating or approving that language; publishing still requires both forms. Missing forms are warnings during authoring and errors at the publish gate.
+- The vocabulary editor can create the missing translation and link both senses in one step.
 - The admin review queue surfaces generated vocabulary drafts with accept, edit, reject, or merge actions.
 - Publish is blocked if any target is still draft or review.
 
@@ -681,7 +683,7 @@ Environment overrides (`QUESTGEN_MODELS_HEBREW=...`) make it easy to test a mode
 - The UI keeps a content hash/version and rejects stale saves.
 - If a job crashes, the episode JSON remains unchanged; the job can be retried.
 - Job status, progress, and errors are stored in SQLite.
-- Run the Flask app and the worker on the same operating system. The queue is a SQLite file, and sharing it between Windows and WSL (a `/mnt/<drive>` path) makes SQLite fail intermittently with `disk I/O error`; the queue therefore uses the portable rollback journal instead of WAL.
+- Run the Flask app and the worker on the same operating system. The queue is a SQLite file on disk; a worker in WSL and an app on Windows share it through the `/mnt/<drive>` 9p mount, and SQLite cannot coordinate locks or WAL shared memory across the two kernels. The symptom is an intermittent `disk I/O error` when the worker connects or writes. The queue uses the portable rollback journal and a busy timeout so it works on DrvFs, but it still assumes a single OS.
 - Generation survives page navigation and app restarts.
 - Raw model responses are stored under `.local/questgen/runs/` for debugging and are gitignored.
 

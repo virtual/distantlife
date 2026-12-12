@@ -120,6 +120,23 @@ class LineValidationTestCase(unittest.TestCase):
         issue = next(issue for issue in report.errors if issue.code == "hebrew_latin_text")
         self.assertEqual(f"{EPISODE_ONE}:sentences[0].variants.he.male", issue.path)
 
+    def test_approved_hebrew_allows_pet_name_placeholder(self):
+        def change(episode):
+            episode["sentences"][0]["variants"]["he"]["male"] = (
+                "{{pet_name}} היה רעב מאוד."
+            )
+            episode["sentences"][0]["variants"]["he"]["female"] = (
+                "{{pet_name}} הייתה רעבה מאוד."
+            )
+
+        self.edit(EPISODE_ONE, change)
+
+        report = validate_line_directory(self.line_dir)
+
+        self.assertNotIn(
+            "hebrew_latin_text", {issue.code for issue in report.errors}
+        )
+
     def test_approved_hebrew_summary_rejects_latin_letters(self):
         def change(line):
             line["locales"]["he"]["summary"] = "פאון loves גינון."
@@ -130,6 +147,18 @@ class LineValidationTestCase(unittest.TestCase):
 
         issue = next(issue for issue in report.errors if issue.code == "hebrew_latin_text")
         self.assertEqual("locales.he.summary", issue.path)
+
+    def test_approved_hebrew_summary_allows_pet_name_placeholder(self):
+        def change(line):
+            line["locales"]["he"]["summary"] = "{{pet_name}} אוהב גינון."
+
+        self.edit("line.json", change)
+
+        report = validate_line_directory(self.line_dir)
+
+        self.assertNotIn(
+            "hebrew_latin_text", {issue.code for issue in report.errors}
+        )
 
     def test_schema_errors_have_a_field_path(self):
         def change(line):

@@ -64,6 +64,24 @@
   <section class="quest-admin-card">
     <h2>Summary review</h2>
     <p>A summary must be approved before publishing.</p>
+    <p class="quest-admin-muted">
+      Each summary is generated from the approved episode stories in the same
+      language. The Hebrew summary is not translated from the English summary:
+      approve every episode's English story, then its Hebrew story, before
+      generating that language's summary.
+    </p>
+    {% for locale, readiness in summary_readiness.items() %}
+    {% if not readiness.ready %}
+    <p class="quest-admin-issue-warning">
+      <strong>{{ 'English' if locale == 'en' else 'Hebrew' }} summary blocked:</strong>
+      approve
+      {% for episode_id in readiness.blocked %}
+      <a href="{{ url_for('quest_admin.episode_editor', line_id=line.quest_line_id, episode_id=episode_id) }}">{{ episode_id }}</a>{% if not loop.last %}, {% endif %}
+      {% endfor %}
+      first.
+    </p>
+    {% endif %}
+    {% endfor %}
     <form method="post" action="{{ url_for('quest_admin.approve_line_summary', line_id=line.quest_line_id) }}" class="quest-admin-inline-form">
       {{ csrf_field() }}
       <input type="hidden" name="expected_hash" value="{{ expected_hash }}">

@@ -2380,6 +2380,32 @@ def admin_vocabulary_create():
     pos_options = db.execute("SELECT id, type FROM word_type ORDER BY type ASC").fetchall()
     state_options = ["draft", "review", "approved", "published", "archived"]
 
+    # ``link_lemma_id`` lets the vocabulary editor create the missing side of a
+    # translation pair in one step.  The new sense is linked to the source
+    # sense (both directions) as soon as it is created.
+    link_lemma_id = request.values.get("link_lemma_id", type=int)
+    link_source = None
+    if link_lemma_id:
+        link_source = db.execute(
+            """
+            SELECT l.id AS lemma_id,
+                   l.language_id,
+                   lang.name AS language_name,
+                   lang.charcode AS lang_code,
+                   lf.value AS lemma_value,
+                   s.id AS sense_id
+            FROM lemma l
+            JOIN lemma_form lf ON lf.lemma_id = l.id AND lf.is_primary = 1
+            JOIN sense s ON s.lemma_id = l.id AND s.is_primary = 1
+            LEFT JOIN languages lang ON lang.id = l.language_id
+            WHERE l.id = ?
+            LIMIT 1
+            """,
+            (link_lemma_id,),
+        ).fetchone()
+        if link_source is None:
+            link_lemma_id = None
+
     def render_create(**overrides):
         context = {
             "languages": languages,
@@ -2389,11 +2415,13 @@ def admin_vocabulary_create():
             "lemma_value": "",
             "vocalization": "",
             "definition": "",
-            "language_id": 0,
+            "language_id": request.args.get("language_id", type=int) or 0,
             "pos_id": 0,
             "state": "draft",
             "image_path": "",
             "duplicate_matches": [],
+            "link_lemma_id": link_lemma_id,
+            "link_source": link_source,
         }
         context.update(overrides)
         return render_template("admin/vocabulary_create.html", **context)
@@ -2431,6 +2459,10 @@ def admin_vocabulary_create():
         ).fetchone()
         if language_row is None:
             flash("Invalid language.")
+            return render_create(**form_values)
+
+        if link_source is not None and int(link_source["language_id"]) == language_id:
+            flash("Choose a different language for the translation.")
             return render_create(**form_values)
 
         lang_code = language_row["charcode"] or ""
@@ -2497,10 +2529,25 @@ def admin_vocabulary_create():
                 ),
             )
 
-        db.execute(
+        new_sense_id = db.execute(
             "INSERT INTO sense (lemma_id, part_of_speech, is_primary, gloss) VALUES (?, ?, ?, ?)",
             (lemma_id, pos_id, 1, definition or None),
-        )
+        ).lastrowid
+
+        if link_source is not None:
+            source_sense_id = int(link_source["sense_id"])
+            for src_id, tgt_id in (
+                (source_sense_id, int(new_sense_id)),
+                (int(new_sense_id), source_sense_id),
+            ):
+                db.execute(
+                    """
+                    INSERT OR IGNORE INTO sense_translation
+                        (source_sense_id, target_sense_id, relation_type)
+                    VALUES (?, ?, 'exact')
+                    """,
+                    (src_id, tgt_id),
+                )
 
         if has_archived_at:
             db.execute(
@@ -2516,6 +2563,9 @@ def admin_vocabulary_create():
             db.execute("UPDATE lemma SET state = ? WHERE id = ?", (state, lemma_id))
 
         con.commit()
+        if link_source is not None:
+            flash("Vocabulary created and linked.")
+            return redirect(f"/admin/vocabulary/edit/{int(link_source['lemma_id'])}/")
         flash("Vocabulary created.")
         return redirect(f"/admin/vocabulary/edit/{lemma_id}/")
 

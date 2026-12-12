@@ -38,6 +38,11 @@
     <button type="button" disabled>Publish line</button>
     {% endif %}
 
+    <p class="quest-admin-muted">
+      <a href="{{ url_for('quest_admin.vocabulary_queue') }}">Review draft vocabulary</a>
+      · <a href="{{ url_for('quest_admin.jobs') }}">Job status</a>
+    </p>
+
     {% if published_order and not allow_reorder %}
     <div class="alert alert-primary alert-info" role="alert">
       <p>
@@ -66,14 +71,21 @@
 
 <section class="quest-admin-card">
   <h2>Validation results</h2>
-  {% if report.issues %}
-  <div class="alert alert-primary alert-warning" role="alert">
+  {% if issue_groups %}
+  {% for group in issue_groups %}
+  <div class="quest-admin-publish-group">
+    <h3>{% if group.url %}<a href="{{ group.url }}">{{ group.title }}</a>{% else %}{{ group.title }}{% endif %}</h3>
     <ul class="quest-admin-issues">
-      {% for issue in report.issues %}
-      <li class="quest-admin-issue-{{ issue.severity }}"><strong>{{ issue.severity }}</strong> {{ issue.message }}{% if issue.path %} <code>{{ issue.path }}</code>{% endif %}</li>
+      {% for issue in group.issues %}
+      <li class="quest-admin-issue-{{ issue.severity }}">
+        <strong>{{ issue.severity }}</strong> {{ issue.message }}
+        {% if issue.action_url %} · <a href="{{ issue.action_url }}">{{ issue.action_label }}</a>{% endif %}
+        {% if issue.path %} <code>{{ issue.path }}</code>{% endif %}
+      </li>
       {% endfor %}
     </ul>
   </div>
+  {% endfor %}
   {% else %}
   <p>No issues found.</p>
   {% endif %}

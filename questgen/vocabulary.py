@@ -191,8 +191,16 @@ def build_vocabulary_resolver(config: Config) -> SqliteVocabularyResolver | None
 def resolve_targets(
     resolver: VocabularyResolver | None,
     sense_ids: Sequence[int],
+    *,
+    strict: bool = False,
 ) -> tuple[list[VocabularyTarget], ValidationReport]:
-    """Resolve sense ids, reporting missing and unpublished vocabulary."""
+    """Resolve sense ids, reporting missing and unpublished vocabulary.
+
+    Missing English or Hebrew forms are warnings by default so an author can
+    keep generating and reviewing with single-language draft targets.  Set
+    ``strict=True`` at the publish gate, where the runtime needs both
+    languages.
+    """
     report = ValidationReport()
     targets: list[VocabularyTarget] = []
     for sense_id in sense_ids:
@@ -212,18 +220,36 @@ def resolve_targets(
                 path=f"targets[sense_id={sense_id}]",
             )
         if not target.english:
-            report.error(
+            _missing_form(
+                report,
+                strict,
                 "target_vocabulary_english_missing",
                 f"target sense {sense_id} has no English form",
-                path=f"targets[sense_id={sense_id}]",
+                sense_id,
             )
         if not target.hebrew:
-            report.error(
+            _missing_form(
+                report,
+                strict,
                 "target_vocabulary_hebrew_missing",
                 f"target sense {sense_id} has no Hebrew form",
-                path=f"targets[sense_id={sense_id}]",
+                sense_id,
             )
     return targets, report
+
+
+def _missing_form(
+    report: ValidationReport,
+    strict: bool,
+    code: str,
+    message: str,
+    sense_id: int,
+) -> None:
+    path = f"targets[sense_id={sense_id}]"
+    if strict:
+        report.error(code, message, path=path)
+    else:
+        report.warning(code, message, path=path)
 
 
 __all__ = [

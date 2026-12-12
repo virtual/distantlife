@@ -39,7 +39,10 @@
     <input id="translation_search" name="translation_word" type="text" autocomplete="off" placeholder="Search {{ target_language['name'] }}…">
     <input id="translation_lemma_id" name="translation_lemma_id" type="hidden" value="">
     <ul id="translation-search-results" class="translation-search-results" hidden></ul>
-    <p class="help">Start typing a {{ target_language['name'] }} word, then choose a result. Leave blank to keep existing links.</p>
+    <p class="help">
+      Start typing a {{ target_language['name'] }} word, then choose a result. Leave blank to keep existing links.
+      <a href="/admin/vocabulary/create/?link_lemma_id={{ lemma['lemma_id'] }}&amp;language_id={{ target_language['id'] }}">Create and link a new {{ target_language['name'] }} word</a>.
+    </p>
   </div>
   {% endif %}
 

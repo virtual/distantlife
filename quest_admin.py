@@ -197,6 +197,57 @@ def _target_map(
     return {target.sense_id: target for target in targets}, report
 
 
+_EPISODE_ISSUE_PATH = re.compile(
+    r"^episodes/(?P<episode_id>[^:.]+)\.json(?::(?P<field>.*))?$"
+)
+_SENSE_ISSUE_PATH = re.compile(r"sense_id=(?P<sense_id>\d+)")
+
+
+def _sense_lemma_ids(sense_ids: set[int]) -> dict[int, int]:
+    """Map sense ids to lemma ids so validation can link to the editor."""
+    if not sense_ids:
+        return {}
+    placeholders = ", ".join("?" for _ in sense_ids)
+    rows = get_db_connection().execute(
+        f"SELECT id, lemma_id FROM sense WHERE id IN ({placeholders})",
+        sorted(sense_ids),
+    ).fetchall()
+    return {int(row["id"]): int(row["lemma_id"]) for row in rows}
+
+
+def _episode_issue_action(
+    issue: ValidationIssue,
+    vocab_links: dict[int, str],
+) -> dict[str, str] | None:
+    """Point an episode validation issue at the control that fixes it."""
+    path = issue.path or ""
+    match = _SENSE_ISSUE_PATH.search(path)
+    if match is not None:
+        url = vocab_links.get(int(match.group("sense_id")))
+        if url is not None:
+            return {"url": url, "label": "Edit vocabulary"}
+
+    code = issue.code
+    if code.startswith("hebrew_") or code == "missing_hebrew_variant":
+        return {"url": "#hebrew", "label": "Review Hebrew"}
+    if code.startswith("quiz_"):
+        return {"url": "#quiz", "label": "Review quiz"}
+    if code.startswith("target_vocabulary"):
+        return None
+    if code.startswith(
+        ("english_", "target_", "sentence_", "too_few_sentences", "missing_")
+    ):
+        return {"url": "#english", "label": "Review English"}
+    if code == "not_approved":
+        if issue.message.startswith("Hebrew"):
+            return {"url": "#hebrew", "label": "Review Hebrew"}
+        if "quiz" in issue.message:
+            return {"url": "#quiz", "label": "Review quiz"}
+        if issue.message.startswith("English"):
+            return {"url": "#english", "label": "Review English"}
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Validation helpers
 # ---------------------------------------------------------------------------
@@ -238,15 +289,69 @@ def _episode_prefix(episode_id: str) -> str:
     return f"episodes/{episode_id}.json"
 
 
+def _approval_gate_report(
+    config: Config,
+    bundle: LineBundle,
+    episode: Episode,
+    locale: str,
+) -> ValidationReport:
+    """Mirror the approval route so the UI can disable the right button."""
+    prefix = _episode_prefix(episode.episode_id)
+    report = ValidationReport()
+    check_episode(episode, bundle.line, report, prefix=prefix)
+    targets, target_report = _resolve_targets(config, episode)
+    report.extend(target_report.issues)
+    if not target_report.errors:
+        if locale == "en":
+            _append_prefixed(
+                report,
+                validate_english_sentences(
+                    episode.sentences,
+                    episode,
+                    targets,
+                    enforce_sentence_count=True,
+                ).issues,
+                prefix,
+            )
+        else:
+            _append_prefixed(
+                report,
+                validate_hebrew_sentences(
+                    episode.sentences,
+                    episode,
+                    targets,
+                    require_complete=True,
+                ).issues,
+                prefix,
+            )
+    return _dedupe(report)
+
+
 def _display_report(
     config: Config,
     bundle: LineBundle,
     episode: Episode,
 ) -> ValidationReport:
     report = ValidationReport()
-    check_episode(episode, bundle.line, report, prefix=_episode_prefix(episode.episode_id))
-    _, target_report = _resolve_targets(config, episode)
+    prefix = _episode_prefix(episode.episode_id)
+    check_episode(episode, bundle.line, report, prefix=prefix)
+    targets, target_report = _resolve_targets(config, episode)
     report.extend(target_report.issues)
+    _append_prefixed(
+        report,
+        validate_english_sentences(
+            episode.sentences,
+            episode,
+            targets,
+            enforce_sentence_count=True,
+        ).issues,
+        prefix,
+    )
+    _append_prefixed(
+        report,
+        validate_hebrew_sentences(episode.sentences, episode, targets).issues,
+        prefix,
+    )
     for locale in LOCALES:
         quiz = episode.quizzes.en if locale == "en" else episode.quizzes.he
         if quiz.questions:
@@ -488,6 +593,14 @@ def line_editor(line_id: str):
     store = _store(config)
     active_summary = _active_job(store, line_id)
     episode_rows = []
+    summary_readiness = {}
+    for locale, field in (("en", "english"), ("he", "hebrew")):
+        blocked = [
+            episode_id
+            for episode_id in bundle.line.episode_order
+            if getattr(bundle.episodes[episode_id].review, field) != "approved"
+        ]
+        summary_readiness[locale] = {"ready": not blocked, "blocked": blocked}
     for episode_id in bundle.line.episode_order:
         episode = bundle.episodes[episode_id]
         report = _display_report(config, bundle, episode)
@@ -503,6 +616,7 @@ def line_editor(line_id: str):
         "admin/quest_line.html",
         line=bundle.line,
         episodes=episode_rows,
+        summary_readiness=summary_readiness,
         pet_types=_pet_types(),
         expected_hash=file_content_hash(bundle.line_path),
         summary_job=active_summary,
@@ -716,7 +830,23 @@ def episode_editor(line_id: str, episode_id: str):
     store = _store(config)
     active = _active_job(store, line_id, episode_id)
     report = _display_report(config, bundle, episode)
+    english_gate = _approval_gate_report(config, bundle, episode, "en")
+    hebrew_gate = _approval_gate_report(config, bundle, episode, "he")
     target_map, target_report = _target_map(config, episode)
+    target_sense_ids = {target.sense_id for target in episode.targets}
+    lemma_by_sense = _sense_lemma_ids(target_sense_ids)
+    vocab_links = {
+        sense_id: url_for("admin_vocabulary_edit", lemma_id=lemma_id)
+        for sense_id, lemma_id in lemma_by_sense.items()
+    }
+    issue_rows = [
+        (issue, _episode_issue_action(issue, vocab_links))
+        for issue in report.issues
+    ]
+    target_issue_rows = [
+        (issue, _episode_issue_action(issue, vocab_links))
+        for issue in target_report.issues
+    ]
     quiz_json = {
         locale: json.dumps(
             (
@@ -734,6 +864,11 @@ def episode_editor(line_id: str, episode_id: str):
         report=report,
         target_map=target_map,
         target_report=target_report,
+        vocab_links=vocab_links,
+        issue_rows=issue_rows,
+        target_issue_rows=target_issue_rows,
+        english_blocked=bool(english_gate.errors),
+        hebrew_blocked=bool(hebrew_gate.errors),
         quiz_json=quiz_json,
         active_job=active,
         locked=active is not None,
@@ -1347,6 +1482,84 @@ def cancel_job(job_id: int):
 # ---------------------------------------------------------------------------
 
 
+def _publish_issue_groups(
+    line_id: str,
+    bundle: LineBundle,
+    report,
+) -> list[dict[str, Any]]:
+    """Attach an actionable link to each publish issue, grouped by episode."""
+    sense_ids = {
+        int(match.group("sense_id"))
+        for issue in report.issues
+        if (match := _SENSE_ISSUE_PATH.search(issue.path or ""))
+    }
+    lemma_by_sense = _sense_lemma_ids(sense_ids)
+
+    groups: dict[str, dict[str, Any]] = {}
+    for episode_id in bundle.line.episode_order:
+        episode = bundle.episodes[episode_id]
+        groups[episode_id] = {
+            "episode_id": episode_id,
+            "title": episode.title.en or episode_id,
+            "url": url_for(
+                "quest_admin.episode_editor",
+                line_id=line_id,
+                episode_id=episode_id,
+            ),
+            "issues": [],
+        }
+    groups[""] = {
+        "episode_id": None,
+        "title": "Line",
+        "url": url_for("quest_admin.line_editor", line_id=line_id),
+        "issues": [],
+    }
+
+    for issue in report.issues:
+        path = issue.path or ""
+        episode_id = ""
+        match = _EPISODE_ISSUE_PATH.match(path)
+        if match and match.group("episode_id") in bundle.episodes:
+            episode_id = match.group("episode_id")
+
+        action_url = None
+        action_label = None
+
+        sense_match = _SENSE_ISSUE_PATH.search(path)
+        if sense_match:
+            lemma_id = lemma_by_sense.get(int(sense_match.group("sense_id")))
+            if lemma_id is not None:
+                action_url = url_for("admin_vocabulary_edit", lemma_id=lemma_id)
+                action_label = "Edit vocabulary"
+
+        if action_url is None and episode_id:
+            anchor = ""
+            if issue.code == "quiz_type_missing":
+                anchor = "#quiz"
+            elif issue.code == "not_approved":
+                if issue.message.startswith("Hebrew"):
+                    anchor = "#hebrew"
+                elif "quiz" in issue.message:
+                    anchor = "#quiz"
+                elif issue.message.startswith("English"):
+                    anchor = "#english"
+            action_url = groups[episode_id]["url"] + anchor
+            action_label = "Open episode"
+
+        groups[episode_id]["issues"].append(
+            {
+                "severity": issue.severity,
+                "code": issue.code,
+                "message": issue.message,
+                "path": issue.path,
+                "action_url": action_url,
+                "action_label": action_label,
+            }
+        )
+
+    return [group for group in groups.values() if group["issues"]]
+
+
 @bp.get("/<line_id>/publish/")
 @login_required
 @admin_required
@@ -1392,6 +1605,7 @@ def publish_screen(line_id: str):
         "admin/quest_publish.html",
         line=bundle.line,
         report=report,
+        issue_groups=_publish_issue_groups(line_id, bundle, report),
         summary=summary,
         preview=preview,
         preview_error=preview_error,

@@ -7,6 +7,13 @@
 
 <form method="post" action="/admin/vocabulary/create/">
   {{ csrf_field() }}
+  <input type="hidden" name="link_lemma_id" value="{{ link_lemma_id or '' }}">
+  {% if link_source %}
+  <div class="alert alert-primary" role="alert">
+    Creating a new <strong>{{ link_source['language_name'] or link_source['lang_code'] }}</strong>
+    word for “{{ link_source['lemma_value'] }}”. It will be linked automatically.
+  </div>
+  {% endif %}
   <div>
     <label for="lemma_value">Primary form</label><br>
     <input id="lemma_value" name="lemma_value" type="text" value="{{ lemma_value or '' }}" required>

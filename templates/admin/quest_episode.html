@@ -30,8 +30,12 @@
 <section class="quest-admin-card quest-admin-issues">
   <h2>Validation</h2>
   <ul>
-    {% for issue in report.issues %}
-    <li class="quest-admin-issue-{{ issue.severity }}"><strong>{{ issue.severity }}</strong> {{ issue.message }}{% if issue.path %} <code>{{ issue.path }}</code>{% endif %}</li>
+    {% for issue, action in issue_rows %}
+    <li class="quest-admin-issue-{{ issue.severity }}">
+      <strong>{{ issue.severity }}</strong> {{ issue.message }}
+      {% if action %} · <a href="{{ action.url }}">{{ action.label }}</a>{% endif %}
+      {% if issue.path %} <code>{{ issue.path }}</code>{% endif %}
+    </li>
     {% endfor %}
   </ul>
 </section>
@@ -141,22 +145,29 @@
 
     <h3>Vocabulary targets</h3>
     <p class="quest-admin-muted">Targets use canonical sense IDs. Pin a target to one sentence key when it must appear there.</p>
-    {% if target_report.errors %}
+    {% if target_report.issues %}
     <ul>
-      {% for issue in target_report.errors %}<li class="quest-admin-issue-error">{{ issue.message }}</li>{% endfor %}
+      {% for issue, action in target_issue_rows %}
+      <li class="quest-admin-issue-{{ issue.severity }}">
+        {{ issue.message }}
+        {% if action %} · <a href="{{ action.url }}">{{ action.label }}</a>{% endif %}
+      </li>
+      {% endfor %}
     </ul>
     {% endif %}
     <table class="table quest-admin-table">
-      <thead><tr><th>Sense id</th><th>English</th><th>Hebrew</th><th>State</th><th>Sentence</th></tr></thead>
+      <thead><tr><th>Sense id</th><th>English</th><th>Hebrew</th><th>State</th><th>Sentence</th><th>Vocabulary</th></tr></thead>
       <tbody>
         {% for target in episode.targets %}
         {% set resolved = target_map.get(target.sense_id) %}
+        {% set edit_url = vocab_links.get(target.sense_id) %}
         <tr>
           <td><input type="number" name="target_sense_id" min="1" value="{{ target.sense_id }}" {% if locked %}disabled{% endif %}></td>
           <td>{{ resolved.english if resolved and resolved.english else '—' }}</td>
           <td dir="rtl">{{ resolved.hebrew if resolved and resolved.hebrew else '—' }}</td>
           <td>{% if resolved %}<span class="quest-admin-badge">{{ resolved.state }}</span>{% else %}<span class="quest-admin-badge quest-admin-badge-warning">missing</span>{% endif %}</td>
           <td><input type="text" name="target_sentence_key" value="{{ target.sentence_key or '' }}" placeholder="s1" {% if locked %}disabled{% endif %}></td>
+          <td>{% if edit_url %}<a href="{{ edit_url }}">Edit</a>{% else %}—{% endif %}</td>
         </tr>
         {% endfor %}
         {% for _ in range(2) %}
@@ -164,6 +175,7 @@
           <td><input type="number" name="target_sense_id" min="1" placeholder="sense id" {% if locked %}disabled{% endif %}></td>
           <td>—</td><td>—</td><td></td>
           <td><input type="text" name="target_sentence_key" placeholder="s1" {% if locked %}disabled{% endif %}></td>
+          <td></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -189,8 +201,8 @@
         {% for sentence in episode.sentences %}
         <tr>
           <td><input type="hidden" name="row_key" value="{{ sentence.key }}"><code>{{ sentence.key }}</code></td>
-          <td><textarea name="en_male_{{ sentence.key }}" rows="2" {% if locked %}disabled{% endif %}>{{ sentence.variants.en.male }}</textarea></td>
-          <td><textarea name="en_female_{{ sentence.key }}" rows="2" {% if locked %}disabled{% endif %}>{{ sentence.variants.en.female }}</textarea></td>
+          <td><textarea name="en_male_{{ sentence.key }}" rows="4" {% if locked %}disabled{% endif %}>{{ sentence.variants.en.male }}</textarea></td>
+          <td><textarea name="en_female_{{ sentence.key }}" rows="4" {% if locked %}disabled{% endif %}>{{ sentence.variants.en.female }}</textarea></td>
           <td>
             {% if sentence.variants.he %}
               {% if sentence.hebrew_stale %}<span class="quest-admin-badge quest-admin-badge-warning">stale</span>{% else %}<span class="quest-admin-badge">{{ episode.review.hebrew }}</span>{% endif %}
@@ -227,8 +239,8 @@
   <form method="post" action="{{ url_for('quest_admin.approve_english', line_id=line.quest_line_id, episode_id=episode.episode_id) }}" class="quest-admin-inline-form">
     {{ csrf_field() }}
     <input type="hidden" name="expected_hash" value="{{ expected_hash }}">
-    <button type="submit" {% if locked or report.errors %}disabled{% endif %}>Approve English</button>
-    {% if report.errors %}<span class="quest-admin-muted">Fix the hard validation errors first.</span>{% endif %}
+    <button type="submit" {% if locked or english_blocked %}disabled{% endif %}>Approve English</button>
+    {% if english_blocked %}<span class="quest-admin-muted">Fix the English validation errors first.</span>{% endif %}
   </form>
 </section>
 
@@ -246,8 +258,8 @@
         <tr>
           <td><input type="hidden" name="row_key" value="{{ sentence.key }}"><code>{{ sentence.key }}</code></td>
           <td class="quest-admin-muted">{{ sentence.variants.en.male }}</td>
-          <td><textarea name="he_male_{{ sentence.key }}" rows="2" dir="rtl" {% if locked %}disabled{% endif %}>{{ sentence.variants.he.male if sentence.variants.he else '' }}</textarea></td>
-          <td><textarea name="he_female_{{ sentence.key }}" rows="2" dir="rtl" {% if locked %}disabled{% endif %}>{{ sentence.variants.he.female if sentence.variants.he else '' }}</textarea></td>
+          <td><textarea name="he_male_{{ sentence.key }}" rows="4" dir="rtl" {% if locked %}disabled{% endif %}>{{ sentence.variants.he.male if sentence.variants.he else '' }}</textarea></td>
+          <td><textarea name="he_female_{{ sentence.key }}" rows="4" dir="rtl" {% if locked %}disabled{% endif %}>{{ sentence.variants.he.female if sentence.variants.he else '' }}</textarea></td>
           <td>{% if sentence.hebrew_stale %}<span class="quest-admin-badge quest-admin-badge-warning">stale</span>{% endif %}</td>
         </tr>
         {% endfor %}
@@ -261,7 +273,7 @@
   <form method="post" action="{{ url_for('quest_admin.approve_hebrew', line_id=line.quest_line_id, episode_id=episode.episode_id) }}" class="quest-admin-inline-form">
     {{ csrf_field() }}
     <input type="hidden" name="expected_hash" value="{{ expected_hash }}">
-    <button type="submit" {% if locked or report.errors or episode.review.english != 'approved' %}disabled{% endif %}>Approve Hebrew</button>
+    <button type="submit" {% if locked or hebrew_blocked or episode.review.english != 'approved' %}disabled{% endif %}>Approve Hebrew</button>
     {% if episode.review.english != 'approved' %}<span class="quest-admin-muted">English must be approved first.</span>{% endif %}
   </form>
 </section>

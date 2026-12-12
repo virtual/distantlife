@@ -7,19 +7,41 @@ cd "$ROOT_DIR"
 
 if [[ -n "${PYTHON:-}" ]]; then
   PYTHON_BIN="$PYTHON"
-elif [[ -x .venv/bin/python ]]; then
-  PYTHON_BIN=.venv/bin/python
-elif [[ -x venv/bin/python ]]; then
-  PYTHON_BIN=venv/bin/python
-elif [[ -x .venv/Scripts/python.exe ]]; then
-  PYTHON_BIN=.venv/Scripts/python.exe
-elif command -v python3 >/dev/null 2>&1; then
-  PYTHON_BIN=python3
-elif command -v python >/dev/null 2>&1; then
-  PYTHON_BIN=python
 else
-  echo "error: python not found on PATH" >&2
-  exit 1
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+      # Git Bash/Cygwin on Windows cannot execute the Linux .venv binary, so
+      # prefer a native Windows virtualenv when one exists.
+      if [[ -x .venv/Scripts/python.exe ]]; then
+        PYTHON_BIN=.venv/Scripts/python.exe
+      elif [[ -x venv/Scripts/python.exe ]]; then
+        PYTHON_BIN=venv/Scripts/python.exe
+      elif command -v python >/dev/null 2>&1; then
+        PYTHON_BIN=python
+      elif command -v python3 >/dev/null 2>&1; then
+        PYTHON_BIN=python3
+      else
+        echo "error: python not found on PATH" >&2
+        exit 1
+      fi
+      ;;
+    *)
+      if [[ -x .venv/bin/python ]]; then
+        PYTHON_BIN=.venv/bin/python
+      elif [[ -x venv/bin/python ]]; then
+        PYTHON_BIN=venv/bin/python
+      elif [[ -x .venv/Scripts/python.exe ]]; then
+        PYTHON_BIN=.venv/Scripts/python.exe
+      elif command -v python3 >/dev/null 2>&1; then
+        PYTHON_BIN=python3
+      elif command -v python >/dev/null 2>&1; then
+        PYTHON_BIN=python
+      else
+        echo "error: python not found on PATH" >&2
+        exit 1
+      fi
+      ;;
+  esac
 fi
 
 exec "$PYTHON_BIN" -m questgen "$@"

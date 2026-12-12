@@ -147,7 +147,11 @@ def _episode_targets(
         )
         return [], report
     try:
-        return resolve_targets(resolver, [target.sense_id for target in episode.targets])
+        return resolve_targets(
+            resolver,
+            [target.sense_id for target in episode.targets],
+            strict=True,
+        )
     finally:
         resolver.close()
 

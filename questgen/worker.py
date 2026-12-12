@@ -155,13 +155,16 @@ class Worker:
         raise JobExecutionError(f"unknown job kind: {job.kind}")
 
     def _run_english(self, job: Job) -> str:
+        """
+        Run an English generation job.
+        """
         if not job.episode_id:
             raise JobExecutionError("English jobs require an episode id")
         with episode_lock(self.config, job.episode_id, blocking=True):
             bundle, episode, episode_file = self._load_episode(job)
             if episode.review.english == "approved" and not _flag(job, "force"):
                 raise JobExecutionError(
-                    "English is approved; enqueue with force to replace it"
+                    "English is approved; select 'Replace' to regenerate it"
                 )
             episode_hash = file_content_hash(episode_file)
             line_hash = file_content_hash(bundle.line_path)
@@ -236,7 +239,7 @@ class Worker:
             bundle = self._load_line(job.line_id)
             if bundle.line.review.summary == "approved" and not _flag(job, "force"):
                 raise JobExecutionError(
-                    "summary is approved; enqueue with force to replace it"
+                    "Summary is already approved; select 'Replace an approved summary' to regenerate it"
                 )
 
             locales = self._locales(job)
@@ -283,7 +286,7 @@ class Worker:
                 )
                 if status == "approved" and not _flag(job, "force"):
                     raise JobExecutionError(
-                        f"{locale} quiz is approved; enqueue with force to replace it"
+                        f"{locale} quiz is approved; select 'Replace' to regenerate it"
                     )
 
             targets = self._targets(episode, required=False)

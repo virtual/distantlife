@@ -233,7 +233,7 @@ class WorkerTestCase(unittest.TestCase):
         finished = worker.process_one()
 
         self.assertEqual("failed", finished.state)
-        self.assertIn("force", finished.error)
+        self.assertIn("Replace", finished.error)
         self.assertEqual([], client.calls)
         self.assertEqual(before, read_json(self.line_dir / EPISODE_ONE))
 

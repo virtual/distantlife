@@ -483,6 +483,108 @@ class AdminRouteTestCase(unittest.TestCase):
         self.assertIn("admin-duplicate-panel", body)
         self.assertIn("admin-vocabulary-duplicates.js", body)
 
+    def test_admin_vocabulary_create_prefills_translation_link(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix()
+        source_id = self._create_temp_lemma(suffix, language_id=2, value_prefix="link-src")
+        try:
+            response = self.client.get(
+                "/admin/vocabulary/create/",
+                query_string={
+                    "link_lemma_id": str(source_id),
+                    "language_id": "1",
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+            body = response.get_data(as_text=True)
+            self.assertIn('name="link_lemma_id"', body)
+            self.assertIn("linked automatically", body)
+            self.assertIn('value="1" selected="selected"', body)
+        finally:
+            self._delete_temp_lemma(source_id)
+
+    def test_admin_vocabulary_create_links_new_translation(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix().lower()
+        noun_id = self._get_word_type_id("noun")
+        source_id = self._create_temp_lemma(
+            suffix,
+            language_id=1,
+            pos_id=noun_id,
+            value_prefix="link-src",
+        )
+        new_id = None
+        try:
+            response = self.client.post(
+                "/admin/vocabulary/create/",
+                data={
+                    "lemma_value": f"linked-{suffix}",
+                    "vocalization": "",
+                    "definition": "",
+                    "language_id": "2",
+                    "pos_id": str(noun_id),
+                    "link_lemma_id": str(source_id),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+            location = response.headers.get("Location", "")
+            self.assertIn(f"/admin/vocabulary/edit/{source_id}/", location)
+
+            row = self.db.execute(
+                "SELECT lemma_id FROM lemma_form WHERE value = ? LIMIT 1",
+                (f"linked-{suffix}",),
+            ).fetchone()
+            self.assertIsNotNone(row)
+            new_id = int(row["lemma_id"])
+            self.assertEqual(
+                2,
+                self._translation_link_count(
+                    self._primary_sense_id(source_id),
+                    self._primary_sense_id(new_id),
+                ),
+            )
+        finally:
+            if new_id is not None:
+                self._delete_temp_lemma(new_id)
+            self._delete_temp_lemma(source_id)
+
+    def test_admin_vocabulary_create_link_requires_other_language(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix().lower()
+        noun_id = self._get_word_type_id("noun")
+        source_id = self._create_temp_lemma(
+            suffix,
+            language_id=1,
+            pos_id=noun_id,
+            value_prefix="link-src",
+        )
+        try:
+            response = self.client.post(
+                "/admin/vocabulary/create/",
+                data={
+                    "lemma_value": f"same-lang-{suffix}",
+                    "vocalization": "",
+                    "definition": "",
+                    "language_id": "1",
+                    "pos_id": str(noun_id),
+                    "link_lemma_id": str(source_id),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("different language", response.get_data(as_text=True))
+            count = self.db.execute(
+                "SELECT COUNT(*) AS count FROM lemma_form WHERE value = ?",
+                (f"same-lang-{suffix}",),
+            ).fetchone()["count"]
+            self.assertEqual(0, int(count))
+        finally:
+            self._delete_temp_lemma(source_id)
+
     def test_admin_vocabulary_create_blocks_exact_duplicate(self):
         self._login_as(self.admin_id, self.admin_username)
 

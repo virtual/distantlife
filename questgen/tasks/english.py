@@ -181,12 +181,14 @@ def build_prompt_context(
     prompt_targets = []
     for target in episode.targets:
         resolved = by_sense.get(target.sense_id)
-        if resolved is None:
+        if resolved is None or not resolved.english:
+            # A target with no English form cannot be written into an English
+            # sentence yet; publishing still blocks on the missing form.
             continue
         prompt_targets.append(
             {
                 "sense_id": resolved.sense_id,
-                "english": resolved.english or "(missing English form)",
+                "english": resolved.english,
                 "hebrew": resolved.hebrew,
                 "sentence_key": target.sentence_key,
                 "slot": _target_slot(target.sentence_key, existing_keys),
