@@ -1808,6 +1808,14 @@ label {
   font-size: 14px;
   font-style: italic;
 }
+.form-group textarea {
+  min-height: 100px;
+  font-size: 18px;
+  font-family: "Karla", "Noto Sans Hebrew", sans-serif;
+}
+.form-group textarea.wide {
+  width: 100%;
+}
 
 form.centered {
   display: -webkit-box;
@@ -1936,6 +1944,9 @@ form + form {
 
 fieldset {
   width: 100%;
+}
+fieldset + fieldset {
+  margin-top: 32px;
 }
 
 select {

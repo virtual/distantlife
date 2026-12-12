@@ -36,6 +36,16 @@ label {
       }
     }
   }
+
+  textarea {
+    min-height: 100px;
+    font-size: $theme-font-size-base;
+    font-family: $theme-font-family;
+  }
+
+  textarea.wide {
+    width: 100%;
+  }
 }
 
 form.centered {
@@ -117,6 +127,10 @@ form + form {
 }
 fieldset {
   width: 100%;
+
+  + fieldset {
+    margin-top: $gutter * 2;
+  }
 }
 select {
   padding: $gutter * .25;
