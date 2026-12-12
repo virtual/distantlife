@@ -11,13 +11,12 @@
 
 <h1>{{ _('ui.my_pets') }}</h1>
 
-
 {% if (pets_owned|length) > 0 %}
   <div class="col-list row">
     {% for pet in pets_owned %}
 
     <div class="col-12">
-      {{ pet_summary(pet, active_pet_id=pet.active_pet_id) }}
+      {{ pet_summary(pet, active_pet_id=pet.active_pet_id, heading_level=2) }}
 
         <ul class="element-options">
           <li class="has-dropdown"><button class="btn-secondary" aria-haspopup="true">

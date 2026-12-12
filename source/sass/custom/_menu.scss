@@ -7,11 +7,9 @@
   @media (min-width: $screen-lg) {
     @include flex-direction(row);
   }
-  h1 {
+  .menu-logo {
     margin: 0;
     line-height: 0;
-  } 
-  .menu-logo {
     display: flex;
     width: 100%;
     padding: $gutter;

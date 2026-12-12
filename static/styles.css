@@ -872,11 +872,9 @@ header.header {
     flex-direction: row;
   }
 }
-.menu-container h1 {
+.menu-container .menu-logo {
   margin: 0;
   line-height: 0;
-}
-.menu-container .menu-logo {
   display: flex;
   width: 100%;
   padding: 16px;
@@ -1604,10 +1602,11 @@ button:hover, .btn:hover, button:focus, .btn:focus, button:active, .btn:active {
 }
 
 button.btn-sm, .btn.btn-sm {
-  padding: 12px 6px;
+  padding: 6px 12px;
   font-size: 1rem;
   min-height: 44px;
   min-width: 44px;
+  line-height: 2;
 }
 button .btn-lg, .btn .btn-lg {
   padding: 1rem 2rem;

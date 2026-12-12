@@ -63,11 +63,11 @@
   {% endfor %}
 {% endmacro %}
 
-{% macro pet_summary(pet, active_pet_id=None, image_alt=None, type_text=None, show_type=true, show_gender=true, show_progress=true, show_created=false, show_image=true) %}
+{% macro pet_summary(pet, active_pet_id=None, image_alt=None, type_text=None, show_type=true, show_gender=true, show_progress=true, show_created=false, show_image=true, heading_level=3) %}
   {% if show_image %}
     <img width="200" height="200" src="{{ url_for('static', filename=pet.imgsrc) }}" alt="{{ image_alt or pet.pet_type }}" />
   {% endif %}
-  <h3><span class="pet-name">{{ pet.name }}</span>  
+  <h{{heading_level}}><span class="pet-name">{{ pet.name }}</span>
     {% if show_gender and (pet.gender_label is defined or pet.gender_icon_class is defined) %}
       <span class="pet-gender">
         <span class="badge badge-info">
@@ -79,7 +79,7 @@
     {% if active_pet_id is not none and pet.id == active_pet_id %} 
       <span class="badge badge-success">{{ _('ui.active_pet') }}</span>
     {% endif %}
-  </h3>
+  </h{{heading_level}}>
   {% if show_type %}
     <p>{{ type_text or pet.pet_type }} <small>(#{{ pet.id }})</small></p>
   {% endif %}

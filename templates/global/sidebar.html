@@ -1,5 +1,6 @@
 {% from "./macros.html" import pet_summary with context %}
 <aside>
+  <h2 class="sr-only">Active Pet</h2>
   {% if (session.get("active_pet")) %}
   <div class="text-center mx-auto pet-box">
     <img width="200" height="200" src="{{ url_for('static', filename=session['active_pet']['imgsrc']) }}" alt="{{session['active_pet']['type']}}" />

@@ -348,7 +348,7 @@ msgstr "לוח משימות"
 
 #: templates/quests.html:11
 msgid "ui.quests.choose_adventure"
-msgstr "בחר את ההרפתקה הבאה עבור"
+msgstr "בחר את ההרפתקה הבאה"
 
 #: templates/quests.html:11
 msgid "ui.quests.your_pet"

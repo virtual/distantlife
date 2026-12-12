@@ -23,10 +23,11 @@ button, .btn {
   @extend %button;
 
   &.btn-sm {
-    padding: ($button-padding * 1.5) ($button-padding * .75);
+    padding: ($button-padding * .75) ($button-padding * 1.5);
     font-size: 1rem;
     min-height: 44px;
     min-width: 44px;
+    line-height: 2;
   }  
   .btn-lg {
     padding: 1rem 2rem; 

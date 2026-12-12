@@ -9,7 +9,7 @@
 <h1>{{ _('ui.quests.quest_board') }}</h1>
 <section class="quest-board-hero card">
   <div class="quest-board-hero-copy">
-    <h2>{{ _('ui.quests.choose_adventure') }} {{ active_pet.name if active_pet else _('ui.quests.your_pet') }}</h2>
+    <h2>{{ _('ui.quests.choose_adventure') }}</h2>
     {% if active_pet %}
       <p class="lead">{{ _('ui.quests.active_pet_intro').format(pet_name=active_pet.name) }} {{ _('ui.quests.open_quest_intro') }}</p>
     {% else %}
