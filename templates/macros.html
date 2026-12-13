@@ -64,6 +64,7 @@
 {% endmacro %}
 
 {% macro pet_summary(pet, active_pet_id=None, image_alt=None, type_text=None, show_type=true, show_gender=true, show_progress=true, show_created=false, show_image=true, heading_level=3) %}
+  {% set heading_level = heading_level if heading_level in [1, 2, 3, 4, 5, 6] else 3 %}
   {% if show_image %}
     <img width="200" height="200" src="{{ url_for('static', filename=pet.imgsrc) }}" alt="{{ image_alt or pet.pet_type }}" />
   {% endif %}
