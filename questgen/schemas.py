@@ -203,7 +203,7 @@ class CountSequenceQuestion(AuthoringModel):
     type: Literal["count_sequence"]
     sentence_id: str | None = Field(default=None, pattern=SENTENCE_KEY_PATTERN)
     prompt: Prompt
-    options: list[str] = Field(min_length=2)
+    options: list[list[str]] = Field(min_length=2)
     answer: list[str] = Field(min_length=2)
 
 

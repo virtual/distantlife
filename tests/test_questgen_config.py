@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -158,12 +159,19 @@ content = "file-content"
                 with self.assertRaises(ConfigError):
                     load_config(root=self.root, environ={})
 
+    @unittest.skipUnless(
+        os.name == "posix",
+        "POSIX absolute paths are not absolute on Windows",
+    )
     def test_absolute_paths_are_preserved(self):
         self.write_config('[paths]\ncontent = "/tmp/questgen-content"\n')
 
         config = load_config(root=self.root, environ={})
 
-        self.assertEqual(Path("/tmp/questgen-content"), config.resolve(config.paths.content))
+        self.assertEqual(
+            Path("/tmp/questgen-content").resolve(),
+            config.resolve(config.paths.content),
+        )
 
     def test_models_required_is_unique_and_ordered(self):
         models = ModelsConfig(

@@ -257,8 +257,12 @@ class PublishTestCase(unittest.TestCase):
         self.assertIn("stale_hebrew", {i.code for i in report.errors})
 
     def test_draft_target_vocabulary_gate(self):
-        with sqlite3.connect(self.db_path) as db:
+        db = sqlite3.connect(self.db_path)
+        try:
             db.execute("UPDATE lemma SET state = 'draft' WHERE id = 140")
+            db.commit()
+        finally:
+            db.close()
         report = validate_publish(self.config, self._bundle())
         self.assertIn(
             "target_vocabulary_not_published",

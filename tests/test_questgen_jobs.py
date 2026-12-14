@@ -3,6 +3,7 @@ from __future__ import annotations
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from questgen.jobs import ActiveJobExists, JobStore, JobStoreError
@@ -219,11 +220,12 @@ class JobStoreTestCase(unittest.TestCase):
         self.store.claim_next()
         self.store.claim_next(max_concurrency=2)
 
-        with sqlite3.connect(self.path) as connection:
+        with closing(sqlite3.connect(self.path)) as connection:
             connection.execute(
                 "UPDATE quest_generation_jobs SET heartbeat_at = ? WHERE id = ?",
                 ("2000-01-01T00:00:00Z", stale.id),
             )
+            connection.commit()
 
         recovered = self.store.recover_stale(stale_after_seconds=60)
 

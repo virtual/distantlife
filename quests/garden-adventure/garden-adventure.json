@@ -1,0 +1,336 @@
+{
+  "meta": {
+    "schema_version": "2.0.0",
+    "generator": "quest_pipeline_v1",
+    "generated_at": "2026-12-14T02:00:42Z"
+  },
+  "quest_id": "garden-adventure",
+  "quest_line_id": "garden-adventure",
+  "unlock_cost": 50,
+  "allowed_pet_type_ids": [
+    10
+  ],
+  "locales": {
+    "en": {
+      "locale": "en",
+      "theme": "vegetables",
+      "title": "A Journey to the Garden",
+      "summary": "{{pet_name}} went on a journey to the garden, planted a carrot seed, watered it, and waited. The next day, {{pet_name}} proudly pulled out a big, juicy carrot.",
+      "episodes": [
+        {
+          "episode_id": "garden-adventure-ep1",
+          "title": "A carrot seed",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "{{pet_name}} was very hungry.",
+              "female": "{{pet_name}} was very hungry."
+            },
+            {
+              "id": "s2",
+              "male": "He took a large basket to the garden.",
+              "female": "She took a large basket to the garden."
+            },
+            {
+              "id": "s3",
+              "male": "He dug a small hole.",
+              "female": "She dug a small hole."
+            },
+            {
+              "id": "s4",
+              "male": "He put the seed in the dirt.",
+              "female": "She put the seed in the dirt."
+            },
+            {
+              "id": "s5",
+              "male": "Then, {{pet_name}} watered the seed.",
+              "female": "Then, {{pet_name}} watered the seed."
+            },
+            {
+              "id": "s6",
+              "male": "He waited for the carrot to grow.",
+              "female": "She waited for the carrot to grow."
+            },
+            {
+              "id": "s7",
+              "male": "The next day, {{pet_name}} pulled out a big carrot.",
+              "female": "The next day, {{pet_name}} pulled out a big carrot."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s1",
+                "prompt": {
+                  "male": "{{pet_name}} was very ____.",
+                  "female": "{{pet_name}} was very ____."
+                },
+                "answer": "hungry",
+                "accepted_answers": [
+                  "hungry"
+                ],
+                "options": [
+                  "hungry",
+                  "bored",
+                  "tired",
+                  "happy"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "What did {{pet_name}} take to the garden?",
+                "options": [
+                  "a small pot",
+                  "a large basket",
+                  "a big shovel",
+                  "a tiny seed"
+                ],
+                "answer": "a large basket"
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s2",
+                "prompt": {
+                  "male": "He took a ____ basket to the garden.",
+                  "female": "She took a ____ basket to the garden."
+                },
+                "answer": "large",
+                "accepted_answers": [
+                  "large"
+                ],
+                "options": [
+                  "small",
+                  "large",
+                  "tiny",
+                  "big"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s4",
+                "prompt": {
+                  "male": "He put the ____ in the dirt.",
+                  "female": "She put the ____ in the dirt."
+                },
+                "answer": "seed",
+                "accepted_answers": [
+                  "seed"
+                ],
+                "options": [
+                  "dirt",
+                  "water",
+                  "seed",
+                  "basket"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "What did {{pet_name}} do after putting the seed in the dirt?",
+                "options": [
+                  "He waited for the carrot to grow.",
+                  "He pulled out a big carrot.",
+                  "He watered the seed.",
+                  "He took a large basket to the garden."
+                ],
+                "answer": "He watered the seed."
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "Choose the correct order.",
+                "options": [
+                  [
+                    "{{pet_name}} was very hungry.",
+                    "He took a large basket to the garden.",
+                    "He dug a small hole.",
+                    "He put the seed in the dirt."
+                  ],
+                  [
+                    "He took a large basket to the garden.",
+                    "He dug a small hole.",
+                    "He put the seed in the dirt.",
+                    "{{pet_name}} was very hungry."
+                  ],
+                  [
+                    "He put the seed in the dirt.",
+                    "He dug a small hole.",
+                    "He took a large basket to the garden.",
+                    "{{pet_name}} was very hungry."
+                  ]
+                ],
+                "answer": [
+                  "{{pet_name}} was very hungry.",
+                  "He took a large basket to the garden.",
+                  "He dug a small hole.",
+                  "He put the seed in the dirt."
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s1",
+                "prompt": "Put the words in order.",
+                "items": [
+                  "hungry",
+                  "very",
+                  "was",
+                  "{{pet_name}}"
+                ],
+                "correct_order": [
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              }
+            ]
+          },
+          "vocabulary_targets": [],
+          "vocabulary_target_ids": [
+            136,
+            138,
+            140,
+            142,
+            150
+          ]
+        }
+      ]
+    },
+    "he": {
+      "locale": "he",
+      "theme": "vegetables",
+      "title": "מסע לגן",
+      "summary": "{{pet_name}} יצא למסע בגן, חפר חור, שתל גזר, השקה אותו וחיכה לצמיחה. למחרת, קטף {{pet_name}} גזר גדול מהאדמה.",
+      "episodes": [
+        {
+          "episode_id": "garden-adventure-ep1",
+          "title": "זרע גזר",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "{{pet_name}} היה רעב מאוד.",
+              "female": "{{pet_name}} הייתה רעבה מאוד."
+            },
+            {
+              "id": "s2",
+              "male": "הוא לקח סל גדול לגן.",
+              "female": "היא לקחה סל גדול לגן."
+            },
+            {
+              "id": "s3",
+              "male": "הוא חפר חור קטן",
+              "female": "היא חפרה חור קטן"
+            },
+            {
+              "id": "s4",
+              "male": "הוא הניח את הזרע באדמה",
+              "female": "היא הניחה את הזרע באדמה"
+            },
+            {
+              "id": "s5",
+              "male": "אז {{pet_name}} השקה את הזרע.",
+              "female": "אז {{pet_name}} השקתה את הזרע."
+            },
+            {
+              "id": "s6",
+              "male": "הוא חיכה שהגזר יגדל.",
+              "female": "היא חיכתה שהגזר יגדל."
+            },
+            {
+              "id": "s7",
+              "male": "למחרת, {{pet_name}} משך גזר גדול מהאדמה.",
+              "female": "למחרת, {{pet_name}} משכה גזר גדול מהאדמה."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "multiple_choice",
+                "prompt": "מה {{pet_name}} לקח לגן?",
+                "options": [
+                  "ספר",
+                  "כובע",
+                  "סל גדול",
+                  "מטריה"
+                ],
+                "answer": "סל גדול"
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "בחרו את הסדר הנכון.",
+                "options": [
+                  [
+                    "{{pet_name}} היה רעב מאוד.",
+                    "הוא לקח סל גדול לגן.",
+                    "הוא חפר חור קטן",
+                    "הוא הניח את הזרע באדמה"
+                  ],
+                  [
+                    "הוא לקח סל גדול לגן.",
+                    "הוא חפר חור קטן",
+                    "הוא הניח את הזרע באדמה",
+                    "{{pet_name}} היה רעב מאוד."
+                  ],
+                  [
+                    "הוא הניח את הזרע באדמה",
+                    "הוא חפר חור קטן",
+                    "הוא לקח סל גדול לגן.",
+                    "{{pet_name}} היה רעב מאוד."
+                  ]
+                ],
+                "answer": [
+                  "{{pet_name}} היה רעב מאוד.",
+                  "הוא לקח סל גדול לגן.",
+                  "הוא חפר חור קטן",
+                  "הוא הניח את הזרע באדמה"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s2",
+                "prompt": {
+                  "male": "הוא לקח ____ גדול לגן.",
+                  "female": "היא לקחה ____ גדול לגן."
+                },
+                "answer": "סל",
+                "accepted_answers": [
+                  "סל"
+                ],
+                "options": [
+                  "סל",
+                  "גדול",
+                  "לגן",
+                  "חור"
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s1",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "מאוד",
+                  "רעב",
+                  "היה",
+                  "{{pet_name}}"
+                ],
+                "correct_order": [
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              }
+            ]
+          },
+          "vocabulary_targets": [],
+          "vocabulary_target_ids": [
+            136,
+            138,
+            140,
+            142,
+            150
+          ]
+        }
+      ]
+    }
+  }
+}

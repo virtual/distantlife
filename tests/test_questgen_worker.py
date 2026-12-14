@@ -4,6 +4,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
@@ -169,7 +170,7 @@ class WorkerTestCase(unittest.TestCase):
         bad["answer"] = "basket"
         bad["accepted_answers"] = ["basket"]
         bad["options"] = ["basket", "garden"]
-        client = FakeLLMClient(responses=[{"questions": [bad]}])
+        client = FakeLLMClient(responses=[{"questions": [bad]}] * 3)
         self.enqueue(
             "quiz",
             locale="en",
@@ -288,11 +289,12 @@ class WorkerTestCase(unittest.TestCase):
         job = self.enqueue("english")
         claimed = self.store.claim_next()
         self.assertEqual("running", claimed.state)
-        with sqlite3.connect(self.root / "jobs.db") as connection:
+        with closing(sqlite3.connect(self.root / "jobs.db")) as connection:
             connection.execute(
                 "UPDATE quest_generation_jobs SET heartbeat_at = ? WHERE id = ?",
                 ("2000-01-01T00:00:00Z", job.id),
             )
+            connection.commit()
         client = FakeLLMClient(responses=[])
         worker = self.worker(client, stale_after_seconds=60)
 
@@ -401,6 +403,45 @@ class WorkerCliTestCase(unittest.TestCase):
 
         self.assertEqual(1, result.exit_code)
         self.assertIn("quest line not found", result.output)
+
+    def test_utf8_console_reconfiguration_handles_hebrew_messages(self):
+        from questgen import cli as cli_module
+
+        class Stream:
+            def __init__(self, encoding):
+                self.encoding = encoding
+                self.calls = []
+
+            def reconfigure(self, **kwargs):
+                self.calls.append(kwargs)
+
+        legacy = Stream("cp949")
+        legacy_err = Stream("cp949")
+        with mock.patch.object(cli_module.sys, "stdout", legacy), mock.patch.object(
+            cli_module.sys, "stderr", legacy_err
+        ):
+            cli_module._use_utf8_console()
+
+        self.assertEqual(
+            [{"encoding": "utf-8", "errors": "backslashreplace"}], legacy.calls
+        )
+        self.assertEqual(
+            [{"encoding": "utf-8", "errors": "backslashreplace"}], legacy_err.calls
+        )
+
+    def test_utf8_console_leaves_utf8_streams_alone(self):
+        from questgen import cli as cli_module
+
+        class Stream:
+            encoding = "utf-8"
+
+            def reconfigure(self, **kwargs):  # pragma: no cover - must not run
+                raise AssertionError("utf-8 streams should not be reconfigured")
+
+        with mock.patch.object(cli_module.sys, "stdout", Stream()), mock.patch.object(
+            cli_module.sys, "stderr", Stream()
+        ):
+            cli_module._use_utf8_console()
 
 
 class JobExecutionErrorTestCase(unittest.TestCase):

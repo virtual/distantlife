@@ -128,7 +128,7 @@ class QuizCliTestCase(unittest.TestCase):
         bad["answer"] = "basket"
         bad["accepted_answers"] = ["basket"]
         bad["options"] = ["basket", "garden"]
-        fake = FakeLLMClient(responses=[{"questions": [bad]}])
+        fake = FakeLLMClient(responses=[{"questions": [bad]}] * 3)
 
         with mock.patch("questgen.cli.client_from_config", return_value=fake):
             result = self.invoke(

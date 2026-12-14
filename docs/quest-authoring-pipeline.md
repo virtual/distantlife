@@ -635,8 +635,8 @@ Recommended initial models:
 
 | Role | Model |
 |---|---|
-| Hebrew translation and summaries | `aya-expanse:8b` |
-| English generation and quiz JSON | `qwen3:8b` |
+| Hebrew translation, summaries, and Hebrew quizzes | `aya-expanse:8b` |
+| English generation and English quiz JSON | `qwen3:8b` |
 | Fast local iteration | `gemma3:4b` |
 | Optional quality experiment | `gemma3:12b` (may need partial CPU offload on 8 GB VRAM) |
 
@@ -672,7 +672,7 @@ locks = ".local/questgen/locks"
 db = "distantlife.db"
 ```
 
-Environment overrides (`QUESTGEN_MODELS_HEBREW=...`) make it easy to test a model without editing the file. The default Ollama base URL is `http://127.0.0.1:11434`; set `[llm].base_url` or `QUESTGEN_LLM_BASE_URL` to override it.
+Environment overrides (`QUESTGEN_MODELS_HEBREW=...`) make it easy to test a model without editing the file. The default Ollama base URL is `http://127.0.0.1:11434`; set `[llm].base_url` or `QUESTGEN_LLM_BASE_URL` to override it. `models.quiz` is used for English quizzes; Hebrew quizzes use `models.hebrew` because structured Hebrew output needs the Hebrew-capable model.
 
 ### 11.4 Jobs and Concurrency
 

@@ -298,6 +298,7 @@ class Worker:
 
             client = self._client()
             updated = episode
+            dropped = 0
             for index, locale in enumerate(locales, start=1):
                 self._progress(
                     job,
@@ -313,6 +314,11 @@ class Worker:
                     targets=targets,
                     max_attempts=_attempts(job),
                 )
+                dropped += sum(
+                    1
+                    for warning in generation.report.warnings
+                    if warning.code == "quiz_questions_dropped"
+                )
                 updated = apply_quiz_generation(
                     updated,
                     generation,
@@ -323,7 +329,10 @@ class Worker:
 
             self._progress(job, 85, "saving quizzes")
             save_episode(updated, episode_file, expected_hash=episode_hash)
-            return f"generated quizzes: {', '.join(locales)}"
+            message = f"generated quizzes: {', '.join(locales)}"
+            if dropped:
+                message += " (dropped questions that failed validation)"
+            return message
 
     def _load_line(self, line_id: str):
         line_dir = resolve_line_dir(self.config, line_id)

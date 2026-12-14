@@ -88,17 +88,32 @@
               },
               {
                 "type": "count_sequence",
-                "prompt": "Count the steps.",
+                "prompt": "Choose the correct order.",
                 "options": [
-                  "one",
-                  "two",
-                  "three",
-                  "four"
+                  [
+                    "one",
+                    "two",
+                    "three",
+                    "four"
+                  ],
+                  [
+                    "two",
+                    "one",
+                    "three",
+                    "four"
+                  ],
+                  [
+                    "four",
+                    "three",
+                    "two",
+                    "one"
+                  ]
                 ],
                 "answer": [
                   "one",
                   "two",
-                  "three"
+                  "three",
+                  "four"
                 ]
               }
             ]
@@ -180,17 +195,32 @@
               },
               {
                 "type": "count_sequence",
-                "prompt": "Count the steps.",
+                "prompt": "Choose the correct order.",
                 "options": [
-                  "one",
-                  "two",
-                  "three",
-                  "four"
+                  [
+                    "one",
+                    "two",
+                    "three",
+                    "four"
+                  ],
+                  [
+                    "two",
+                    "one",
+                    "three",
+                    "four"
+                  ],
+                  [
+                    "four",
+                    "three",
+                    "two",
+                    "one"
+                  ]
                 ],
                 "answer": [
                   "one",
                   "two",
-                  "three"
+                  "three",
+                  "four"
                 ]
               }
             ]

@@ -7,6 +7,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from click.testing import CliRunner
@@ -327,7 +328,7 @@ class MigrationTestCase(unittest.TestCase):
         drafted = {row["value"] for row in result.drafted_targets}
         self.assertIn("גזר", drafted)
 
-        with sqlite3.connect(self.db_path) as db:
+        with closing(sqlite3.connect(self.db_path)) as db:
             db.row_factory = sqlite3.Row
             row = db.execute(
                 "SELECT l.state AS state FROM lemma_form lf "
@@ -349,7 +350,7 @@ class MigrationTestCase(unittest.TestCase):
 
         unresolved = {(row["value"], row["language"]) for row in result.unresolved_targets}
         self.assertIn(("גזר", "he"), unresolved)
-        with sqlite3.connect(self.db_path) as db:
+        with closing(sqlite3.connect(self.db_path)) as db:
             row = db.execute(
                 "SELECT 1 FROM lemma_form WHERE value = ?", ("גזר",)
             ).fetchone()

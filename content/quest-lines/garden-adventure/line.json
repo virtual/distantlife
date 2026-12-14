@@ -19,8 +19,8 @@
     }
   },
   "review": {
-    "summary": "generated",
-    "publish": "draft"
+    "summary": "approved",
+    "publish": "published"
   },
   "generation": {
     "model": "legacy-migration",

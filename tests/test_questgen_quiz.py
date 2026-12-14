@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -15,12 +16,16 @@ from questgen.schemas import (
     CountSequenceQuestion,
     GenderedText,
     MultipleChoiceQuestion,
+    ReorderQuestion,
 )
 from questgen.tasks.quiz import (
     QuizDraft,
     QuizGenerationError,
     apply_quiz_generation,
+    build_cloze_question,
+    build_count_sequence_question,
     build_quiz_prompt_context,
+    build_reorder_question,
     generate_quiz,
     render_quiz_prompt,
     validate_question_language,
@@ -83,9 +88,13 @@ EN_QUESTIONS = [
     },
     {
         "type": "count_sequence",
-        "prompt": "Count the steps.",
-        "options": ["one", "two", "three", "four"],
-        "answer": ["one", "two", "three"],
+        "prompt": "Choose the correct order.",
+        "options": [
+            ["one", "two", "three", "four"],
+            ["two", "one", "three", "four"],
+            ["four", "three", "two", "one"],
+        ],
+        "answer": ["one", "two", "three", "four"],
     },
 ]
 
@@ -117,9 +126,13 @@ HE_QUESTIONS = [
     },
     {
         "type": "count_sequence",
-        "prompt": "ספור את הצעדים.",
-        "options": ["אחד", "שתיים", "שלושה"],
-        "answer": ["אחד", "שתיים"],
+        "prompt": "בחרו את הסדר הנכון.",
+        "options": [
+            ["אחד", "שתיים", "שלושה"],
+            ["שתיים", "אחד", "שלושה"],
+            ["שלושה", "שתיים", "אחד"],
+        ],
+        "answer": ["אחד", "שתיים", "שלושה"],
     },
 ]
 
@@ -221,8 +234,8 @@ class QuizValidationTestCase(unittest.TestCase):
     def test_count_answer_must_be_an_option(self):
         question = CountSequenceQuestion(
             type="count_sequence",
-            prompt="Count the steps.",
-            options=["one", "two"],
+            prompt="Choose the correct order.",
+            options=[["one", "two"], ["two", "one"]],
             answer=["one", "three"],
         )
 
@@ -233,17 +246,64 @@ class QuizValidationTestCase(unittest.TestCase):
             {issue.code for issue in report.errors},
         )
 
-    def test_count_answer_must_follow_option_order(self):
+    def test_count_answer_must_match_an_ordered_option(self):
         question = CountSequenceQuestion(
             type="count_sequence",
-            prompt="Count the steps.",
-            options=["one", "two", "three"],
-            answer=["two", "one"],
+            prompt="Choose the correct order.",
+            options=[["two", "one"], ["one", "three"]],
+            answer=["one", "two"],
         )
 
         report = validate_questions([question], self.episode, "en")
 
-        self.assertIn("count_answer_order", {issue.code for issue in report.errors})
+        self.assertIn(
+            "count_answer_not_in_options",
+            {issue.code for issue in report.errors},
+        )
+
+    def test_cloze_prompt_must_match_source_sentence_variants(self):
+        question = ClozeQuestion(
+            type="cloze",
+            sentence_id="s1",
+            prompt=GenderedText(
+                male="הוא היה ____ מאוד.",
+                female="היא הייתה ____ מאוד.",
+            ),
+            answer="רעב",
+            accepted_answers=["רעב"],
+            options=["רעב"],
+        )
+
+        report = validate_questions([question], self.episode, "he")
+
+        self.assertIn(
+            "cloze_prompt_not_source_sentence",
+            {issue.code for issue in report.errors},
+        )
+
+    def test_cloze_prompt_allows_a_blank_after_a_prefix(self):
+        question = ClozeQuestion(
+            type="cloze",
+            sentence_id="s3",
+            prompt=GenderedText(
+                male="הוא שם את הזרע ב____.",
+                female="היא שמה את הזרע ב____.",
+            ),
+            answer="אדמה",
+            accepted_answers=["אדמה"],
+            options=["אדמה"],
+        )
+
+        report = validate_questions([question], self.episode, "he")
+
+        self.assertNotIn(
+            "cloze_prompt_not_source_sentence",
+            {issue.code for issue in report.errors},
+        )
+        self.assertNotIn(
+            "cloze_answer_not_in_sentence",
+            {issue.code for issue in report.errors},
+        )
 
     def test_english_quiz_rejects_hebrew_text(self):
         question = MultipleChoiceQuestion(
@@ -292,6 +352,63 @@ class QuizValidationTestCase(unittest.TestCase):
         report = validate_questions(question, self.episode, "en")
 
         self.assertIn("quiz_type_missing", {issue.code for issue in report.warnings})
+
+    def test_reorder_must_follow_the_story_sentence(self):
+        question = ReorderQuestion(
+            type="reorder",
+            sentence_id="s2",
+            prompt="Put the words in order.",
+            items=["garden", "the", "to", "took"],
+            correct_order=[4, 3, 1, 2],
+        )
+
+        report = validate_questions([question], self.episode, "en")
+
+        self.assertIn(
+            "reorder_not_source_sentence", {issue.code for issue in report.errors}
+        )
+
+    def test_reorder_must_reference_a_sentence(self):
+        question = ReorderQuestion(
+            type="reorder",
+            sentence_id=None,
+            prompt="Put the words in order.",
+            items=["took", "the", "to", "garden"],
+            correct_order=[1, 2, 3, 4],
+        )
+
+        report = validate_questions([question], self.episode, "en")
+
+        self.assertIn("reorder_missing_sentence", {issue.code for issue in report.errors})
+
+    def test_count_sequence_rejects_duplicate_options(self):
+        question = CountSequenceQuestion(
+            type="count_sequence",
+            prompt="Choose the correct order.",
+            options=[["a", "b"], ["a", "b"]],
+            answer=["a", "b"],
+        )
+
+        report = validate_questions([question], self.episode, "en")
+
+        self.assertIn("count_duplicate_options", {issue.code for issue in report.errors})
+        self.assertIn(
+            "count_not_enough_options", {issue.code for issue in report.errors}
+        )
+
+    def test_count_sequence_options_must_reorder_the_same_steps(self):
+        question = CountSequenceQuestion(
+            type="count_sequence",
+            prompt="Choose the correct order.",
+            options=[["a", "b"], ["b", "a"], ["a", "b", "c"]],
+            answer=["a", "b"],
+        )
+
+        report = validate_questions([question], self.episode, "en")
+
+        self.assertIn(
+            "count_options_not_permutations", {issue.code for issue in report.errors}
+        )
 
     def test_invalid_reorder_order_is_rejected_by_the_schema(self):
         question = dict(EN_QUESTIONS[2])
@@ -350,7 +467,20 @@ class QuizGenerationTestCase(unittest.TestCase):
         )
 
         self.assertEqual(4, len(generation.questions))
-        self.assertIn("שלושה", str(generation.questions))
+        counts = [
+            question
+            for question in generation.questions
+            if question.type == "count_sequence"
+        ]
+        self.assertEqual(1, len(counts))
+        self.assertEqual(
+            [
+                sentence.variants.he.male
+                for sentence in self.episode.sentences
+            ][:4],
+            counts[0].answer,
+        )
+        self.assertEqual(self.config.models.hebrew, client.calls[0]["model"])
 
     def test_retries_semantic_validation_errors(self):
         bad = dict(EN_QUESTIONS[0])
@@ -398,7 +528,9 @@ class QuizGenerationTestCase(unittest.TestCase):
         bad["answer"] = "basket"
         bad["accepted_answers"] = ["basket"]
         bad["options"] = ["basket"]
-        client = FakeLLMClient(responses=[draft([bad])])
+        client = FakeLLMClient(
+            responses=[draft([bad]), draft([bad]), draft([bad]), draft([bad])]
+        )
 
         with self.assertRaises(QuizGenerationError) as caught:
             generate_quiz(
@@ -416,6 +548,180 @@ class QuizGenerationTestCase(unittest.TestCase):
             "cloze_answer_not_in_sentence",
             {issue.code for issue in caught.exception.report.errors},
         )
+
+    def test_builds_a_gender_stable_cloze_from_the_story(self):
+        for locale in ("en", "he"):
+            with self.subTest(locale=locale):
+                question = build_cloze_question(self.episode, locale, TARGETS)
+
+                self.assertIsNotNone(question)
+                self.assertEqual("cloze", question.type)
+                self.assertNotIn("____", question.answer)
+                report = validate_questions([question], self.episode, locale)
+                self.assertTrue(report.ok, [issue.code for issue in report.errors])
+
+    def test_replaces_the_model_count_with_a_story_order_question(self):
+        client = FakeLLMClient(responses=[draft(EN_QUESTIONS)])
+
+        generation = generate_quiz(
+            client=client,
+            config=self.config,
+            line=self.bundle.line,
+            episode=self.episode,
+            locale="en",
+            targets=TARGETS,
+            max_attempts=1,
+        )
+
+        counts = [
+            question
+            for question in generation.questions
+            if question.type == "count_sequence"
+        ]
+        self.assertEqual(1, len(counts))
+        self.assertEqual(
+            [
+                sentence.variants.en.male
+                for sentence in self.episode.sentences
+            ][:4],
+            counts[0].answer,
+        )
+
+    def test_builds_valid_reorder_and_count_questions(self):
+        for locale in ("en", "he"):
+            with self.subTest(locale=locale):
+                reorder = build_reorder_question(self.episode, locale)
+                count = build_count_sequence_question(self.episode, locale)
+
+                self.assertIsNotNone(reorder)
+                self.assertIsNotNone(count)
+                report = validate_questions([reorder, count], self.episode, locale)
+                self.assertTrue(report.ok, [issue.code for issue in report.errors])
+
+    def test_fills_a_missing_cloze_without_another_model_call(self):
+        client = FakeLLMClient(responses=[draft(EN_QUESTIONS[1:])])
+
+        generation = generate_quiz(
+            client=client,
+            config=self.config,
+            line=self.bundle.line,
+            episode=self.episode,
+            locale="en",
+            targets=TARGETS,
+            max_attempts=1,
+        )
+
+        self.assertEqual(4, len(generation.questions))
+        self.assertEqual(
+            1, sum(1 for question in generation.questions if question.type == "cloze")
+        )
+        self.assertEqual(1, len(client.calls))
+        self.assertIn(
+            "quiz_questions_filled",
+            {issue.code for issue in generation.report.warnings},
+        )
+
+    def test_rebuilds_cloze_prompts_from_the_source_sentence(self):
+        cloze = dict(EN_QUESTIONS[0])
+        cloze["prompt"] = {
+            "male": "He ____ the seed in the dirt.",
+            "female": "She ____ the seed in the dirt.",
+        }
+        client = FakeLLMClient(responses=[draft([cloze, *EN_QUESTIONS[1:]])])
+
+        generation = generate_quiz(
+            client=client,
+            config=self.config,
+            line=self.bundle.line,
+            episode=self.episode,
+            locale="en",
+            targets=TARGETS,
+            max_attempts=1,
+        )
+
+        self.assertEqual("He put the ____ in the dirt.", generation.questions[0].prompt.male)
+        self.assertEqual(
+            "She put the ____ in the dirt.", generation.questions[0].prompt.female
+        )
+
+    def test_drops_invalid_questions_when_enough_valid_ones_remain(self):
+        bad = dict(EN_QUESTIONS[0])
+        bad["answer"] = "basket"
+        bad["accepted_answers"] = ["basket"]
+        bad["options"] = ["basket"]
+        client = FakeLLMClient(responses=[draft([*EN_QUESTIONS, bad])])
+
+        generation = generate_quiz(
+            client=client,
+            config=self.config,
+            line=self.bundle.line,
+            episode=self.episode,
+            locale="en",
+            targets=TARGETS,
+            max_attempts=1,
+        )
+
+        self.assertEqual(len(EN_QUESTIONS), len(generation.questions))
+        self.assertIn(
+            "quiz_questions_dropped",
+            {issue.code for issue in generation.report.warnings},
+        )
+
+    def test_one_malformed_question_does_not_discard_the_draft(self):
+        malformed = {
+            "type": "reorder",
+            "sentence_id": "s2",
+            "prompt": "Put the words in order.",
+            "items": ["He", "took", "a", "basket"],
+            "correct_order": [1, 1, 3, 4],
+        }
+        client = FakeLLMClient(responses=[draft([*EN_QUESTIONS, malformed])])
+
+        generation = generate_quiz(
+            client=client,
+            config=self.config,
+            line=self.bundle.line,
+            episode=self.episode,
+            locale="en",
+            targets=TARGETS,
+            max_attempts=1,
+        )
+
+        self.assertEqual(len(EN_QUESTIONS), len(generation.questions))
+        self.assertTrue(generation.report.ok)
+
+    def test_fails_when_too_few_valid_questions_remain(self):
+        bad = dict(EN_QUESTIONS[0])
+        bad["answer"] = "basket"
+        bad["accepted_answers"] = ["basket"]
+        bad["options"] = ["basket"]
+        client = FakeLLMClient(
+            responses=[
+                draft([*EN_QUESTIONS[:2], bad]),
+                draft([bad]),
+                draft([bad]),
+                draft([bad]),
+                draft([bad]),
+            ]
+        )
+
+        with mock.patch(
+            "questgen.tasks.quiz.build_reorder_question", return_value=None
+        ), mock.patch(
+            "questgen.tasks.quiz.build_count_sequence_question", return_value=None
+        ), mock.patch(
+            "questgen.tasks.quiz._generate_focused_question", return_value=None
+        ):
+            with self.assertRaises(QuizGenerationError):
+                generate_quiz(
+                    client=client,
+                    config=self.config,
+                    line=self.bundle.line,
+                    episode=self.episode,
+                    locale="en",
+                    targets=TARGETS,
+                    max_attempts=1,
+                )
 
     def test_refuses_unapproved_english(self):
         self.episode.review.english = "generated"
@@ -512,6 +818,20 @@ class QuizGenerationTestCase(unittest.TestCase):
         )
 
         self.assertEqual(GOLDEN_PROMPT.read_text(encoding="utf-8"), prompt)
+
+    def test_hebrew_prompt_uses_hebrew_sample_prompts(self):
+        prompt = render_quiz_prompt(
+            config=self.config,
+            line=self.bundle.line,
+            episode=self.episode,
+            locale="he",
+            targets=TARGETS,
+        )
+
+        self.assertIn("שימו את המילים לפי הסדר.", prompt)
+        self.assertIn("בחרו את הסדר הנכון.", prompt)
+        self.assertNotIn("Put the words in order.", prompt)
+        self.assertNotIn("Choose the correct order.", prompt)
 
 
 class QuizStaleTestCase(unittest.TestCase):

@@ -133,41 +133,125 @@
     "en": {
       "questions": [
         {
-          "type": "multiple_choice",
-          "sentence_id": "s1",
-          "prompt": "Which sentence belongs to this story?",
-          "options": [
-            "{{pet_name}} was very hungry.",
-            "He took a basket of tools.",
-            "Faun dug a small hole."
-          ],
-          "answer": "{{pet_name}} was very hungry."
-        },
-        {
           "type": "cloze",
           "sentence_id": "s1",
           "prompt": {
-            "male": "{{pet_name}} was very _____.",
-            "female": "{{pet_name}} was very _____."
+            "male": "{{pet_name}} was very ____.",
+            "female": "{{pet_name}} was very ____."
           },
           "answer": "hungry",
-          "accepted_answers": [],
-          "options": []
+          "accepted_answers": [
+            "hungry"
+          ],
+          "options": [
+            "hungry",
+            "bored",
+            "tired",
+            "happy"
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "What did {{pet_name}} take to the garden?",
+          "options": [
+            "a small pot",
+            "a large basket",
+            "a big shovel",
+            "a tiny seed"
+          ],
+          "answer": "a large basket"
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s2",
+          "prompt": {
+            "male": "He took a ____ basket to the garden.",
+            "female": "She took a ____ basket to the garden."
+          },
+          "answer": "large",
+          "accepted_answers": [
+            "large"
+          ],
+          "options": [
+            "small",
+            "large",
+            "tiny",
+            "big"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s4",
+          "prompt": {
+            "male": "He put the ____ in the dirt.",
+            "female": "She put the ____ in the dirt."
+          },
+          "answer": "seed",
+          "accepted_answers": [
+            "seed"
+          ],
+          "options": [
+            "dirt",
+            "water",
+            "seed",
+            "basket"
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "What did {{pet_name}} do after putting the seed in the dirt?",
+          "options": [
+            "He waited for the carrot to grow.",
+            "He pulled out a big carrot.",
+            "He watered the seed.",
+            "He took a large basket to the garden."
+          ],
+          "answer": "He watered the seed."
+        },
+        {
+          "type": "count_sequence",
+          "prompt": "Choose the correct order.",
+          "options": [
+            [
+              "{{pet_name}} was very hungry.",
+              "He took a large basket to the garden.",
+              "He dug a small hole.",
+              "He put the seed in the dirt."
+            ],
+            [
+              "He took a large basket to the garden.",
+              "He dug a small hole.",
+              "He put the seed in the dirt.",
+              "{{pet_name}} was very hungry."
+            ],
+            [
+              "He put the seed in the dirt.",
+              "He dug a small hole.",
+              "He took a large basket to the garden.",
+              "{{pet_name}} was very hungry."
+            ]
+          ],
+          "answer": [
+            "{{pet_name}} was very hungry.",
+            "He took a large basket to the garden.",
+            "He dug a small hole.",
+            "He put the seed in the dirt."
+          ]
         },
         {
           "type": "reorder",
           "sentence_id": "s1",
-          "prompt": "Put the words in the correct order.",
+          "prompt": "Put the words in order.",
           "items": [
-            "was",
+            "hungry",
             "very",
-            "hungry.",
+            "was",
             "{{pet_name}}"
           ],
           "correct_order": [
-            2,
-            3,
             4,
+            3,
+            2,
             1
           ]
         }
@@ -178,40 +262,77 @@
       "questions": [
         {
           "type": "multiple_choice",
-          "sentence_id": "s1",
-          "prompt": "איזה משפט שייך לסיפור הזה?",
+          "prompt": "מה {{pet_name}} לקח לגן?",
           "options": [
-            "הוא היה רעב מאוד.",
-            "הוא לקח סל של כלים.",
-            "הוא חפר בור קטן."
+            "ספר",
+            "כובע",
+            "סל גדול",
+            "מטריה"
           ],
-          "answer": "הוא היה רעב מאוד."
+          "answer": "סל גדול"
+        },
+        {
+          "type": "count_sequence",
+          "prompt": "בחרו את הסדר הנכון.",
+          "options": [
+            [
+              "{{pet_name}} היה רעב מאוד.",
+              "הוא לקח סל גדול לגן.",
+              "הוא חפר חור קטן",
+              "הוא הניח את הזרע באדמה"
+            ],
+            [
+              "הוא לקח סל גדול לגן.",
+              "הוא חפר חור קטן",
+              "הוא הניח את הזרע באדמה",
+              "{{pet_name}} היה רעב מאוד."
+            ],
+            [
+              "הוא הניח את הזרע באדמה",
+              "הוא חפר חור קטן",
+              "הוא לקח סל גדול לגן.",
+              "{{pet_name}} היה רעב מאוד."
+            ]
+          ],
+          "answer": [
+            "{{pet_name}} היה רעב מאוד.",
+            "הוא לקח סל גדול לגן.",
+            "הוא חפר חור קטן",
+            "הוא הניח את הזרע באדמה"
+          ]
         },
         {
           "type": "cloze",
-          "sentence_id": "s1",
+          "sentence_id": "s2",
           "prompt": {
-            "male": "הוא היה רעב _____.",
-            "female": "היא היה רעב _____."
+            "male": "הוא לקח ____ גדול לגן.",
+            "female": "היא לקחה ____ גדול לגן."
           },
-          "answer": "מאוד",
-          "accepted_answers": [],
-          "options": []
+          "answer": "סל",
+          "accepted_answers": [
+            "סל"
+          ],
+          "options": [
+            "סל",
+            "גדול",
+            "לגן",
+            "חור"
+          ]
         },
         {
           "type": "reorder",
           "sentence_id": "s1",
-          "prompt": "סדרו את המילים לפי הסדר הנכון.",
+          "prompt": "שימו את המילים לפי הסדר.",
           "items": [
-            "היה",
+            "מאוד",
             "רעב",
-            "מאוד.",
-            "הוא"
+            "היה",
+            "{{pet_name}}"
           ],
           "correct_order": [
-            2,
-            3,
             4,
+            3,
+            2,
             1
           ]
         }
@@ -223,8 +344,8 @@
     "english": "approved",
     "hebrew": "approved",
     "quiz": {
-      "en": "stale",
-      "he": "stale"
+      "en": "approved",
+      "he": "approved"
     }
   },
   "generation": {
@@ -245,16 +366,22 @@
   },
   "quiz_generation": {
     "en": {
-      "model": "legacy-migration",
-      "prompt_version": "legacy-migration-quiz-v1",
-      "generated_at": "2026-05-21T03:46:25.346634",
-      "source_digest": "3d270c89dbdbef7f49d88b9f0d2392af858e39506c0d12aa6d0a46702ed249b1"
+      "model": "qwen3:8b",
+      "prompt_version": "quiz-v1",
+      "generated_at": "2026-12-14T01:40:08Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "source_digest": "81b34c1843ea3c401673985e769d7b64592765a704506b34fa172c244009aed2"
     },
     "he": {
-      "model": "legacy-migration",
-      "prompt_version": "legacy-migration-quiz-v1",
-      "generated_at": "2026-05-21T03:46:25.346634",
-      "source_digest": "5a81194b326560bad4979b0dafb1ee91b5a3c88ba8ae894b01345fa02b922831"
+      "model": "aya-expanse:8b",
+      "prompt_version": "quiz-v1",
+      "generated_at": "2026-12-14T01:40:36Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",
+      "source_digest": "48de857dc7c36bacc918a54d8dbb82c81d1fe7fd466d4a88192867b1b62afdc1"
     }
   }
 }

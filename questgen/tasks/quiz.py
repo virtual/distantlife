@@ -10,18 +10,20 @@ text.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from pydantic import Field, ValidationError
+from pydantic import Field, TypeAdapter, ValidationError
 
-from questgen.client import LLMClient
+from questgen.client import LLMClient, LLMError
 from questgen.config import Config
 from questgen.hebrew_text import (
     contains_hebrew_target,
     has_hebrew_letters,
     has_latin_letters,
     has_parenthetical,
+    hebrew_tokens,
 )
 from questgen.prompts import render_prompt
 from questgen.schemas import (
@@ -31,6 +33,7 @@ from questgen.schemas import (
     CountSequenceQuestion,
     Episode,
     EpisodeQuizGeneration,
+    GenderedText,
     GenerationMetadata,
     Line,
     LLMOptions,
@@ -54,7 +57,8 @@ SYSTEM_PROMPT = (
     "or glosses."
 )
 
-MIN_QUESTIONS = 4
+MIN_QUESTIONS = 6
+MIN_VALID_QUESTIONS = 4
 MAX_QUESTIONS = 8
 MAX_BUILDING_STEPS = 7
 QUIZ_TYPES = (
@@ -63,6 +67,74 @@ QUIZ_TYPES = (
     "reorder",
     "count_sequence",
 )
+
+HEBREW_CLOZE_STOPWORDS = {
+    "אז",
+    "או",
+    "אני",
+    "אנחנו",
+    "את",
+    "אתה",
+    "אתם",
+    "אתן",
+    "ב",
+    "גם",
+    "הוא",
+    "היא",
+    "הם",
+    "הן",
+    "היה",
+    "היו",
+    "הייתה",
+    "הייתי",
+    "ו",
+    "זה",
+    "זו",
+    "יש",
+    "כל",
+    "לא",
+    "למה",
+    "מן",
+    "מאוד",
+    "על",
+    "עם",
+    "פה",
+    "של",
+    "שם",
+}
+
+ENGLISH_CLOZE_STOPWORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "at",
+    "be",
+    "but",
+    "by",
+    "for",
+    "from",
+    "he",
+    "her",
+    "his",
+    "in",
+    "is",
+    "it",
+    "of",
+    "on",
+    "or",
+    "she",
+    "that",
+    "the",
+    "their",
+    "then",
+    "they",
+    "to",
+    "very",
+    "was",
+    "were",
+    "with",
+}
 
 BLANK = re.compile(r"_{3,}")
 
@@ -93,6 +165,11 @@ class QuizGeneration:
     source_digest: str
     report: ValidationReport
     attempts: int
+
+
+def quiz_model(config: Config, locale: str) -> str:
+    """Hebrew quizzes need the Hebrew-capable model; English uses the quiz model."""
+    return config.models.hebrew if locale == "he" else config.models.quiz
 
 
 def generate_quiz(
@@ -137,33 +214,101 @@ def generate_quiz(
     schema = QuizDraft.model_json_schema()
     user_prompt = prompt
     last_report = ValidationReport()
+    best_questions: list[Question] = []
+    best_report: ValidationReport | None = None
+    best_parsed_total = 0
 
     for attempt in range(1, attempts_allowed + 1):
         raw = client.generate(
-            model=config.models.quiz,
+            model=quiz_model(config, locale),
             system=SYSTEM_PROMPT,
             user=user_prompt,
             schema=schema,
             options=options,
         )
-        try:
-            draft = QuizDraft.model_validate(raw)
-        except ValidationError as exc:
-            last_report = ValidationReport()
-            last_report.extend(validation_error_issues(exc))
-            user_prompt = retry_prompt(prompt, last_report)
-            continue
+        questions, parse_report = _parse_questions(raw)
+        _repair_cloze_prompts(questions, episode, locale)
+        questions = _replace_count_sequence(questions, episode, locale)
+        last_report = ValidationReport()
+        last_report.extend(parse_report.issues)
+        if questions:
+            last_report.extend(validate_questions(questions, episode, locale).issues)
 
-        last_report = validate_questions(draft.questions, episode, locale)
-        if last_report.ok:
+        if last_report.ok and _quiz_is_complete(questions):
             return QuizGeneration(
-                questions=draft.questions,
+                questions=questions,
                 locale=locale,
                 source_digest=quiz_source_digest(episode, locale),
                 report=last_report,
                 attempts=attempt,
             )
+
+        valid = [
+            question
+            for question in questions
+            if validate_questions([question], episode, locale).ok
+        ]
+        if len(valid) > len(best_questions):
+            best_questions = valid
+            best_parsed_total = len(questions)
+            best_report = validate_questions(valid, episode, locale)
         user_prompt = retry_prompt(prompt, last_report)
+
+    filled = 0
+    if best_questions:
+        for question_type in QUIZ_TYPES:
+            if any(question.type == question_type for question in best_questions):
+                continue
+            question = None
+            if question_type == "cloze":
+                # Build from the story so the blank is never a gendered word.
+                question = build_cloze_question(episode, locale, targets)
+            elif question_type == "reorder":
+                question = build_reorder_question(episode, locale)
+            elif question_type == "count_sequence":
+                question = build_count_sequence_question(episode, locale)
+            if question is None:
+                question = _generate_focused_question(
+                    client=client,
+                    config=config,
+                    line=line,
+                    episode=episode,
+                    locale=locale,
+                    targets=targets,
+                    question_type=question_type,
+                    options=options,
+                )
+            if question is not None:
+                best_questions.append(question)
+                filled += 1
+
+    if best_questions:
+        best_report = validate_questions(best_questions, episode, locale)
+
+    if (
+        best_report is not None
+        and best_report.ok
+        and len(best_questions) >= MIN_VALID_QUESTIONS
+    ):
+        dropped = max(0, best_parsed_total - (len(best_questions) - filled))
+        if dropped:
+            best_report.warning(
+                "quiz_questions_dropped",
+                f"kept only the {len(best_questions)} questions that passed "
+                f"validation and dropped {dropped} invalid one(s)",
+            )
+        if filled:
+            best_report.warning(
+                "quiz_questions_filled",
+                f"generated {filled} replacement question(s) for missing types",
+            )
+        return QuizGeneration(
+            questions=best_questions,
+            locale=locale,
+            source_digest=quiz_source_digest(episode, locale),
+            report=best_report,
+            attempts=attempts_allowed,
+        )
 
     raise QuizGenerationError(
         f"{locale} quiz failed validation",
@@ -171,6 +316,161 @@ def generate_quiz(
         locale=locale,
         attempts=attempts_allowed,
     )
+
+
+def _quiz_is_complete(questions: Sequence[Question]) -> bool:
+    """Check that a draft has enough questions and every required type."""
+    if len(questions) < MIN_VALID_QUESTIONS:
+        return False
+    types = {question.type for question in questions}
+    return all(quiz_type in types for quiz_type in QUIZ_TYPES)
+
+
+def _generate_focused_question(
+    *,
+    client: LLMClient,
+    config: Config,
+    line: Line,
+    episode: Episode,
+    locale: str,
+    targets: Sequence[VocabularyTarget],
+    question_type: str,
+    options: dict[str, Any],
+    max_attempts: int = 2,
+) -> Question | None:
+    """Ask for one specific question type when the combined draft is incomplete."""
+    base = render_quiz_prompt(
+        config=config,
+        line=line,
+        episode=episode,
+        locale=locale,
+        targets=targets,
+    )
+    instruction = (
+        f"\n\nReturn exactly one {question_type} question and nothing else. "
+        'Use the JSON object {"questions": [one question]}.'
+    )
+    user = base + instruction
+    for _ in range(max(1, max_attempts)):
+        try:
+            raw = client.generate(
+                model=quiz_model(config, locale),
+                system=SYSTEM_PROMPT,
+                user=user,
+                schema=None,
+                options=options,
+            )
+        except LLMError as exc:
+            report = ValidationReport()
+            report.error("llm_error", str(exc))
+            user = retry_prompt(base + instruction, report)
+            continue
+        questions, parse_report = _parse_questions(raw)
+        _repair_cloze_prompts(questions, episode, locale)
+        report = ValidationReport()
+        report.extend(parse_report.issues)
+        for question in questions:
+            if question.type != question_type:
+                continue
+            question_report = validate_questions([question], episode, locale)
+            report.extend(question_report.issues)
+            if question_report.ok:
+                return question
+        user = retry_prompt(base + instruction, report)
+    return None
+
+
+def _parse_questions(raw: Mapping[str, Any]) -> tuple[list[Question], ValidationReport]:
+    """Parse each question on its own so one malformed item does not sink the quiz."""
+    report = ValidationReport()
+    if isinstance(raw, Mapping) and isinstance(raw.get("type"), str):
+        items: object = [raw]
+    else:
+        items = raw.get("questions") if isinstance(raw, Mapping) else None
+    if not isinstance(items, list) or not items:
+        report.error("missing_quiz", "the quiz has no questions", path="questions")
+        return [], report
+
+    adapter = TypeAdapter(Question)
+    questions: list[Question] = []
+    for index, item in enumerate(items):
+        try:
+            questions.append(adapter.validate_python(item))
+        except ValidationError as exc:
+            report.extend(
+                validation_error_issues(exc, prefix=f"questions[{index}]")
+            )
+    return questions, report
+
+
+def _repair_cloze_prompts(
+    questions: Sequence[Question],
+    episode: Episode,
+    locale: str,
+) -> None:
+    """Rebuild cloze prompts from the story sentence so they cannot drift.
+
+    The model only has to choose the sentence and the answer.  When the answer
+    appears as a whole word in both gender variants, the prompt is regenerated
+    from the source; otherwise the original prompt is left for validation and
+    the question may be dropped.
+    """
+    sentences = {sentence.key: sentence for sentence in episode.sentences}
+    for question in questions:
+        if question.type != "cloze":
+            continue
+        if question.answer not in question.accepted_answers:
+            question.accepted_answers = [
+                question.answer,
+                *question.accepted_answers,
+            ]
+        if question.answer not in question.options:
+            question.options = [question.answer, *question.options]
+        sentence = sentences.get(question.sentence_id)
+        if sentence is None:
+            continue
+        male = _blank_out_word(
+            _variant_text(sentence, locale, "male"), question.answer, locale
+        )
+        female = _blank_out_word(
+            _variant_text(sentence, locale, "female"), question.answer, locale
+        )
+        if male and female:
+            question.prompt = GenderedText(male=male, female=female)
+
+
+def _replace_count_sequence(
+    questions: Sequence[Question],
+    episode: Episode,
+    locale: str,
+) -> list[Question]:
+    """Replace the model's count question with a verified story-order one.
+
+    A count question is only correct when its answer follows the story, which
+    cannot be checked from short step phrases.  Building it from the sentences
+    keeps the answer right every time.
+    """
+    replacement = build_count_sequence_question(episode, locale)
+    if replacement is None:
+        return list(questions)
+    kept = [question for question in questions if question.type != "count_sequence"]
+    return [*kept, replacement]
+
+
+def _blank_out_word(source: str, answer: str, locale: str) -> str | None:
+    if not source or not answer:
+        return None
+    if locale == "he":
+        pattern = re.compile(
+            rf"(?<![\u0590-\u05FF]){re.escape(answer)}(?![\u0590-\u05FF])"
+        )
+    else:
+        pattern = re.compile(
+            rf"(?<![A-Za-z_]){re.escape(answer)}(?![A-Za-z_])",
+            re.IGNORECASE,
+        )
+    repaired, count = pattern.subn("____", source, count=1)
+    return repaired if count == 1 else None
 
 
 def render_quiz_prompt(
@@ -210,8 +510,15 @@ def build_quiz_prompt_context(
         "theme": line.theme or "(none)",
         "locale": locale,
         "pet_token": PET_NAME_TOKEN,
+        "reorder_prompt": (
+            "שימו את המילים לפי הסדר." if locale == "he" else "Put the words in order."
+        ),
+        "count_sequence_prompt": (
+            "בחרו את הסדר הנכון." if locale == "he" else "Choose the correct order."
+        ),
         "min_questions": MIN_QUESTIONS,
         "max_questions": MAX_QUESTIONS,
+        "cloze_words": cloze_candidates(episode, locale),
         "sentences": [
             {
                 "key": sentence.key,
@@ -236,6 +543,161 @@ def build_quiz_prompt_context(
             for target in targets
         ],
     }
+
+
+def cloze_candidates(episode: Episode, locale: str) -> list[dict[str, object]]:
+    """List words that are unchanged between the male and female variants."""
+    candidates: list[dict[str, object]] = []
+    stopwords = (
+        HEBREW_CLOZE_STOPWORDS if locale == "he" else ENGLISH_CLOZE_STOPWORDS
+    )
+    minimum = 2 if locale == "he" else 3
+    for sentence in episode.sentences:
+        male = _cloze_words(_variant_text(sentence, locale, "male"), locale)
+        female = {
+            word.casefold()
+            for word in _cloze_words(_variant_text(sentence, locale, "female"), locale)
+        }
+        words: list[str] = []
+        seen: set[str] = set()
+        for word in male:
+            key = word.casefold()
+            if key in seen or key not in female:
+                continue
+            if key in stopwords or len(word) < minimum:
+                continue
+            seen.add(key)
+            words.append(word)
+        if words:
+            candidates.append({"key": sentence.key, "words": words[:4]})
+    return candidates
+
+
+def build_reorder_question(
+    episode: Episode,
+    locale: str,
+) -> ReorderQuestion | None:
+    """Build a sentence-ordering question straight from a story sentence."""
+    prompt = (
+        "שימו את המילים לפי הסדר."
+        if locale == "he"
+        else "Put the words in order."
+    )
+    for sentence in episode.sentences:
+        words = _reorder_items(_variant_text(sentence, locale, "male"))[:6]
+        if len(words) < 3:
+            continue
+        items = list(reversed(words))
+        correct_order = list(range(len(items), 0, -1))
+        return ReorderQuestion(
+            type="reorder",
+            sentence_id=sentence.key,
+            prompt=prompt,
+            items=items,
+            correct_order=correct_order,
+        )
+    return None
+
+
+def _reorder_items(text: str) -> list[str]:
+    """Split a sentence into whole words without punctuation."""
+    normalized = text.replace(PET_NAME_TOKEN, " petname ")
+    normalized = re.sub(r"[.,;:!?\"'()\[\]{}׳״]", " ", normalized)
+    items: list[str] = []
+    for raw in normalized.split():
+        items.append(PET_NAME_TOKEN if raw.casefold() == "petname" else raw)
+    return items
+
+
+def build_count_sequence_question(
+    episode: Episode,
+    locale: str,
+) -> CountSequenceQuestion | None:
+    """Order the episode sentences so the count question is always correct."""
+    steps = [
+        _variant_text(sentence, locale, "male").strip()
+        for sentence in episode.sentences
+    ]
+    steps = [step for step in steps if step][:4]
+    if len(steps) < 3:
+        return None
+    options = [steps]
+    for candidate in (steps[1:] + steps[:1], list(reversed(steps))):
+        if candidate not in options:
+            options.append(candidate)
+    if len(options) < 2:
+        return None
+    return CountSequenceQuestion(
+        type="count_sequence",
+        prompt=(
+            "בחרו את הסדר הנכון."
+            if locale == "he"
+            else "Choose the correct order."
+        ),
+        options=options,
+        answer=steps,
+    )
+
+
+def _cloze_words(text: str, locale: str) -> list[str]:
+    stripped = text.replace(PET_NAME_TOKEN, " ")
+    if locale == "he":
+        return re.findall(r"[\u0590-\u05FF]+", stripped)
+    return re.findall(r"[A-Za-z']+", stripped)
+
+
+def build_cloze_question(
+    episode: Episode,
+    locale: str,
+    targets: Sequence[VocabularyTarget] = (),
+) -> ClozeQuestion | None:
+    """Build a cloze from the story without asking the model for one.
+
+    Words are taken from :func:`cloze_candidates`, so the answer is identical in
+    the male and female variants.  Distractors come from other story words and
+    the target vocabulary in the same locale.
+    """
+    sentences = {sentence.key: sentence for sentence in episode.sentences}
+    candidates = cloze_candidates(episode, locale)
+    pool: list[str] = []
+    for entry in candidates:
+        for word in entry["words"]:
+            if word.casefold() not in {existing.casefold() for existing in pool}:
+                pool.append(word)
+    for target in targets:
+        text = target.hebrew if locale == "he" else target.english
+        if text and text.casefold() not in {existing.casefold() for existing in pool}:
+            pool.append(text)
+
+    for entry in candidates:
+        sentence = sentences.get(str(entry["key"]))
+        if sentence is None:
+            continue
+        for answer in entry["words"]:
+            male = _blank_out_word(
+                _variant_text(sentence, locale, "male"), answer, locale
+            )
+            female = _blank_out_word(
+                _variant_text(sentence, locale, "female"), answer, locale
+            )
+            if not male or not female:
+                continue
+            distractors = [
+                word
+                for word in pool
+                if word.casefold() != answer.casefold()
+            ][:3]
+            if not distractors:
+                continue
+            return ClozeQuestion(
+                type="cloze",
+                sentence_id=sentence.key,
+                prompt=GenderedText(male=male, female=female),
+                answer=answer,
+                accepted_answers=[answer],
+                options=[answer, *distractors],
+            )
+    return None
 
 
 def quiz_source_digest(episode: Episode, locale: str) -> str:
@@ -370,13 +832,14 @@ def apply_quiz_generation(
         updated.quizzes.en = quiz
         updated.review.quiz.en = "generated"
 
+    model = quiz_model(config, generation.locale)
     metadata = GenerationMetadata(
-        model=config.models.quiz,
+        model=model,
         prompt_version=QUIZ_PROMPT_VERSION,
         generated_at=utc_timestamp(),
         temperature=config.generation.temperature,
         seed=config.generation.seed,
-        model_digest=model_digest(client, config.models.quiz),
+        model_digest=model_digest(client, model),
         source_digest=generation.source_digest,
     )
     current = updated.quiz_generation or EpisodeQuizGeneration()
@@ -468,6 +931,21 @@ def _validate_cloze(
                 f"source sentence {question.sentence_id}",
                 path=f"{path}.answer",
             )
+        prompt = dict(prompt_variants).get(f"prompt.{variant}")
+        if prompt and PET_NAME_TOKEN in source and PET_NAME_TOKEN not in prompt:
+            report.error(
+                "cloze_prompt_missing_pet_token",
+                "keep the literal {{pet_name}} token from the story sentence",
+                path=f"{path}.prompt.{variant}",
+            )
+        if prompt and len(BLANK.findall(prompt)) == 1 and source:
+            if not _cloze_prompt_matches(prompt, source, question.answer):
+                report.error(
+                    "cloze_prompt_not_source_sentence",
+                    f"the {variant} cloze prompt must be the source sentence with "
+                    "one word replaced by the answer and a blank",
+                    path=f"{path}.prompt.{variant}",
+                )
 
     if question.accepted_answers and question.answer not in question.accepted_answers:
         report.error(
@@ -514,6 +992,12 @@ def _validate_reorder(
     path: str,
 ) -> None:
     validate_question_language(question, locale, report, path)
+    if question.sentence_id is None:
+        report.error(
+            "reorder_missing_sentence",
+            "reorder must reference a story sentence",
+            path=f"{path}.sentence_id",
+        )
     sentence = _check_sentence_reference(question.sentence_id, keys, report, path)
     expected = list(range(1, len(question.items) + 1))
     if sorted(question.correct_order) != expected:
@@ -523,14 +1007,49 @@ def _validate_reorder(
             path=f"{path}.correct_order",
         )
     if sentence is not None:
-        source = _variant_text(sentence, locale, "male").casefold()
+        sources = [
+            _reorder_tokens(_variant_text(sentence, locale, variant))
+            for variant in ("male", "female")
+        ]
         for item in question.items:
-            if item.casefold() not in source:
+            item_tokens = _reorder_tokens(item)
+            if not any(_is_subsequence(item_tokens, source) for source in sources if source):
                 report.warning(
                     "reorder_item_not_in_sentence",
                     f'item "{item}" does not appear in {question.sentence_id}',
                     path=f"{path}.items",
                 )
+        if sorted(question.correct_order) == expected:
+            ordered_tokens = [
+                token
+                for position in question.correct_order
+                for token in _reorder_tokens(question.items[position - 1])
+            ]
+            if ordered_tokens and not any(
+                _is_subsequence(ordered_tokens, source)
+                for source in sources
+                if source
+            ):
+                report.error(
+                    "reorder_not_source_sentence",
+                    "the ordered words must follow the story sentence",
+                    path=f"{path}.items",
+                )
+
+
+def _reorder_tokens(text: str) -> list[str]:
+    """Split text into comparable words while keeping the pet placeholder."""
+    normalized = text.replace(PET_NAME_TOKEN, " petname ")
+    normalized = re.sub(r"[.,;:!?\"'()\[\]{}׳״]", " ", normalized)
+    return [token.casefold() for token in normalized.split() if token]
+
+
+def _is_subsequence(needle: Sequence[str], haystack: Sequence[str]) -> bool:
+    """Return True when every needle token appears in order in the haystack."""
+    if not needle:
+        return False
+    remaining = iter(haystack)
+    return all(token in remaining for token in needle)
 
 
 def _validate_count_sequence(
@@ -540,20 +1059,31 @@ def _validate_count_sequence(
     path: str,
 ) -> None:
     validate_question_language(question, locale, report, path)
-    missing = [item for item in question.answer if item not in question.options]
-    if missing:
+    if question.answer not in question.options:
         report.error(
             "count_answer_not_in_options",
-            "count answers must be options: " + ", ".join(missing),
+            "the answer must match one of the ordered options exactly",
             path=f"{path}.answer",
         )
-        return
-    positions = [question.options.index(item) for item in question.answer]
-    if positions != sorted(positions):
+    unique_options = {tuple(option) for option in question.options}
+    if len(unique_options) != len(question.options):
         report.error(
-            "count_answer_order",
-            "the count answer must follow the option order",
-            path=f"{path}.answer",
+            "count_duplicate_options",
+            "every ordered option must be different",
+            path=f"{path}.options",
+        )
+    if len(unique_options) < 2:
+        report.error(
+            "count_not_enough_options",
+            "the question needs at least two different ordered options",
+            path=f"{path}.options",
+        )
+    expected_steps = Counter(question.answer)
+    if any(Counter(option) != expected_steps for option in question.options):
+        report.error(
+            "count_options_not_permutations",
+            "every option must reorder the same steps as the answer",
+            path=f"{path}.options",
         )
 
 
@@ -603,6 +1133,18 @@ def _contains_answer(text: str, answer: str, locale: str) -> bool:
     return contains_english_target(text, answer)
 
 
+def _cloze_prompt_matches(prompt: str, source: str, answer: str) -> bool:
+    """The prompt with the blank filled must reproduce the source sentence."""
+    filled = BLANK.sub(lambda match: answer, prompt, count=1)
+    return _normalized_sentence(filled) == _normalized_sentence(source)
+
+
+def _normalized_sentence(text: str) -> str:
+    text = " ".join(text.split())
+    text = re.sub(r"\s+([.,;:!?])", r"\1", text)
+    return text.casefold()
+
+
 def _language_texts(question: Question) -> list[tuple[str, str]]:
     texts: list[tuple[str, str]] = []
     prompt = question.prompt
@@ -626,10 +1168,14 @@ def _language_texts(question: Question) -> list[tuple[str, str]]:
             for index, item in enumerate(question.accepted_answers)
         )
     if hasattr(question, "options"):
-        texts.extend(
-            (f"options[{index}]", item)
-            for index, item in enumerate(question.options)
-        )
+        for index, option in enumerate(question.options):
+            if isinstance(option, list):
+                texts.extend(
+                    (f"options[{index}][{position}]", item)
+                    for position, item in enumerate(option)
+                )
+            else:
+                texts.append((f"options[{index}]", option))
     if hasattr(question, "items"):
         texts.extend(
             (f"items[{index}]", item)
@@ -650,8 +1196,12 @@ __all__ = [
     "QuizGeneration",
     "QuizGenerationError",
     "apply_quiz_generation",
+    "build_cloze_question",
+    "build_count_sequence_question",
     "build_quiz_prompt_context",
+    "build_reorder_question",
     "generate_quiz",
+    "quiz_model",
     "quiz_source_digest",
     "render_quiz_prompt",
     "validate_question_language",

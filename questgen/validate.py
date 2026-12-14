@@ -375,11 +375,10 @@ def _check_quiz(
                     path=f"{question_path}.accepted_answers",
                 )
         elif question.type == "count_sequence":
-            missing = [item for item in question.answer if item not in question.options]
-            if missing:
+            if question.answer not in question.options:
                 report.warning(
                     "count_sequence_answer_not_in_options",
-                    f"count_sequence answers are missing from options: {missing}",
+                    "the count_sequence answer does not match any ordered option",
                     path=f"{question_path}.answer",
                 )
 

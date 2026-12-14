@@ -14,7 +14,7 @@
 .badge {
   padding: 5px 6px;
   border-radius: 12px;
-  background-color: $alert-success;
+  background-color: $color-blue-lighter;
   color: $theme-primary;
   font-size: 12px;
   display: inline-block;
@@ -42,7 +42,8 @@
   color: $theme-primary;
 }
 .badge-info,
-.badge-reviewed {
+.badge-reviewed,
+.badge-generated {
   background-color: $alert-info;
   color: $theme-primary;
 }

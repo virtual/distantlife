@@ -368,7 +368,7 @@
         <div class="form-group">
           <label>Quiz JSON ({{ locale }})</label>
           <div>
-            <textarea class="wide" name="quiz_json" rows="10" class="quest-admin-json code wide text-code" {% if locked %}disabled{% endif %}>{{ quiz_json[locale] }}</textarea>
+            <textarea name="quiz_json" rows="10" class="quest-admin-json code wide text-code" {% if locked %}disabled{% endif %}>{{ quiz_json[locale] }}</textarea>
           </div>
         </div>
         <button type="submit" {% if locked %}disabled{% endif %}>Save {{ locale }} quiz</button>

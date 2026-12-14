@@ -2217,7 +2217,7 @@ figure .figure-img {
 .badge {
   padding: 5px 6px;
   border-radius: 12px;
-  background-color: #5DDB6D;
+  background-color: #99b6cb;
   color: #050517;
   font-size: 12px;
   display: inline-block;
@@ -2249,7 +2249,8 @@ figure .figure-img {
 }
 
 .badge-info,
-.badge-reviewed {
+.badge-reviewed,
+.badge-generated {
   background-color: #3BBDEE;
   color: #050517;
 }

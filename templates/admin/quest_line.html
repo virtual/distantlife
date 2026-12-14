@@ -182,9 +182,9 @@
             <a href="{{ url_for('quest_admin.episode_editor', line_id=line.quest_line_id, episode_id=episode.episode_id) }}">{{ episode.title.en or episode.episode_id }}</a>
             <div class="text-muted">{{ episode.sentences|length }} sentences</div>
           </td>
-          <td><span class="badge">{{ episode.review.english }}</span></td>
+          <td><span class="badge badge-{{ episode.review.english }}">{{ episode.review.english }}</span></td>
           <td>
-            <span class="badge">{{ episode.review.hebrew }}</span>
+            <span class="badge badge-{{ episode.review.hebrew }}">{{ episode.review.hebrew }}</span>
             {% for sentence in episode.sentences if sentence.hebrew_stale %}
             <span class="badge badge-stale">stale {{ sentence.key }}</span>
             {% endfor %}

@@ -751,14 +751,23 @@ def _validate_question_shape(question, episode_id, question_index):
         options = question.get("options")
         answer = question.get("answer")
 
-        if not isinstance(options, list) or len(options) < 2:
+        if (
+            not isinstance(options, list)
+            or len(options) < 2
+            or any(not isinstance(option, list) or len(option) < 2 for option in options)
+        ):
             errors.append(
-                f"count_sequence options must be a list with at least 2 entries in {location}"
+                "count_sequence options must be a list of at least 2 ordered "
+                f"lists in {location}"
             )
 
         if not isinstance(answer, list) or len(answer) < 2:
             errors.append(
                 f"count_sequence answer must be a list with at least 2 entries in {location}"
+            )
+        elif isinstance(options, list) and answer not in options:
+            errors.append(
+                f"count_sequence answer must match one of the ordered options in {location}"
             )
 
     return errors

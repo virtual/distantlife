@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json as jsonlib
+import sys
 from pathlib import Path
 
 import click
@@ -81,6 +82,25 @@ def config_option(function):
 @click.version_option(version=__version__, prog_name="questgen")
 def cli() -> None:
     """Quest authoring and generation commands."""
+    _use_utf8_console()
+
+
+def _use_utf8_console() -> None:
+    """Keep Hebrew job messages from crashing a Windows console.
+
+    Python picks the legacy code page for redirected output on Windows, which
+    cannot encode Hebrew.  Switch real stdout/stderr streams to UTF-8 and fall
+    back to escapes for anything the terminal still cannot render.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            if (stream.encoding or "").lower().replace("-", "") != "utf8":
+                reconfigure(encoding="utf-8", errors="backslashreplace")
+        except (OSError, ValueError):
+            continue
 
 
 @cli.command()
