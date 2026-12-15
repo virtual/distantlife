@@ -36,6 +36,7 @@ from questgen.tasks.hebrew import (
     translate_hebrew,
 )
 from questgen.tasks.quiz import (
+    MAX_BUILDING_STEPS,
     QuizGenerationError,
     apply_quiz_generation,
     generate_quiz,
@@ -293,8 +294,14 @@ class Worker:
             steps = job.payload.get("building_steps")
             if steps is None:
                 steps = min(3, len(episode.sentences))
-            if not isinstance(steps, int) or not 0 <= steps <= 7:
-                raise JobExecutionError("building_steps must be an integer from 0 to 7")
+            if (
+                not isinstance(steps, int)
+                or not 0 <= steps <= MAX_BUILDING_STEPS
+            ):
+                raise JobExecutionError(
+                    "building_steps must be an integer from 0 to "
+                    f"{MAX_BUILDING_STEPS}"
+                )
 
             client = self._client()
             updated = episode

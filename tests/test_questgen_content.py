@@ -142,7 +142,7 @@ class AuthoringSchemaTestCase(unittest.TestCase):
         self.assertEqual("Episode", schemas["episode"]["title"])
         question = schemas["episode"]["$defs"]["Quiz"]["properties"]["questions"]["items"]
         self.assertEqual(
-            {"cloze", "multiple_choice", "reorder", "count_sequence"},
+            {"cloze", "multiple_choice", "definition", "reorder", "count_sequence"},
             set(question["discriminator"]["mapping"]),
         )
 

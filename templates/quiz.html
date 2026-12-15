@@ -46,9 +46,9 @@
               <span class="quiz-summary-icon" aria-hidden="true">{{ '✓' if item.earned_point else '✕' }}</span>
               <strong>{{ item.status_text }}</strong>
             </div>
-            <p>{{ item.prompt }}</p>
-            <p><strong>Submitted:</strong> {{ item.submitted_answer or '—' }}</p>
-            <p><strong>Correct:</strong> {{ item.correct_answer or '—' }}</p>
+            <p dir="auto">{{ item.prompt }}</p>
+            <p dir="auto"><strong>Submitted:</strong> {{ item.submitted_answer or '—' }}</p>
+            <p dir="auto"><strong>Correct:</strong> {{ item.correct_answer or '—' }}</p>
           </article>
         {% endfor %}
       </div>
@@ -96,8 +96,8 @@
       {% if quiz_step.completed and quiz_step.show_correct_feedback %}
         <section id="quiz-feedback" class="quiz-hint card-accent" aria-live="polite" tabindex="-1">
           <h4>Correct</h4>
-          <p class="quiz-hint-story">{{ quiz_step.correct_answer }}</p>
-          <p><strong>Translation:</strong> {{ quiz_step.correct_answer_translation or '—' }}</p>
+          <p class="quiz-hint-story" dir="auto">{{ quiz_step.correct_answer }}</p>
+          <p dir="auto"><strong>Translation:</strong> {{ quiz_step.correct_answer_translation or '—' }}</p>
           <form class="quiz-actions" method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
             <button type="submit" name="action" value="next" class="btn btn-primary btn-lg">{% if quiz_step.step_number < quiz_state.total_steps %}Next question{% else %}Finish quiz{% endif %}</button>
@@ -134,7 +134,7 @@
                 <span class="sr-only">Answer</span>
                 <input type="text" name="answer" class="cloze-input" autocomplete="off" {% if quiz_step.awaiting_review %}disabled{% endif %} required />
               </label>
-            {% elif quiz_step.step_type == 'multiple_choice' %}
+            {% elif quiz_step.step_type in ['multiple_choice', 'definition'] %}
               <fieldset class="quiz-choice-fieldset">
                 {% if quiz_step.prompt %}
                   <legend class="sr-only">{{ quiz_step.prompt }}</legend>
@@ -145,7 +145,7 @@
                   {% for option in quiz_step.question.options or [] %}
                     <label class="quiz-choice-label">
                       <input type="radio" name="answer" value="{{ option }}" {% if quiz_step.awaiting_review %}disabled{% endif %} required />
-                      <span>{{ option }}</span>
+                      <span dir="auto">{{ option }}</span>
                     </label>
                   {% endfor %}
                 </div>

@@ -604,6 +604,85 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertEqual("one, two", sequence_step["correct_answer"])
         self.assertTrue(_grade_quiz_step(sequence_step, {"answer": "1"})["correct"])
 
+    def test_quiz_step_pool_uses_ten_generated_questions_first(self):
+        questions = [
+            {
+                "type": "multiple_choice",
+                "prompt": f"Question {index}",
+                "options": ["a", "b"],
+                "answer": "a",
+            }
+            for index in range(10)
+        ]
+        sentences = [
+            {"id": f"s{index}", "text": f"Sentence {index}"}
+            for index in range(1, 8)
+        ]
+
+        state = _create_quiz_state(
+            "quest",
+            "episode",
+            {"quiz": {"questions": questions}, "story_sentence_refs": sentences},
+        )
+
+        self.assertEqual(10, len(state["steps"]))
+        self.assertEqual(
+            10, sum(1 for step in state["steps"] if step["kind"] == "quiz")
+        )
+
+    def test_quiz_step_pool_fills_missing_questions_with_sentences(self):
+        questions = [
+            {
+                "type": "multiple_choice",
+                "prompt": f"Question {index}",
+                "options": ["a", "b"],
+                "answer": "a",
+            }
+            for index in range(4)
+        ]
+        sentences = [
+            {"id": f"s{index}", "text": f"Sentence {index}"}
+            for index in range(1, 8)
+        ]
+
+        state = _create_quiz_state(
+            "quest",
+            "episode",
+            {"quiz": {"questions": questions}, "story_sentence_refs": sentences},
+        )
+
+        self.assertEqual(10, len(state["steps"]))
+        self.assertEqual(
+            4, sum(1 for step in state["steps"] if step["kind"] == "quiz")
+        )
+        self.assertEqual(
+            6, sum(1 for step in state["steps"] if step["kind"] == "sentence")
+        )
+
+    def test_quiz_definition_grades_like_multiple_choice(self):
+        state = _create_quiz_state(
+            "quest",
+            "episode",
+            {
+                "quiz": {
+                    "questions": [
+                        {
+                            "type": "definition",
+                            "prompt": 'Which word means "seed"?',
+                            "options": ["זרע", "סל", "גן"],
+                            "answer": "זרע",
+                        }
+                    ]
+                },
+                "story_sentence_refs": [],
+            },
+        )
+        step = state["steps"][0]
+
+        self.assertEqual("זרע", step["correct_answer"])
+        self.assertTrue(_grade_quiz_step(step, {"answer": "זרע"})["correct"])
+        self.assertFalse(_grade_quiz_step(step, {"answer": "סל"})["correct"])
+
     def test_quiz_reorder_accepts_one_based_token_indices(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")

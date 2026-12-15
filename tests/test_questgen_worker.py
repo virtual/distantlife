@@ -309,7 +309,7 @@ class WorkerTestCase(unittest.TestCase):
         self.enqueue(
             "quiz",
             locale="en",
-            payload={"building_steps": 9, "force": True},
+            payload={"building_steps": 11, "force": True},
         )
         worker = self.worker(client)
 

@@ -26,6 +26,7 @@ class VocabularyTarget:
     hebrew: str | None
     state: str
     gloss: str | None = None
+    part_of_speech: str | None = None
 
 
 class VocabularyResolver(Protocol):
@@ -64,6 +65,7 @@ class SqliteVocabularyResolver:
                 "vocabulary database is missing tables: "
                 + ", ".join(sorted(required - tables))
             )
+        self._has_word_type = "word_type" in tables
 
     def close(self) -> None:
         self._db.close()
@@ -75,11 +77,21 @@ class SqliteVocabularyResolver:
         self.close()
 
     def resolve(self, sense_id: int) -> VocabularyTarget | None:
+        pos_column = (
+            "wt.type AS part_of_speech" if self._has_word_type else "NULL AS part_of_speech"
+        )
+        pos_join = (
+            "LEFT JOIN word_type wt ON wt.id = s.part_of_speech"
+            if self._has_word_type
+            else ""
+        )
         row = self._db.execute(
-            """
-            SELECT s.id AS sense_id, s.gloss, l.language_id, l.state
+            f"""
+            SELECT s.id AS sense_id, s.gloss, l.language_id, l.state,
+                   {pos_column}
             FROM sense s
             JOIN lemma l ON l.id = s.lemma_id
+            {pos_join}
             WHERE s.id = ?
             """,
             (sense_id,),
@@ -95,6 +107,12 @@ class SqliteVocabularyResolver:
             hebrew=self._form_for_language(int(row["sense_id"]), hebrew_id),
             state=str(row["state"] or "published"),
             gloss=row["gloss"] if isinstance(row["gloss"], str) else None,
+            part_of_speech=(
+                str(row["part_of_speech"]).strip()
+                if isinstance(row["part_of_speech"], str)
+                and row["part_of_speech"].strip()
+                else None
+            ),
         )
 
     def _language_id(self, charcode: str) -> int | None:

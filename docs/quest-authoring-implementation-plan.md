@@ -249,7 +249,11 @@ Deliverables:
 - [x] `prompts/quiz_generate.j2`.
 - [x] `tasks/quiz.py`.
 - [x] Per-locale quiz generation for English and Hebrew.
-- [x] Support for `cloze`, `multiple_choice`, `reorder`, and `count_sequence`.
+- [x] Support for `cloze`, `multiple_choice`, `definition`, `reorder`, and
+  `count_sequence`.
+- [x] Target 10–12 questions, require at least 8 valid, and top up short valid
+  drafts from the story (reusing sentences across types is allowed).
+- [x] Cross-language definition questions built from target vocabulary.
 - [x] Sentence-building step configuration.
 - [x] Stable sentence-key references.
 - [x] Answer-in-sentence validation for cloze.

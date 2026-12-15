@@ -14,6 +14,7 @@ from questgen.schemas import (
     PET_NAME_TOKEN,
     ClozeQuestion,
     CountSequenceQuestion,
+    DefinitionQuestion,
     GenderedText,
     MultipleChoiceQuestion,
     ReorderQuestion,
@@ -24,6 +25,7 @@ from questgen.tasks.quiz import (
     apply_quiz_generation,
     build_cloze_question,
     build_count_sequence_question,
+    build_definition_question,
     build_quiz_prompt_context,
     build_reorder_question,
     generate_quiz,
@@ -57,7 +59,7 @@ GOLDEN_PROMPT = (
 
 TARGETS = [
     VocabularyTarget(136, "hunger", "רעב", "published", None),
-    VocabularyTarget(140, "garden", "גן", "published", "s2"),
+    VocabularyTarget(140, "garden", "גן", "published", "garden"),
 ]
 
 EN_QUESTIONS = [
@@ -261,6 +263,38 @@ class QuizValidationTestCase(unittest.TestCase):
             {issue.code for issue in report.errors},
         )
 
+    def test_definition_question_accepts_meanings_in_the_other_language(self):
+        english_quiz = DefinitionQuestion(
+            type="definition",
+            prompt='Which word means "seed"?',
+            options=["זרע", "סל", "גן"],
+            answer="זרע",
+        )
+        hebrew_quiz = DefinitionQuestion(
+            type="definition",
+            prompt='איזו מילה פירושה "זרע"?',
+            options=["seed", "basket", "garden"],
+            answer="seed",
+        )
+
+        self.assertTrue(validate_questions([english_quiz], self.episode, "en").ok)
+        self.assertTrue(validate_questions([hebrew_quiz], self.episode, "he").ok)
+
+    def test_definition_options_must_use_the_other_language(self):
+        hebrew_quiz = DefinitionQuestion(
+            type="definition",
+            prompt='איזו מילה פירושה "זרע"?',
+            options=["זרע", "סל", "גן"],
+            answer="זרע",
+        )
+
+        report = validate_questions([hebrew_quiz], self.episode, "he")
+
+        self.assertIn(
+            "definition_options_not_english",
+            {issue.code for issue in report.errors},
+        )
+
     def test_cloze_prompt_must_match_source_sentence_variants(self):
         question = ClozeQuestion(
             type="cloze",
@@ -449,10 +483,17 @@ class QuizGenerationTestCase(unittest.TestCase):
             targets=TARGETS,
         )
 
-        self.assertEqual(6, len(generation.questions))
+        self.assertEqual(10, len(generation.questions))
         self.assertEqual(1, generation.attempts)
         self.assertEqual(self.config.models.quiz, client.calls[0]["model"])
         self.assertIn("questions", client.calls[0]["schema"]["properties"])
+        definitions = [
+            question
+            for question in generation.questions
+            if question.type == "definition"
+        ]
+        self.assertEqual(1, len(definitions))
+        self.assertTrue(has_hebrew_letters(definitions[0].answer))
 
     def test_generates_hebrew_questions(self):
         client = FakeLLMClient(responses=[draft(HE_QUESTIONS)])
@@ -466,7 +507,7 @@ class QuizGenerationTestCase(unittest.TestCase):
             targets=TARGETS,
         )
 
-        self.assertEqual(6, len(generation.questions))
+        self.assertEqual(10, len(generation.questions))
         counts = [
             question
             for question in generation.questions
@@ -598,6 +639,37 @@ class QuizGenerationTestCase(unittest.TestCase):
                 report = validate_questions([reorder, count], self.episode, locale)
                 self.assertTrue(report.ok, [issue.code for issue in report.errors])
 
+    def test_builds_definition_questions_in_both_directions(self):
+        for locale in ("en", "he"):
+            with self.subTest(locale=locale):
+                question = build_definition_question(
+                    self.episode, locale, TARGETS
+                )
+
+                self.assertIsNotNone(question)
+                self.assertEqual("definition", question.type)
+                if locale == "en":
+                    self.assertTrue(has_hebrew_letters(question.answer))
+                else:
+                    self.assertTrue(has_latin_letters(question.answer))
+                report = validate_questions([question], self.episode, locale)
+                self.assertTrue(report.ok, [issue.code for issue in report.errors])
+
+    def test_definition_distractors_prefer_the_same_part_of_speech(self):
+        targets = [
+            VocabularyTarget(1, "seed", "זרע", "published", None, "noun"),
+            VocabularyTarget(2, "plant", "צמח", "published", None, "noun"),
+            VocabularyTarget(3, "run", "רוץ", "published", None, "verb"),
+        ]
+
+        question = build_definition_question(self.episode, "en", targets)
+
+        self.assertIsNotNone(question)
+        self.assertLess(
+            question.options.index("צמח"),
+            question.options.index("רוץ"),
+        )
+
     def test_fills_a_missing_cloze_without_another_model_call(self):
         client = FakeLLMClient(responses=[draft(EN_QUESTIONS[1:])])
 
@@ -611,7 +683,7 @@ class QuizGenerationTestCase(unittest.TestCase):
             max_attempts=1,
         )
 
-        self.assertEqual(6, len(generation.questions))
+        self.assertEqual(10, len(generation.questions))
         self.assertGreaterEqual(
             sum(1 for question in generation.questions if question.type == "cloze"),
             1,
@@ -666,7 +738,7 @@ class QuizGenerationTestCase(unittest.TestCase):
             max_attempts=1,
         )
 
-        self.assertEqual(6, len(generation.questions))
+        self.assertEqual(10, len(generation.questions))
         self.assertIn(
             "quiz_questions_dropped",
             {issue.code for issue in generation.report.warnings},
@@ -692,7 +764,7 @@ class QuizGenerationTestCase(unittest.TestCase):
             max_attempts=1,
         )
 
-        self.assertEqual(6, len(generation.questions))
+        self.assertEqual(10, len(generation.questions))
         self.assertTrue(generation.report.ok)
 
     def test_fails_when_too_few_valid_questions_remain(self):
@@ -784,12 +856,12 @@ class QuizGenerationTestCase(unittest.TestCase):
 
         self.assertEqual("generated", updated.review.quiz.en)
         self.assertEqual(4, updated.quizzes.en.sentence_building_steps)
-        self.assertEqual(6, len(updated.quizzes.en.questions))
+        self.assertEqual(10, len(updated.quizzes.en.questions))
         self.assertEqual(
             generation.source_digest,
             updated.quiz_generation.en.source_digest,
         )
-        self.assertEqual("quiz-v1", updated.quiz_generation.en.prompt_version)
+        self.assertEqual("quiz-v3", updated.quiz_generation.en.prompt_version)
         self.assertEqual(self.episode.quizzes.he, updated.quizzes.he)
         self.assertIsNone(updated.quiz_generation.he)
 

@@ -37,6 +37,7 @@ DEFAULT_PASS_THRESHOLD = 0.85
 SUPPORTED_QUESTION_TYPES = {
     "cloze",
     "multiple_choice",
+    "definition",
     "reorder",
     "count_sequence",
 }
@@ -717,16 +718,16 @@ def _validate_question_shape(question, episode_id, question_index):
             errors.append(f"Missing or invalid cloze answer in {location}")
 
     # Additional validation for other question types can be added here as needed.
-    elif q_type == "multiple_choice":
+    elif q_type in ("multiple_choice", "definition"):
         options = question.get("options")
         answer = question.get("answer")
         if not isinstance(options, list) or len(options) < 2:
             errors.append(
-                f"multiple_choice options must be a list with at least 2 entries in {location}"
+                f"{q_type} options must be a list with at least 2 entries in {location}"
             )
         if answer not in options:
             errors.append(
-                f"multiple_choice answer must be one of the provided options in {location}"
+                f"{q_type} answer must be one of the provided options in {location}"
             )
 
     # Additional question types like reorder and count_sequence

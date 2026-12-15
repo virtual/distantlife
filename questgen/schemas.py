@@ -16,6 +16,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SCHEMA_VERSION = "1.0.0"
+MAX_BUILDING_STEPS = 10
 
 Gender = Literal["male", "female"]
 Locale = Literal["en", "he"]
@@ -184,6 +185,26 @@ class MultipleChoiceQuestion(AuthoringModel):
         return self
 
 
+class DefinitionQuestion(AuthoringModel):
+    """A target-language word with its meaning in the other language.
+
+    The prompt stays in the quiz locale; the options and answer are written in
+    the other language so the learner has to recognise the meaning.
+    """
+
+    type: Literal["definition"]
+    sentence_id: str | None = Field(default=None, pattern=SENTENCE_KEY_PATTERN)
+    prompt: Prompt
+    options: list[str] = Field(min_length=2)
+    answer: NonEmptyText
+
+    @model_validator(mode="after")
+    def _answer_is_an_option(self) -> DefinitionQuestion:
+        if self.answer not in self.options:
+            raise ValueError("answer must be one of the provided options")
+        return self
+
+
 class ReorderQuestion(AuthoringModel):
     type: Literal["reorder"]
     sentence_id: str | None = Field(default=None, pattern=SENTENCE_KEY_PATTERN)
@@ -208,14 +229,20 @@ class CountSequenceQuestion(AuthoringModel):
 
 
 Question = Annotated[
-    ClozeQuestion | MultipleChoiceQuestion | ReorderQuestion | CountSequenceQuestion,
+    ClozeQuestion
+    | MultipleChoiceQuestion
+    | DefinitionQuestion
+    | ReorderQuestion
+    | CountSequenceQuestion,
     Field(discriminator="type"),
 ]
 
 
 class Quiz(AuthoringModel):
     questions: list[Question] = Field(default_factory=list)
-    sentence_building_steps: int = Field(default=0, ge=0, le=7)
+    sentence_building_steps: int = Field(
+        default=0, ge=0, le=MAX_BUILDING_STEPS
+    )
 
 
 class EpisodeQuizzes(AuthoringModel):

@@ -32,7 +32,7 @@ The Flask application remains the learner-facing app and the admin UI. Generatio
 - Make generation observable, resumable, and testable without a GPU.
 - Use a local model server by default, with a provider adapter for hosted models.
 - Enforce stable sentence identity so reordering never breaks English/Hebrew alignment.
-- Keep the existing quiz question types: `cloze`, `multiple_choice`, `reorder`, `count_sequence`, plus generated sentence-building steps.
+- Keep the existing quiz question types: `cloze`, `multiple_choice`, `definition`, `reorder`, `count_sequence`, plus generated sentence-building steps.
 - Gate episode progression behind a passing quiz and a 24-hour per-line cooldown.
 - Group the quest board by animal and show series progress.
 
@@ -527,9 +527,24 @@ Keep all existing types:
 
 - `cloze` — fill-in-the-blank, linked to a stable sentence key
 - `multiple_choice`
+- `definition` — asks which word means a target word; the prompt stays in the quiz
+  language while the options are short meanings in the other language
+  (Hebrew word → English meanings, or English word → Hebrew meanings)
 - `reorder` — words or whole sentences
 - `count_sequence`
 - automatic sentence-building steps generated from the episode's story sentences
+
+Quizzes target 10–12 questions. A draft must pass validation for at least 8
+questions, and valid drafts below 10 are extended with deterministic
+story-derived cloze and reorder questions. The same story sentence may back
+more than one question type, and may back more than one cloze with a different
+answer. Definition questions are optional; when the model omits one, it is
+built from the episode's target vocabulary when at least two meanings are
+available.
+
+A quiz attempt shows up to 10 steps and selects the generated quiz questions
+first, so a ten-question quiz presents all ten. If the episode has fewer quiz
+questions, the remaining steps are filled with sentence-building tasks.
 
 The admin quiz editor supports:
 

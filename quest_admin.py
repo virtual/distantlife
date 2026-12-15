@@ -66,7 +66,11 @@ from questgen.schemas import (
 from questgen.store import StoreError, read_json
 from questgen.tasks.english import validate_english_sentences
 from questgen.tasks.hebrew import validate_hebrew_sentences
-from questgen.tasks.quiz import quiz_source_digest, validate_quiz
+from questgen.tasks.quiz import (
+    MAX_BUILDING_STEPS,
+    quiz_source_digest,
+    validate_quiz,
+)
 from questgen.validate import (
     ValidationIssue,
     ValidationReport,
@@ -1343,8 +1347,10 @@ def generate_episode(line_id: str, episode_id: str):
                     steps = int(raw_steps)
                 except ValueError as exc:
                     raise FormError("building_steps must be a whole number") from exc
-                if not 0 <= steps <= 7:
-                    raise FormError("building_steps must be between 0 and 7")
+                if not 0 <= steps <= MAX_BUILDING_STEPS:
+                    raise FormError(
+                        f"building_steps must be between 0 and {MAX_BUILDING_STEPS}"
+                    )
                 payload["building_steps"] = steps
     except FormError as exc:
         flash(str(exc))

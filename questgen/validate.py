@@ -374,6 +374,13 @@ def _check_quiz(
                     "the cloze answer is not in accepted_answers",
                     path=f"{question_path}.accepted_answers",
                 )
+        elif question.type in ("multiple_choice", "definition"):
+            if question.answer not in question.options:
+                report.warning(
+                    f"{question.type}_answer_not_in_options",
+                    f"the {question.type} answer is not one of the options",
+                    path=f"{question_path}.answer",
+                )
         elif question.type == "count_sequence":
             if question.answer not in question.options:
                 report.warning(

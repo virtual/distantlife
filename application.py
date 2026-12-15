@@ -667,7 +667,7 @@ def _grade_quiz_submission(questions, form_data):
                 if answer is not None
             )
 
-        elif q_type == "multiple_choice":
+        elif q_type in ("multiple_choice", "definition"):
             is_correct = _normalize_quiz_text(submitted_value) == _normalize_quiz_text(
                 question.get("answer")
             )
@@ -721,7 +721,7 @@ def _grade_quiz_submission(questions, form_data):
     }
 
 
-QUIZ_MAX_STEPS = 7
+QUIZ_MAX_STEPS = 10
 QUIZ_SESSION_PREFIX = "quiz_wizard"
 
 
@@ -822,18 +822,10 @@ def _build_quiz_step_pool(episode, seed, translation_episode=None, vocabulary_tr
     if total_target <= 0:
         return []
 
-    # Aim for a balanced mix of question types,
-    # but allow flexibility based on availability
-    quiz_target = min((QUIZ_MAX_STEPS + 1) // 2, len(raw_questions))
-    sentence_target = min(total_target - quiz_target, len(sentence_refs))
-
-    remaining = total_target - (quiz_target + sentence_target)
-    if remaining > 0:
-        extra_quiz = min(remaining, len(raw_questions) - quiz_target)
-        quiz_target += extra_quiz
-        remaining -= extra_quiz
-        if remaining > 0:
-            sentence_target += min(remaining, len(sentence_refs) - sentence_target)
+    # Use the generated quiz questions first so a ten-question quiz shows ten
+    # questions.  Fill any remaining steps with sentence-building tasks.
+    quiz_target = min(len(raw_questions), total_target)
+    sentence_target = min(len(sentence_refs), total_target - quiz_target)
 
     question_indices = list(range(len(raw_questions)))
     sentence_indices = list(range(len(sentence_refs)))
@@ -989,7 +981,7 @@ def _grade_quiz_step(step, form_data):
             if is_correct and accepted_answers:
                 correct_answer = accepted_answers[0] or ""
 
-        elif q_type == "multiple_choice":
+        elif q_type in ("multiple_choice", "definition"):
             correct_answer = question.get("answer") or ""
             is_correct = _normalize_quiz_text(submitted_value) == _normalize_quiz_text(
                 correct_answer

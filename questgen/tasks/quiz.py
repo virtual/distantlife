@@ -31,12 +31,14 @@ from questgen.schemas import (
     AuthoringModel,
     ClozeQuestion,
     CountSequenceQuestion,
+    DefinitionQuestion,
     Episode,
     EpisodeQuizGeneration,
     GenderedText,
     GenerationMetadata,
     Line,
     LLMOptions,
+    MAX_BUILDING_STEPS,
     MultipleChoiceQuestion,
     Question,
     Quiz,
@@ -49,7 +51,7 @@ from questgen.validate import ValidationReport, validation_error_issues
 from questgen.vocabulary import VocabularyTarget
 
 QUIZ_PROMPT_NAME = "quiz_generate.j2"
-QUIZ_PROMPT_VERSION = "quiz-v1"
+QUIZ_PROMPT_VERSION = "quiz-v3"
 
 SYSTEM_PROMPT = (
     "You write short language-learning quizzes for children. Return only the "
@@ -57,16 +59,18 @@ SYSTEM_PROMPT = (
     "or glosses."
 )
 
-MIN_QUESTIONS = 6
-MIN_VALID_QUESTIONS = 4
-MAX_QUESTIONS = 8
-MAX_BUILDING_STEPS = 7
-QUIZ_TYPES = (
+MIN_QUESTIONS = 10
+MIN_VALID_QUESTIONS = 8
+MAX_QUESTIONS = 12
+# The first four types are required; a definition question is added when the
+# episode has enough target vocabulary to build one, and is otherwise skipped.
+CORE_QUIZ_TYPES = (
     "cloze",
     "multiple_choice",
     "reorder",
     "count_sequence",
 )
+QUIZ_TYPES = (*CORE_QUIZ_TYPES, "definition")
 
 HEBREW_CLOZE_STOPWORDS = {
     "אז",
@@ -234,23 +238,32 @@ def generate_quiz(
         if questions:
             last_report.extend(validate_questions(questions, episode, locale).issues)
 
-        if last_report.ok and _quiz_is_complete(questions):
-            questions, topped = _top_up_questions(
+        if last_report.ok and _quiz_has_all_types(questions):
+            extended, definition_added = _add_definition_question(
                 questions, episode, locale, targets
             )
-            if topped:
-                last_report.warning(
-                    "quiz_questions_topped_up",
-                    f"added {topped} story-based question(s) to reach "
-                    f"{len(questions)} questions",
-                )
-            return QuizGeneration(
-                questions=questions,
-                locale=locale,
-                source_digest=quiz_source_digest(episode, locale),
-                report=last_report,
-                attempts=attempt,
+            extended, topped = _top_up_questions(
+                extended, episode, locale, targets
             )
+            if len(extended) >= MIN_VALID_QUESTIONS:
+                if definition_added:
+                    last_report.warning(
+                        "quiz_definition_added",
+                        "added a target-vocabulary meaning question",
+                    )
+                if topped:
+                    last_report.warning(
+                        "quiz_questions_topped_up",
+                        f"added {topped} story-based question(s) to reach "
+                        f"{len(extended)} questions",
+                    )
+                return QuizGeneration(
+                    questions=extended,
+                    locale=locale,
+                    source_digest=quiz_source_digest(episode, locale),
+                    report=last_report,
+                    attempts=attempt,
+                )
 
         valid = [
             question
@@ -276,6 +289,8 @@ def generate_quiz(
                 question = build_reorder_question(episode, locale)
             elif question_type == "count_sequence":
                 question = build_count_sequence_question(episode, locale)
+            elif question_type == "definition":
+                question = build_definition_question(episode, locale, targets)
             if question is None:
                 question = _generate_focused_question(
                     client=client,
@@ -292,10 +307,7 @@ def generate_quiz(
                 filled += 1
 
     topped = 0
-    if (
-        _quiz_is_complete(best_questions)
-        and len(best_questions) < MIN_QUESTIONS
-    ):
+    if _quiz_has_all_types(best_questions) and len(best_questions) < MIN_QUESTIONS:
         best_questions, topped = _top_up_questions(
             best_questions, episode, locale, targets
         )
@@ -342,12 +354,25 @@ def generate_quiz(
     )
 
 
-def _quiz_is_complete(questions: Sequence[Question]) -> bool:
-    """Check that a draft has enough questions and every required type."""
-    if len(questions) < MIN_VALID_QUESTIONS:
-        return False
+def _quiz_has_all_types(questions: Sequence[Question]) -> bool:
+    """Check that a draft contains every required question type."""
     types = {question.type for question in questions}
-    return all(quiz_type in types for quiz_type in QUIZ_TYPES)
+    return all(quiz_type in types for quiz_type in CORE_QUIZ_TYPES)
+
+
+def _add_definition_question(
+    questions: Sequence[Question],
+    episode: Episode,
+    locale: str,
+    targets: Sequence[VocabularyTarget],
+) -> tuple[list[Question], int]:
+    """Append a target-vocabulary meaning question when the draft lacks one."""
+    if any(question.type == "definition" for question in questions):
+        return list(questions), 0
+    question = build_definition_question(episode, locale, targets)
+    if question is None:
+        return list(questions), 0
+    return [*questions, question], 1
 
 
 def _top_up_questions(
@@ -359,8 +384,10 @@ def _top_up_questions(
     """Extend a valid but short draft with story-derived questions.
 
     Some models return only one question per type even when asked for more.
-    Cloze and reorder questions can be built directly from unused story
-    sentences, so the quiz reaches the target count without another model call.
+    Cloze and reorder questions can be built directly from story sentences, so
+    the quiz reaches the target count without another model call.  Unused
+    sentences are preferred, but a sentence may back another question type or
+    a different cloze answer.
     """
     result = list(questions)
     added = 0
@@ -605,6 +632,7 @@ def build_quiz_prompt_context(
         "episode_id": episode.episode_id,
         "episode_title": title or episode.episode_id,
         "language_name": language_name,
+        "other_language_name": "English" if locale == "he" else "Hebrew",
         "level": line.level,
         "theme": line.theme or "(none)",
         "locale": locale,
@@ -630,6 +658,8 @@ def build_quiz_prompt_context(
             {
                 "sense_id": target.sense_id,
                 "text": target.hebrew if locale == "he" else target.english,
+                "part_of_speech": target.part_of_speech,
+                "gloss": target.gloss,
                 "sentence_key": next(
                     (
                         pin.sentence_key
@@ -741,6 +771,74 @@ def build_count_sequence_question(
         options=options,
         answer=steps,
     )
+
+
+def build_definition_question(
+    episode: Episode,
+    locale: str,
+    targets: Sequence[VocabularyTarget] = (),
+) -> DefinitionQuestion | None:
+    """Build a word-meaning question from the episode's target vocabulary.
+
+    The prompt is in the quiz language and contains the target word.  The
+    options are short meanings in the other language, so a Hebrew quiz asks
+    about a Hebrew word and offers English meanings (and the reverse for an
+    English quiz).  Distractors prefer words with the same part of speech.
+    """
+    if locale not in ("en", "he"):
+        return None
+
+    entries: list[tuple[VocabularyTarget, str, str]] = []
+    for target in targets:
+        learning = target.hebrew if locale == "he" else target.english
+        if locale == "he":
+            meaning = target.gloss or target.english
+        else:
+            meaning = target.hebrew
+        if not learning or not meaning:
+            continue
+        entries.append((target, learning.strip(), meaning.strip()))
+    if len(entries) < 2:
+        return None
+
+    pins = {
+        pin.sense_id: pin.sentence_key
+        for pin in episode.targets
+        if pin.sentence_key
+    }
+    for target, learning, meaning in entries:
+        distractors: list[tuple[int, str]] = []
+        seen = {meaning.casefold()}
+        for other, _, other_meaning in entries:
+            if other.sense_id == target.sense_id:
+                continue
+            key = other_meaning.casefold()
+            if key in seen:
+                continue
+            seen.add(key)
+            same_pos = bool(
+                target.part_of_speech
+                and other.part_of_speech
+                and target.part_of_speech == other.part_of_speech
+            )
+            distractors.append((0 if same_pos else 1, other_meaning))
+        distractors.sort(key=lambda item: item[0])
+        options = [meaning, *(value for _, value in distractors)]
+        if len(options) < 2:
+            continue
+        prompt = (
+            f'איזו מילה פירושה "{learning}"?'
+            if locale == "he"
+            else f'Which word means "{learning}"?'
+        )
+        return DefinitionQuestion(
+            type="definition",
+            sentence_id=pins.get(target.sense_id),
+            prompt=prompt,
+            options=options[:4],
+            answer=meaning,
+        )
+    return None
 
 
 def _cloze_words(text: str, locale: str) -> list[str]:
@@ -904,7 +1002,8 @@ def validate_questions(
 
     keys = {sentence.key: sentence for sentence in episode.sentences}
     present_types = {question.type for question in questions}
-    for quiz_type in QUIZ_TYPES:
+    # Definition questions are optional; the four core types are required.
+    for quiz_type in CORE_QUIZ_TYPES:
         if quiz_type not in present_types:
             report.warning(
                 "quiz_type_missing",
@@ -918,6 +1017,8 @@ def validate_questions(
             _validate_cloze(question, keys, locale, report, path)
         elif question.type == "multiple_choice":
             _validate_multiple_choice(question, keys, locale, report, path)
+        elif question.type == "definition":
+            _validate_definition(question, keys, locale, report, path)
         elif question.type == "reorder":
             _validate_reorder(question, keys, locale, report, path)
         elif question.type == "count_sequence":
@@ -1087,6 +1188,84 @@ def _validate_multiple_choice(
     if question.answer not in question.options:
         report.error(
             "multiple_choice_answer_not_in_options",
+            "the answer must be one of the options",
+            path=f"{path}.answer",
+        )
+    if len(set(question.options)) != len(question.options):
+        report.warning(
+            "quiz_duplicate_options",
+            "the options contain duplicates",
+            path=f"{path}.options",
+        )
+
+
+def _validate_definition(
+    question: DefinitionQuestion,
+    keys: Mapping[str, Any],
+    locale: str,
+    report: ValidationReport,
+    path: str,
+) -> None:
+    """Check that the prompt is in the quiz language and meanings are not.
+
+    A definition question is deliberately bilingual: the target word stays in
+    the learning language while its meanings are written in the other language.
+    """
+    _check_sentence_reference(question.sentence_id, keys, report, path)
+    if isinstance(question.prompt, str):
+        prompts = [("prompt", question.prompt)]
+    else:
+        prompts = [
+            ("prompt.male", question.prompt.male),
+            ("prompt.female", question.prompt.female),
+        ]
+    for label, text in prompts:
+        stripped = text.replace(PET_NAME_TOKEN, " ")
+        if locale == "en":
+            if has_hebrew_letters(stripped):
+                report.error(
+                    "quiz_english_hebrew_text",
+                    "English quiz text contains Hebrew characters",
+                    path=f"{path}.{label}",
+                )
+        else:
+            if has_latin_letters(stripped):
+                report.error(
+                    "quiz_hebrew_latin_text",
+                    "Hebrew quiz text contains Latin letters or transliteration",
+                    path=f"{path}.{label}",
+                )
+            if has_parenthetical(stripped):
+                report.error(
+                    "quiz_hebrew_parenthetical",
+                    "Hebrew quiz text contains a parenthetical gloss",
+                    path=f"{path}.{label}",
+                )
+
+    meaning_texts = [("answer", question.answer)]
+    meaning_texts.extend(
+        (f"options[{index}]", option)
+        for index, option in enumerate(question.options)
+    )
+    for label, text in meaning_texts:
+        if locale == "en":
+            if has_latin_letters(text):
+                report.error(
+                    "definition_options_not_hebrew",
+                    "English-quiz definition options must be in Hebrew",
+                    path=f"{path}.{label}",
+                )
+        else:
+            if has_hebrew_letters(text):
+                report.error(
+                    "definition_options_not_english",
+                    "Hebrew-quiz definition options must be in English",
+                    path=f"{path}.{label}",
+                )
+
+    if question.answer not in question.options:
+        report.error(
+            "definition_answer_not_in_options",
             "the answer must be one of the options",
             path=f"{path}.answer",
         )
@@ -1299,6 +1478,7 @@ def _language_texts(question: Question) -> list[tuple[str, str]]:
 
 
 __all__ = [
+    "CORE_QUIZ_TYPES",
     "MAX_BUILDING_STEPS",
     "MAX_QUESTIONS",
     "MIN_QUESTIONS",
@@ -1312,6 +1492,7 @@ __all__ = [
     "apply_quiz_generation",
     "build_cloze_question",
     "build_count_sequence_question",
+    "build_definition_question",
     "build_quiz_prompt_context",
     "build_reorder_question",
     "generate_quiz",

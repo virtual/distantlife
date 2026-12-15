@@ -3,6 +3,7 @@ You are writing a quiz for one episode of a children's Hebrew-learning quest.
 Quest line: Faun's Gardening Day (garden-adventure)
 Episode: garden-adventure-ep01 (The Empty Basket)
 Learning language: English
+Other language (used for definition meanings): Hebrew
 Level: A2
 Theme: vegetables
 
@@ -13,7 +14,7 @@ Approved story (English):
 
 Target vocabulary:
 - sense 136: hunger
-- sense 140: garden (sentence s2)
+- sense 140: garden - gloss: garden (sentence s2)
 
 Cloze words (unchanged in both gender variants):
 - s1: hungry
@@ -22,24 +23,26 @@ Cloze words (unchanged in both gender variants):
 
 
 Rules:
-- Write 6 to 8 questions using only English.
-- Use at least one question of each type: cloze, multiple_choice, reorder, count_sequence.
+- Write 10 to 12 questions.
+- Use at least one question of each type: cloze, multiple_choice, definition, reorder, count_sequence.
 - Every sentence_id must be one of the sentence keys above.
 - Keep the literal token {{pet_name}} exactly as it appears in the story; never replace it with a name or a pronoun.
 - Cloze: copy the male and female variants of one story sentence and replace exactly one word in each with four underscores (____). Blank the same word in both variants; it must be a word that does not change between them. Never blank a verb or a gendered adjective; prefer a noun, place, or object. Keep the literal token {{pet_name}} wherever the story sentence has it. Before returning, check that filling the blank with answer reproduces the male and the female sentence exactly. Copy the answer exactly as it appears in the sentence, including any prefix letters, and do not shorten it. Put the removed word in answer, repeat it in accepted_answers, and list the answer among options.
 - The cloze answer must be one of the cloze words listed above.
 - Multiple choice: use 3 or 4 short options that are all different and make exactly one of them the answer.
+- Definition: ask which word means one target word (example: Which word means "seed"?). Write the prompt in English and include the target word exactly as it appears above. Write the options and answer in Hebrew. Use 3 or 4 short, different meanings. Prefer distractors that describe other target words with the same part of speech. Exactly one option is the answer; it should be the target word's meaning, not a repetition of the target word.
 - Reorder: use 3 to 6 whole words from one story sentence; never split a word or detach a prefix. Set sentence_id to that sentence. List the items in a scrambled order, not the correct order. correct_order lists the 1-based positions in items, in the order they should be played; it contains every number from 1 to the item count exactly once. Playing the items in correct_order must read as the story sentence (leaving out a few words is fine if the remaining words stay in order).
 - Count sequence: give 3 or 4 different options, each a complete ordered list of steps. Exactly one option is in the correct order, using the order the steps happen in the story (or the counting order when the episode teaches numbers). answer repeats that correct option as a list. Never repeat the same order in two options.
 - Keep prompts short and simple for A2 learners.
 - Do not add explanations, titles, or markdown.
-- Write English only: no Hebrew letters and no glosses.
+- Write the prompt, story, cloze, multiple choice, reorder, and count-sequence content in English only: no Hebrew letters and no glosses. Definition questions are the exception: their prompt and target word are English, while their options and answer are Hebrew.
 
 
 Return a JSON object with this shape:
 {"questions": [
   {"type": "cloze", "sentence_id": "s1", "prompt": {"male": "... ____ ...", "female": "... ____ ..."}, "answer": "...", "accepted_answers": ["..."], "options": ["...", "...", "..."]},
   {"type": "multiple_choice", "sentence_id": "s1", "prompt": "...", "options": ["...", "...", "..."], "answer": "..."},
+  {"type": "definition", "prompt": "Which word means \"seed\"?", "options": ["זרע", "סל", "גן", "גזר"], "answer": "זרע"},
   {"type": "reorder", "sentence_id": "s1", "prompt": "Put the words in order.", "items": ["very", "She", "hungry", "was"], "correct_order": [2, 4, 1, 3]},
   {"type": "count_sequence", "prompt": "Choose the correct order.", "options": [["one", "three", "two"], ["one", "two", "three"], ["three", "two", "one"]], "answer": ["one", "two", "three"]}
 ]}
