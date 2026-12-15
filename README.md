@@ -411,13 +411,19 @@ opencode
 
 ## Story generation
 
-Jupyter (llama 3.1 and dictalm2.0)
+Quest stories, Hebrew translations, summaries, and quizzes are authored through
+the admin UI and the `questgen` pipeline. The old Jupyter notebook is archived
+under `docs/archive/legacy-notebook/` and is no longer part of the workflow.
 
+```sh
+scripts/questgen doctor
+scripts/questgen worker
+flask --app application run
 ```
-cd notebooks
-conda activate jupyter-ai
-jupyter lab
-```
+
+Open `/admin/quests/` to create and review content. See
+`docs/quest-authoring-pipeline.md` for the full authoring, validation, and
+publish workflow.
 
 ## Testing
 

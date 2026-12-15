@@ -2,14 +2,19 @@
   "schema_version": "1.0.0",
   "episode_id": "counting-cerberus-01-ep1",
   "title": {
-    "en": "Count the Steps",
-    "he": "סופרים את המדרגות"
+    "en": "A trip to the gate",
+    "he": "טיול לשער"
   },
-  "storyline_en": "{{pet_name}} had three heads, and each head shouted a different number. He took a deep breath and said, 'We will count together.' He walked up the hill and counted each step from one to five.",
+  "storyline_en": "One day, {{pet_name}} goes out into the yard and wants to reach the gate. On the way, he sees one ball. Then, he sees two trees. Near the trees, there are three flowers. He keeps walking and sees four cats. Near the gate, there are five balls. {{pet_name}} counts all the things he sees. Now he knows how to count from one to five! Cerberus reaches the gate and is very happy.",
   "characters": [
     {
       "name": "{{pet_name}}",
       "role": "pet"
+    },
+    {
+      "name": "cats",
+      "role": "supporting",
+      "gender": "male"
     }
   ],
   "targets": [
@@ -35,7 +40,7 @@
       "sense_id": 476
     },
     {
-      "sense_id": 477
+      "sense_id": 480
     }
   ],
   "sentences": [
@@ -124,10 +129,10 @@
   },
   "review": {
     "english": "reviewed",
-    "hebrew": "reviewed",
+    "hebrew": "stale",
     "quiz": {
-      "en": "generated",
-      "he": "generated"
+      "en": "stale",
+      "he": "stale"
     }
   },
   "generation": {

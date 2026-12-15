@@ -502,7 +502,8 @@ Deliverables:
 - [x] New quiz drafts generated from migrated stories.
 - [x] Mixed-language Hebrew summaries marked stale.
 - [x] Unresolved vocabulary targets reported and drafted.
-- [ ] Legacy `quests/en/`, `quests/he/`, and notebook assets archived after verification.
+- [x] Notebook generation assets archived after verification.
+- [ ] Legacy `quests/en/` and `quests/he/` archived after the remaining lines are republished.
 - [x] Migration report committed under `docs/` or `.local/` as appropriate.
 
 Acceptance criteria:
@@ -544,8 +545,8 @@ Deliverables:
 - [x] Board grouped by animal with progress.
 - [x] Episode unlock messaging.
 - [ ] Admin preview of unpublished content.
-- [ ] Notebook archived or removed.
-- [ ] Old generation docs updated.
+- [x] Notebook archived or removed.
+- [x] Old generation docs updated.
 - [x] Full test suite green.
 - [x] Deployment notes for writable `content/` and `quests/`.
 
@@ -620,7 +621,7 @@ Tests:
 - [ ] Board groups by animal and shows progress and countdown.
 - [ ] `neutral` is removed from content, pets, runtime, and UI.
 - [ ] Legacy content is migrated and old quiz questions are gone.
-- [ ] The notebook is no longer required.
+- [x] The notebook is no longer required.
 - [ ] Full test suite passes.
 
 ## 20. Deferred Items

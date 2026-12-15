@@ -77,7 +77,8 @@ The Flask application remains the learner-facing app and the admin UI. Generatio
 
 ## 4. Current State and Motivation
 
-The current notebook (`notebooks/generate-story.ipynb`) has several problems:
+The legacy notebook (archived at
+`docs/archive/legacy-notebook/generate-story.ipynb`) has several problems:
 
 - It calls `ollama.generate` with `llama3.1` and never reads the SQLite vocabulary database.
 - It contains invalid Python (`"vocabulary_targets" =`).
@@ -802,7 +803,9 @@ Because existing quiz content can be removed and user progress need not be prese
 - Mark imported lines with mixed-language Hebrew summaries as `summary_status = stale`.
 - Resolve existing vocabulary targets to canonical sense IDs; report unresolved targets and create drafts.
 - Preserve existing published `quests/` JSON until the migrated content is reviewed and republished.
-- Archive legacy `quests/en/`, `quests/he/`, and notebook generation assets after the new pipeline is verified.
+- Notebook generation assets are archived under `docs/archive/legacy-notebook/`.
+  Archive `quests/en/` and `quests/he/` after the remaining migrated lines are
+  reviewed and republished.
 - Hide or disable "Take quiz" links when an episode has no questions.
 
 Run the import with:
