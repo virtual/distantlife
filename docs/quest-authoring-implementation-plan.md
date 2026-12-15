@@ -1,6 +1,6 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Phase 10 implemented; Phase 11 next.
+**Status:** Phases 11–12 implemented; `garden-adventure` migrated, approved, and published. Phase 13 cleanup in progress.
 **Date:** 2026-12-09
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
@@ -535,15 +535,15 @@ Implementation notes:
 
 Deliverables:
 
-- [ ] Runtime loads published JSON through `quest_content.py` unchanged.
-- [ ] Quiz links hidden when an episode has no questions.
-- [ ] Board grouped by animal with progress.
-- [ ] Episode unlock messaging.
+- [x] Runtime loads published JSON through `quest_content.py` unchanged.
+- [x] Quiz links hidden when an episode has no questions.
+- [x] Board grouped by animal with progress.
+- [x] Episode unlock messaging.
 - [ ] Admin preview of unpublished content.
 - [ ] Notebook archived or removed.
 - [ ] Old generation docs updated.
-- [ ] Full test suite green.
-- [ ] Deployment notes for writable `content/` and `quests/`.
+- [x] Full test suite green.
+- [x] Deployment notes for writable `content/` and `quests/`.
 
 Acceptance criteria:
 

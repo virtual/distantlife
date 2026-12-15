@@ -243,6 +243,80 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertIn("הסל הריק", body)
         self.assertIn("Bramble", body)
 
+    def test_quest_page_hides_quiz_link_when_episode_has_no_questions(self):
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+        with self.client.session_transaction() as sess:
+            sess["language"] = {
+                "charcode": "en",
+                "dir": "ltr",
+                "preferred": 2,
+                "learning": 1,
+                "learning_charcode": "en",
+                "learning_dir": "ltr",
+            }
+
+        response = self.client.get("/quest/garden_adventure")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(
+            "/quiz/garden_adventure/garden_adventure_ep1",
+            response.get_data(as_text=True),
+        )
+
+        with self.client.session_transaction() as sess:
+            sess["language"] = {
+                "charcode": "en",
+                "dir": "ltr",
+                "preferred": 1,
+                "learning": 2,
+                "learning_charcode": "he",
+                "learning_dir": "rtl",
+            }
+
+        response = self.client.get("/quest/garden_adventure")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            "/quiz/garden_adventure/garden_adventure_ep1",
+            response.get_data(as_text=True),
+        )
+
+    def test_episode_page_hides_quiz_link_when_episode_has_no_questions(self):
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+        with self.client.session_transaction() as sess:
+            sess["language"] = {
+                "charcode": "en",
+                "dir": "ltr",
+                "preferred": 2,
+                "learning": 1,
+                "learning_charcode": "en",
+                "learning_dir": "ltr",
+            }
+
+        response = self.client.get("/quest/garden_adventure/garden_adventure_ep1")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(
+            "/quiz/garden_adventure/garden_adventure_ep1",
+            response.get_data(as_text=True),
+        )
+
+        with self.client.session_transaction() as sess:
+            sess["language"] = {
+                "charcode": "en",
+                "dir": "ltr",
+                "preferred": 1,
+                "learning": 2,
+                "learning_charcode": "he",
+                "learning_dir": "rtl",
+            }
+
+        response = self.client.get("/quest/garden_adventure/garden_adventure_ep1")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            "/quiz/garden_adventure/garden_adventure_ep1",
+            response.get_data(as_text=True),
+        )
+
     def test_episode_vocabulary_follows_learning_language(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")

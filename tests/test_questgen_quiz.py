@@ -449,7 +449,7 @@ class QuizGenerationTestCase(unittest.TestCase):
             targets=TARGETS,
         )
 
-        self.assertEqual(4, len(generation.questions))
+        self.assertEqual(6, len(generation.questions))
         self.assertEqual(1, generation.attempts)
         self.assertEqual(self.config.models.quiz, client.calls[0]["model"])
         self.assertIn("questions", client.calls[0]["schema"]["properties"])
@@ -466,7 +466,7 @@ class QuizGenerationTestCase(unittest.TestCase):
             targets=TARGETS,
         )
 
-        self.assertEqual(4, len(generation.questions))
+        self.assertEqual(6, len(generation.questions))
         counts = [
             question
             for question in generation.questions
@@ -611,13 +611,18 @@ class QuizGenerationTestCase(unittest.TestCase):
             max_attempts=1,
         )
 
-        self.assertEqual(4, len(generation.questions))
-        self.assertEqual(
-            1, sum(1 for question in generation.questions if question.type == "cloze")
+        self.assertEqual(6, len(generation.questions))
+        self.assertGreaterEqual(
+            sum(1 for question in generation.questions if question.type == "cloze"),
+            1,
         )
         self.assertEqual(1, len(client.calls))
         self.assertIn(
             "quiz_questions_filled",
+            {issue.code for issue in generation.report.warnings},
+        )
+        self.assertIn(
+            "quiz_questions_topped_up",
             {issue.code for issue in generation.report.warnings},
         )
 
@@ -661,7 +666,7 @@ class QuizGenerationTestCase(unittest.TestCase):
             max_attempts=1,
         )
 
-        self.assertEqual(len(EN_QUESTIONS), len(generation.questions))
+        self.assertEqual(6, len(generation.questions))
         self.assertIn(
             "quiz_questions_dropped",
             {issue.code for issue in generation.report.warnings},
@@ -687,7 +692,7 @@ class QuizGenerationTestCase(unittest.TestCase):
             max_attempts=1,
         )
 
-        self.assertEqual(len(EN_QUESTIONS), len(generation.questions))
+        self.assertEqual(6, len(generation.questions))
         self.assertTrue(generation.report.ok)
 
     def test_fails_when_too_few_valid_questions_remain(self):
@@ -779,7 +784,7 @@ class QuizGenerationTestCase(unittest.TestCase):
 
         self.assertEqual("generated", updated.review.quiz.en)
         self.assertEqual(4, updated.quizzes.en.sentence_building_steps)
-        self.assertEqual(4, len(updated.quizzes.en.questions))
+        self.assertEqual(6, len(updated.quizzes.en.questions))
         self.assertEqual(
             generation.source_digest,
             updated.quiz_generation.en.source_digest,

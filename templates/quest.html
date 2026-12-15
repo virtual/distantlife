@@ -35,9 +35,11 @@
             <a class="btn btn-secondary" href="/quest/{{ quest.quest_id }}/{{ episode.episode_id }}">
               {{ _('ui.quests.read_story') }}
             </a>
-            <a class="btn btn-primary" href="/quiz/{{ quest.quest_id }}/{{ episode.episode_id }}">
-              {{ _('ui.quests.take_quiz') }}
-            </a>
+            {% if episode.quiz and episode.quiz.questions %}
+              <a class="btn btn-primary" href="/quiz/{{ quest.quest_id }}/{{ episode.episode_id }}">
+                {{ _('ui.quests.take_quiz') }}
+              </a>
+            {% endif %}
           </div>
         </div>
       {% endfor %}

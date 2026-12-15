@@ -256,7 +256,7 @@
           ]
         }
       ],
-      "sentence_building_steps": 3
+      "sentence_building_steps": 7
     },
     "he": {
       "questions": [
@@ -335,17 +335,54 @@
             2,
             1
           ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s3",
+          "prompt": {
+            "male": "הוא חפר ____ קטן",
+            "female": "היא חפרה ____ קטן"
+          },
+          "answer": "חור",
+          "accepted_answers": [
+            "חור"
+          ],
+          "options": [
+            "חור",
+            "סל",
+            "גדול",
+            "לגן"
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s4",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "באדמה",
+            "הזרע",
+            "את",
+            "הניח",
+            "הוא"
+          ],
+          "correct_order": [
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
         }
       ],
-      "sentence_building_steps": 3
+      "sentence_building_steps": 7
     }
   },
   "review": {
     "english": "approved",
     "hebrew": "approved",
     "quiz": {
-      "en": "approved",
-      "he": "approved"
+      "en": "generated",
+      "he": "generated"
     }
   },
   "generation": {
@@ -368,7 +405,7 @@
     "en": {
       "model": "qwen3:8b",
       "prompt_version": "quiz-v1",
-      "generated_at": "2026-12-14T01:40:08Z",
+      "generated_at": "2026-12-15T00:02:00Z",
       "temperature": 0.2,
       "seed": 42,
       "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
@@ -377,7 +414,7 @@
     "he": {
       "model": "aya-expanse:8b",
       "prompt_version": "quiz-v1",
-      "generated_at": "2026-12-14T01:40:36Z",
+      "generated_at": "2026-12-15T00:02:26Z",
       "temperature": 0.2,
       "seed": 42,
       "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",

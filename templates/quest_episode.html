@@ -86,9 +86,11 @@
           </a>
         {% endif %}
 
-        <a class="btn btn-primary" href="/quiz/{{ quest_metadata.quest_id }}/{{ episode.episode_id }}">
-          {{ _('ui.quests.take_quiz') }}
-        </a>
+        {% if episode.quiz and episode.quiz.questions %}
+          <a class="btn btn-primary" href="/quiz/{{ quest_metadata.quest_id }}/{{ episode.episode_id }}">
+            {{ _('ui.quests.take_quiz') }}
+          </a>
+        {% endif %}
 
         {% if episode.has_next %}
           <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode.next_episode_id }}">

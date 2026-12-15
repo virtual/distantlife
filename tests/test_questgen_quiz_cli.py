@@ -66,11 +66,11 @@ class QuizCliTestCase(unittest.TestCase):
             )
 
         self.assertEqual(0, result.exit_code, result.output)
-        self.assertIn("generated en quiz with 4 questions", result.output)
+        self.assertIn("generated en quiz with 6 questions", result.output)
 
         episode = load_bundle(self.line_dir).episodes["garden-adventure-ep01"]
         self.assertEqual("generated", episode.review.quiz.en)
-        self.assertEqual(4, len(episode.quizzes.en.questions))
+        self.assertEqual(6, len(episode.quizzes.en.questions))
         self.assertEqual(3, episode.quizzes.en.sentence_building_steps)
         self.assertEqual("quiz-v1", episode.quiz_generation.en.prompt_version)
         self.assertTrue(episode.quiz_generation.en.source_digest)
@@ -92,7 +92,7 @@ class QuizCliTestCase(unittest.TestCase):
         self.assertEqual(0, result.exit_code, result.output)
         episode = load_bundle(self.line_dir).episodes["garden-adventure-ep01"]
         self.assertEqual("generated", episode.review.quiz.he)
-        self.assertEqual(4, len(episode.quizzes.he.questions))
+        self.assertEqual(6, len(episode.quizzes.he.questions))
 
     def test_generates_both_locales(self):
         fake = FakeLLMClient(

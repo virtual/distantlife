@@ -845,6 +845,13 @@ Do not add `instructor`, `torch`, or `stanza` to the generation path. `requests`
 
 Machine-specific setup notes live in `.local/questgen-dev-setup.md` and are not committed.
 
+### Deployment Notes
+
+- `content/` and `quests/` must be writable by the process that runs the admin UI, the worker, and `questgen publish`. `quests/` is written only by publish and must never be hand-edited.
+- Run the Flask app and the worker on the same operating system with the same filesystem view so they share `distantlife.db` and `.local/questgen/`. Do not run one in WSL and the other on Windows.
+- Keep `.local/questgen/runs/` writable so publish snapshots and job artifacts survive; back it up alongside `content/` and `quests/`.
+- Only the worker needs network access to the configured Ollama endpoint. The web process reads and writes content and the job queue.
+
 ## 16. Risks and Open Questions
 
 ### Risks

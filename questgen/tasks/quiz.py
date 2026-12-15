@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any, Collection, Mapping, Sequence
 
 from pydantic import Field, TypeAdapter, ValidationError
 
@@ -235,6 +235,15 @@ def generate_quiz(
             last_report.extend(validate_questions(questions, episode, locale).issues)
 
         if last_report.ok and _quiz_is_complete(questions):
+            questions, topped = _top_up_questions(
+                questions, episode, locale, targets
+            )
+            if topped:
+                last_report.warning(
+                    "quiz_questions_topped_up",
+                    f"added {topped} story-based question(s) to reach "
+                    f"{len(questions)} questions",
+                )
             return QuizGeneration(
                 questions=questions,
                 locale=locale,
@@ -282,6 +291,15 @@ def generate_quiz(
                 best_questions.append(question)
                 filled += 1
 
+    topped = 0
+    if (
+        _quiz_is_complete(best_questions)
+        and len(best_questions) < MIN_QUESTIONS
+    ):
+        best_questions, topped = _top_up_questions(
+            best_questions, episode, locale, targets
+        )
+
     if best_questions:
         best_report = validate_questions(best_questions, episode, locale)
 
@@ -290,7 +308,7 @@ def generate_quiz(
         and best_report.ok
         and len(best_questions) >= MIN_VALID_QUESTIONS
     ):
-        dropped = max(0, best_parsed_total - (len(best_questions) - filled))
+        dropped = max(0, best_parsed_total - (len(best_questions) - filled - topped))
         if dropped:
             best_report.warning(
                 "quiz_questions_dropped",
@@ -301,6 +319,12 @@ def generate_quiz(
             best_report.warning(
                 "quiz_questions_filled",
                 f"generated {filled} replacement question(s) for missing types",
+            )
+        if topped:
+            best_report.warning(
+                "quiz_questions_topped_up",
+                f"added {topped} story-based question(s) to reach "
+                f"{len(best_questions)} questions",
             )
         return QuizGeneration(
             questions=best_questions,
@@ -324,6 +348,81 @@ def _quiz_is_complete(questions: Sequence[Question]) -> bool:
         return False
     types = {question.type for question in questions}
     return all(quiz_type in types for quiz_type in QUIZ_TYPES)
+
+
+def _top_up_questions(
+    questions: Sequence[Question],
+    episode: Episode,
+    locale: str,
+    targets: Sequence[VocabularyTarget] = (),
+) -> tuple[list[Question], int]:
+    """Extend a valid but short draft with story-derived questions.
+
+    Some models return only one question per type even when asked for more.
+    Cloze and reorder questions can be built directly from unused story
+    sentences, so the quiz reaches the target count without another model call.
+    """
+    result = list(questions)
+    added = 0
+    while len(result) < MIN_QUESTIONS:
+        cloze_pairs = {
+            (question.sentence_id, question.answer.casefold())
+            for question in result
+            if question.type == "cloze"
+        }
+        cloze_sentences = {
+            question.sentence_id
+            for question in result
+            if question.type == "cloze"
+        }
+        reorder_sentences = {
+            question.sentence_id
+            for question in result
+            if question.type == "reorder"
+        }
+        used_sentences = {
+            question.sentence_id
+            for question in result
+            if question.sentence_id is not None
+        }
+        cloze_count = sum(1 for question in result if question.type == "cloze")
+        reorder_count = sum(1 for question in result if question.type == "reorder")
+
+        question: Question | None = None
+        if cloze_count <= reorder_count:
+            question = build_cloze_question(
+                episode,
+                locale,
+                targets,
+                exclude=cloze_pairs,
+                exclude_sentences=used_sentences,
+            )
+            if question is None:
+                # Fall back to a sentence used by another question type.
+                question = build_cloze_question(
+                    episode,
+                    locale,
+                    targets,
+                    exclude=cloze_pairs,
+                    exclude_sentences=cloze_sentences,
+                )
+        if question is None:
+            question = build_reorder_question(
+                episode, locale, exclude_sentences=used_sentences
+            )
+            if question is None:
+                question = build_reorder_question(
+                    episode, locale, exclude_sentences=reorder_sentences
+                )
+        if question is None:
+            question = build_cloze_question(
+                episode, locale, targets, exclude=cloze_pairs
+            )
+        if question is None:
+            break
+        result.append(question)
+        added += 1
+    return result, added
 
 
 def _generate_focused_question(
@@ -576,6 +675,8 @@ def cloze_candidates(episode: Episode, locale: str) -> list[dict[str, object]]:
 def build_reorder_question(
     episode: Episode,
     locale: str,
+    *,
+    exclude_sentences: Collection[str] = (),
 ) -> ReorderQuestion | None:
     """Build a sentence-ordering question straight from a story sentence."""
     prompt = (
@@ -583,7 +684,10 @@ def build_reorder_question(
         if locale == "he"
         else "Put the words in order."
     )
+    skipped = set(exclude_sentences)
     for sentence in episode.sentences:
+        if sentence.key in skipped:
+            continue
         words = _reorder_items(_variant_text(sentence, locale, "male"))[:6]
         if len(words) < 3:
             continue
@@ -650,6 +754,9 @@ def build_cloze_question(
     episode: Episode,
     locale: str,
     targets: Sequence[VocabularyTarget] = (),
+    *,
+    exclude: Collection[tuple[str, str]] = (),
+    exclude_sentences: Collection[str] = (),
 ) -> ClozeQuestion | None:
     """Build a cloze from the story without asking the model for one.
 
@@ -657,6 +764,11 @@ def build_cloze_question(
     the male and female variants.  Distractors come from other story words and
     the target vocabulary in the same locale.
     """
+    excluded = {
+        (str(sentence_id), str(answer).casefold())
+        for sentence_id, answer in exclude
+    }
+    skipped = set(exclude_sentences)
     sentences = {sentence.key: sentence for sentence in episode.sentences}
     candidates = cloze_candidates(episode, locale)
     pool: list[str] = []
@@ -671,9 +783,11 @@ def build_cloze_question(
 
     for entry in candidates:
         sentence = sentences.get(str(entry["key"]))
-        if sentence is None:
+        if sentence is None or sentence.key in skipped:
             continue
         for answer in entry["words"]:
+            if (sentence.key, answer.casefold()) in excluded:
+                continue
             male = _blank_out_word(
                 _variant_text(sentence, locale, "male"), answer, locale
             )
