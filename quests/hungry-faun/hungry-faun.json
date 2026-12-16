@@ -1,0 +1,992 @@
+{
+  "meta": {
+    "schema_version": "2.0.0",
+    "generator": "quest_pipeline_v1",
+    "generated_at": "2026-12-16T21:07:54Z"
+  },
+  "quest_id": "hungry-faun",
+  "quest_line_id": "hungry-faun",
+  "unlock_cost": 0,
+  "allowed_pet_type_ids": [
+    10
+  ],
+  "locales": {
+    "en": {
+      "locale": "en",
+      "theme": "food_and_garden",
+      "title": "The Hungry Faun and the Missing Lunch",
+      "summary": "{{pet_name}} wakes up hungry, finds an empty basket, and walks to the garden. A gardener gives a carrot seed, and {{pet_name}} plants and waters it every day. Soon {{pet_name}} harvests a big orange carrot, cooks carrot soup, and shares it with friends.",
+      "episodes": [
+        {
+          "episode_id": "hungry-faun-01-ep1",
+          "title": "The Empty Basket",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "{{pet_name}} woke up hungry.",
+              "female": "{{pet_name}} woke up hungry."
+            },
+            {
+              "id": "s2",
+              "male": "He checked his basket, but it was empty.",
+              "female": "She checked her basket, but it was empty."
+            },
+            {
+              "id": "s3",
+              "male": "He walked to the village garden and saw dry soil.",
+              "female": "She walked to the village garden and saw dry soil."
+            },
+            {
+              "id": "s4",
+              "male": "A gardener gave him a carrot seed.",
+              "female": "A gardener gave her a carrot seed."
+            },
+            {
+              "id": "s5",
+              "male": "He started to plant the seed in the soil.",
+              "female": "She started to plant the seed in the soil."
+            },
+            {
+              "id": "s6",
+              "male": "He started to water the seed every day.",
+              "female": "She started to water the seed every day."
+            },
+            {
+              "id": "s7",
+              "male": "The seed grew into a big carrot.",
+              "female": "The seed grew into a big carrot."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s1",
+                "prompt": {
+                  "male": "{{pet_name}} woke up ____.",
+                  "female": "{{pet_name}} woke up ____."
+                },
+                "answer": "hungry",
+                "accepted_answers": [
+                  "hungry"
+                ],
+                "options": [
+                  "hungry",
+                  "happy",
+                  "sad",
+                  "tired"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s2",
+                "prompt": {
+                  "male": "He checked his ____, but it was empty.",
+                  "female": "She checked her ____, but it was empty."
+                },
+                "answer": "basket",
+                "accepted_answers": [
+                  "basket"
+                ],
+                "options": [
+                  "basket",
+                  "bag",
+                  "box",
+                  "jar"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s3",
+                "prompt": {
+                  "male": "He walked to the village ____ and saw dry soil.",
+                  "female": "She walked to the village ____ and saw dry soil."
+                },
+                "answer": "garden",
+                "accepted_answers": [
+                  "garden"
+                ],
+                "options": [
+                  "garden",
+                  "forest",
+                  "park",
+                  "field"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s4",
+                "prompt": {
+                  "male": "A gardener gave him a ____ seed.",
+                  "female": "A gardener gave her a ____ seed."
+                },
+                "answer": "carrot",
+                "accepted_answers": [
+                  "carrot"
+                ],
+                "options": [
+                  "carrot",
+                  "apple",
+                  "banana",
+                  "orange"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s5",
+                "prompt": {
+                  "male": "He started to ____ the seed in the soil.",
+                  "female": "She started to ____ the seed in the soil."
+                },
+                "answer": "plant",
+                "accepted_answers": [
+                  "plant"
+                ],
+                "options": [
+                  "plant",
+                  "water",
+                  "grow",
+                  "eat"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s6",
+                "prompt": {
+                  "male": "He started to ____ the seed every day.",
+                  "female": "She started to ____ the seed every day."
+                },
+                "answer": "water",
+                "accepted_answers": [
+                  "water"
+                ],
+                "options": [
+                  "water",
+                  "plant",
+                  "grow",
+                  "eat"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s7",
+                "prompt": {
+                  "male": "The ____ grew into a big carrot.",
+                  "female": "The ____ grew into a big carrot."
+                },
+                "answer": "seed",
+                "accepted_answers": [
+                  "seed"
+                ],
+                "options": [
+                  "seed",
+                  "plant",
+                  "water",
+                  "soil"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "What did the gardener give the Faun?",
+                "options": [
+                  "food",
+                  "water",
+                  "a carrot seed",
+                  "soil"
+                ],
+                "answer": "a carrot seed"
+              },
+              {
+                "type": "definition",
+                "prompt": "Which word means \"seed\"?",
+                "options": [
+                  "זרע",
+                  "סל",
+                  "גן",
+                  "גזר"
+                ],
+                "answer": "זרע"
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "Choose the correct order.",
+                "options": [
+                  [
+                    "{{pet_name}} woke up hungry.",
+                    "He checked his basket, but it was empty.",
+                    "He walked to the village garden and saw dry soil.",
+                    "A gardener gave him a carrot seed."
+                  ],
+                  [
+                    "He checked his basket, but it was empty.",
+                    "He walked to the village garden and saw dry soil.",
+                    "A gardener gave him a carrot seed.",
+                    "{{pet_name}} woke up hungry."
+                  ],
+                  [
+                    "A gardener gave him a carrot seed.",
+                    "He walked to the village garden and saw dry soil.",
+                    "He checked his basket, but it was empty.",
+                    "{{pet_name}} woke up hungry."
+                  ]
+                ],
+                "answer": [
+                  "{{pet_name}} woke up hungry.",
+                  "He checked his basket, but it was empty.",
+                  "He walked to the village garden and saw dry soil.",
+                  "A gardener gave him a carrot seed."
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s1",
+                "prompt": "Put the words in order.",
+                "items": [
+                  "hungry",
+                  "up",
+                  "woke",
+                  "{{pet_name}}"
+                ],
+                "correct_order": [
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              }
+            ]
+          },
+          "vocabulary_targets": [],
+          "vocabulary_target_ids": [
+            481,
+            138,
+            140,
+            142,
+            482,
+            483,
+            484,
+            150
+          ]
+        },
+        {
+          "episode_id": "hungry-faun-01-ep2",
+          "title": "The First Harvest",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "After a few days, {{pet_name}} returned to the garden.",
+              "female": "After a few days, {{pet_name}} returned to the garden."
+            },
+            {
+              "id": "s2",
+              "male": "He saw a small green leaf and a big orange carrot.",
+              "female": "She saw a small green leaf and a big orange carrot."
+            },
+            {
+              "id": "s3",
+              "male": "He started to pull the carrot from the soil and wash it.",
+              "female": "She started to pull the carrot from the soil and wash it."
+            },
+            {
+              "id": "s4",
+              "male": "Then he started to cook a pot of carrot soup.",
+              "female": "Then she started to cook a pot of carrot soup."
+            },
+            {
+              "id": "s5",
+              "male": "He started to share the soup with his friends.",
+              "female": "She started to share the soup with her friends."
+            },
+            {
+              "id": "s6",
+              "male": "The soup was hot and very good.",
+              "female": "The soup was hot and very good."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s1",
+                "prompt": {
+                  "male": "After a few days, {{pet_name}} returned to the ____.",
+                  "female": "After a few days, {{pet_name}} returned to the ____."
+                },
+                "answer": "garden",
+                "accepted_answers": [
+                  "garden"
+                ],
+                "options": [
+                  "garden",
+                  "soil",
+                  "carrot",
+                  "soup"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s2",
+                "prompt": {
+                  "male": "He saw a small green ____ and a big orange carrot.",
+                  "female": "She saw a small green ____ and a big orange carrot."
+                },
+                "answer": "leaf",
+                "accepted_answers": [
+                  "leaf"
+                ],
+                "options": [
+                  "leaf",
+                  "soil",
+                  "carrot",
+                  "soup"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s3",
+                "prompt": {
+                  "male": "He started to ____ the carrot from the soil and wash it.",
+                  "female": "She started to ____ the carrot from the soil and wash it."
+                },
+                "answer": "pull",
+                "accepted_answers": [
+                  "pull"
+                ],
+                "options": [
+                  "pull",
+                  "wash",
+                  "cook",
+                  "share"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s4",
+                "prompt": {
+                  "male": "Then he started to cook a pot of ____ soup.",
+                  "female": "Then she started to cook a pot of ____ soup."
+                },
+                "answer": "carrot",
+                "accepted_answers": [
+                  "carrot"
+                ],
+                "options": [
+                  "carrot",
+                  "soup",
+                  "leaf",
+                  "soil"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s5",
+                "prompt": {
+                  "male": "He started to ____ the soup with his friends.",
+                  "female": "She started to ____ the soup with her friends."
+                },
+                "answer": "share",
+                "accepted_answers": [
+                  "share"
+                ],
+                "options": [
+                  "share",
+                  "cook",
+                  "pull",
+                  "wash"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "What did the Faun see in the garden?",
+                "options": [
+                  "a leaf and a carrot",
+                  "a leaf and a soup",
+                  "a carrot and a friend",
+                  "a soup and a leaf"
+                ],
+                "answer": "a leaf and a carrot"
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "What did the Faun do first with the carrot?",
+                "options": [
+                  "he cooked it",
+                  "he pulled it",
+                  "he shared it",
+                  "he washed it"
+                ],
+                "answer": "he pulled it"
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "What did the Faun make with the carrot?",
+                "options": [
+                  "a soup",
+                  "a leaf",
+                  "a friend",
+                  "a garden"
+                ],
+                "answer": "a soup"
+              },
+              {
+                "type": "definition",
+                "prompt": "Which word means \"leaf\"?",
+                "options": [
+                  "עלה",
+                  "גזר",
+                  "זרע",
+                  "אדמה"
+                ],
+                "answer": "עלה"
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "Choose the correct order.",
+                "options": [
+                  [
+                    "After a few days, {{pet_name}} returned to the garden.",
+                    "He saw a small green leaf and a big orange carrot.",
+                    "He started to pull the carrot from the soil and wash it.",
+                    "Then he started to cook a pot of carrot soup."
+                  ],
+                  [
+                    "He saw a small green leaf and a big orange carrot.",
+                    "He started to pull the carrot from the soil and wash it.",
+                    "Then he started to cook a pot of carrot soup.",
+                    "After a few days, {{pet_name}} returned to the garden."
+                  ],
+                  [
+                    "Then he started to cook a pot of carrot soup.",
+                    "He started to pull the carrot from the soil and wash it.",
+                    "He saw a small green leaf and a big orange carrot.",
+                    "After a few days, {{pet_name}} returned to the garden."
+                  ]
+                ],
+                "answer": [
+                  "After a few days, {{pet_name}} returned to the garden.",
+                  "He saw a small green leaf and a big orange carrot.",
+                  "He started to pull the carrot from the soil and wash it.",
+                  "Then he started to cook a pot of carrot soup."
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s1",
+                "prompt": "Put the words in order.",
+                "items": [
+                  "returned",
+                  "{{pet_name}}",
+                  "days",
+                  "few",
+                  "a",
+                  "After"
+                ],
+                "correct_order": [
+                  6,
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              }
+            ]
+          },
+          "vocabulary_targets": [],
+          "vocabulary_target_ids": [
+            118,
+            122,
+            485,
+            486,
+            487,
+            130,
+            488,
+            134
+          ]
+        }
+      ]
+    },
+    "he": {
+      "locale": "he",
+      "theme": "food_and_garden",
+      "title": "הפאון הרעב וארוחת הצהריים שנעלמה",
+      "summary": "{{pet_name}} מתעורר רעב והולך לגן עם סל ריק. אחרי שגנן נותן זרע גזר, {{pet_name}} שותל ומשקה אותו כל יום. אחרי כמה ימים {{pet_name}} קוצר גזר כתום גדול, מבשל מרק גזר ומחלק אותו עם חברים.",
+      "episodes": [
+        {
+          "episode_id": "hungry-faun-01-ep1",
+          "title": "הסל הריק",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "{{pet_name}} התעורר רעב.",
+              "female": "{{pet_name}} התעוררה רעבה."
+            },
+            {
+              "id": "s2",
+              "male": "הוא בדק את הסל שלו, אבל הוא היה ריק.",
+              "female": "היא בדקה את הסל שלה, אבל הוא היה ריק."
+            },
+            {
+              "id": "s3",
+              "male": "הוא הלך לגן הכפרי וראה אדמה יבשה.",
+              "female": "היא הלכה לגן הכפרי וראתה אדמה יבשה."
+            },
+            {
+              "id": "s4",
+              "male": "גנן נתן לו זרע גזר.",
+              "female": "גנן נתן לה זרע גזר."
+            },
+            {
+              "id": "s5",
+              "male": "הוא החל לשתול את הזרע באדמה.",
+              "female": "היא החלה לשתול את הזרע באדמה."
+            },
+            {
+              "id": "s6",
+              "male": "הוא החל להשקות את הזרע כל יום.",
+              "female": "היא החלה להשקות את הזרע כל יום."
+            },
+            {
+              "id": "s7",
+              "male": "הזרע גדל לגזר גדול.",
+              "female": "הזרע גדל לגזר גדול."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s2",
+                "prompt": {
+                  "male": "הוא בדק את הסל שלו, אבל הוא היה ____.",
+                  "female": "היא בדקה את הסל שלה, אבל הוא היה ____."
+                },
+                "answer": "ריק",
+                "accepted_answers": [
+                  "ריק"
+                ],
+                "options": [
+                  "ריק",
+                  "מלא",
+                  "גדול",
+                  "קטן",
+                  "יפה"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "מה {{pet_name}} מצא בגן?",
+                "options": [
+                  "פרח",
+                  "עץ",
+                  "אדמה יבשה",
+                  "חברים"
+                ],
+                "answer": "אדמה יבשה"
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "בחרו את הסדר הנכון.",
+                "options": [
+                  [
+                    "{{pet_name}} התעורר רעב.",
+                    "הוא בדק את הסל שלו, אבל הוא היה ריק.",
+                    "הוא הלך לגן הכפרי וראה אדמה יבשה.",
+                    "גנן נתן לו זרע גזר."
+                  ],
+                  [
+                    "הוא בדק את הסל שלו, אבל הוא היה ריק.",
+                    "הוא הלך לגן הכפרי וראה אדמה יבשה.",
+                    "גנן נתן לו זרע גזר.",
+                    "{{pet_name}} התעורר רעב."
+                  ],
+                  [
+                    "גנן נתן לו זרע גזר.",
+                    "הוא הלך לגן הכפרי וראה אדמה יבשה.",
+                    "הוא בדק את הסל שלו, אבל הוא היה ריק.",
+                    "{{pet_name}} התעורר רעב."
+                  ]
+                ],
+                "answer": [
+                  "{{pet_name}} התעורר רעב.",
+                  "הוא בדק את הסל שלו, אבל הוא היה ריק.",
+                  "הוא הלך לגן הכפרי וראה אדמה יבשה.",
+                  "גנן נתן לו זרע גזר."
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s1",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "רעב",
+                  "התעורר",
+                  "{{pet_name}}"
+                ],
+                "correct_order": [
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "definition",
+                "prompt": "איזו מילה פירושה \"רעב\"?",
+                "options": [
+                  "hungry",
+                  "basket",
+                  "garden",
+                  "seed"
+                ],
+                "answer": "hungry"
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s3",
+                "prompt": {
+                  "male": "הוא הלך ____ הכפרי וראה אדמה יבשה.",
+                  "female": "היא הלכה ____ הכפרי וראתה אדמה יבשה."
+                },
+                "answer": "לגן",
+                "accepted_answers": [
+                  "לגן"
+                ],
+                "options": [
+                  "לגן",
+                  "לכפר",
+                  "לשוק",
+                  "לבית"
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s4",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "גזר",
+                  "זרע",
+                  "לו",
+                  "נתן",
+                  "גנן"
+                ],
+                "correct_order": [
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s5",
+                "prompt": {
+                  "male": "הוא החל ____ את הזרע באדמה.",
+                  "female": "היא החלה ____ את הזרע באדמה."
+                },
+                "answer": "לשתול",
+                "accepted_answers": [
+                  "לשתול"
+                ],
+                "options": [
+                  "לשתול",
+                  "להשקות",
+                  "לבשל",
+                  "לאכול"
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s6",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "כל",
+                  "הזרע",
+                  "את",
+                  "להשקות",
+                  "החל",
+                  "הוא"
+                ],
+                "correct_order": [
+                  6,
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s7",
+                "prompt": {
+                  "male": "____ גדל לגזר גדול.",
+                  "female": "____ גדל לגזר גדול."
+                },
+                "answer": "הזרע",
+                "accepted_answers": [
+                  "הזרע"
+                ],
+                "options": [
+                  "הזרע",
+                  "הגזר",
+                  "העץ",
+                  "הסל"
+                ]
+              }
+            ]
+          },
+          "vocabulary_targets": [],
+          "vocabulary_target_ids": [
+            481,
+            138,
+            140,
+            142,
+            482,
+            483,
+            484,
+            150
+          ]
+        },
+        {
+          "episode_id": "hungry-faun-01-ep2",
+          "title": "הקציר הראשון",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "אחרי כמה ימים, {{pet_name}} חזר לגן.",
+              "female": "אחרי כמה ימים, {{pet_name}} חזרה לגן."
+            },
+            {
+              "id": "s2",
+              "male": "הוא ראה עלה ירוק קטן וגזר כתום גדול.",
+              "female": "היא ראתה עלה ירוק קטן וגזר כתום גדול."
+            },
+            {
+              "id": "s3",
+              "male": "הוא החל לשלף את הגזר מהאדמה ולשטף אותו.",
+              "female": "היא החלה לשלף את הגזר מהאדמה ולשטף אותו."
+            },
+            {
+              "id": "s4",
+              "male": "אז הוא החל לבשל סיר מרק גזר.",
+              "female": "אז היא החלה לבשל סיר מרק גזר."
+            },
+            {
+              "id": "s5",
+              "male": "הוא החל לחלק את המרק עם חבריו.",
+              "female": "היא החלה לחלק את המרק עם חבריה."
+            },
+            {
+              "id": "s6",
+              "male": "המרק היה חם וטוב מאוד.",
+              "female": "המרק היה חם וטוב מאוד."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s1",
+                "prompt": {
+                  "male": "אחרי ____ ימים, {{pet_name}} חזר לגן.",
+                  "female": "אחרי ____ ימים, {{pet_name}} חזרה לגן."
+                },
+                "answer": "כמה",
+                "accepted_answers": [
+                  "כמה"
+                ],
+                "options": [
+                  "כמה",
+                  "שלושה",
+                  "שבעה",
+                  "מעט"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "מה הצבע של הגזר?",
+                "options": [
+                  "ירוק",
+                  "כתום",
+                  "אדום",
+                  "צהוב"
+                ],
+                "answer": "כתום"
+              },
+              {
+                "type": "definition",
+                "prompt": "איזו מילה פירושה 'גזר'?",
+                "options": [
+                  "carrot",
+                  "leaf",
+                  "seed",
+                  "apple"
+                ],
+                "answer": "carrot"
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "בחרו את הסדר הנכון.",
+                "options": [
+                  [
+                    "אחרי כמה ימים, {{pet_name}} חזר לגן.",
+                    "הוא ראה עלה ירוק קטן וגזר כתום גדול.",
+                    "הוא החל לשלף את הגזר מהאדמה ולשטף אותו.",
+                    "אז הוא החל לבשל סיר מרק גזר."
+                  ],
+                  [
+                    "הוא ראה עלה ירוק קטן וגזר כתום גדול.",
+                    "הוא החל לשלף את הגזר מהאדמה ולשטף אותו.",
+                    "אז הוא החל לבשל סיר מרק גזר.",
+                    "אחרי כמה ימים, {{pet_name}} חזר לגן."
+                  ],
+                  [
+                    "אז הוא החל לבשל סיר מרק גזר.",
+                    "הוא החל לשלף את הגזר מהאדמה ולשטף אותו.",
+                    "הוא ראה עלה ירוק קטן וגזר כתום גדול.",
+                    "אחרי כמה ימים, {{pet_name}} חזר לגן."
+                  ]
+                ],
+                "answer": [
+                  "אחרי כמה ימים, {{pet_name}} חזר לגן.",
+                  "הוא ראה עלה ירוק קטן וגזר כתום גדול.",
+                  "הוא החל לשלף את הגזר מהאדמה ולשטף אותו.",
+                  "אז הוא החל לבשל סיר מרק גזר."
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s1",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "לגן",
+                  "חזר",
+                  "{{pet_name}}",
+                  "ימים",
+                  "כמה",
+                  "אחרי"
+                ],
+                "correct_order": [
+                  6,
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s2",
+                "prompt": {
+                  "male": "הוא ראה ____ ירוק קטן וגזר כתום גדול.",
+                  "female": "היא ראתה ____ ירוק קטן וגזר כתום גדול."
+                },
+                "answer": "עלה",
+                "accepted_answers": [
+                  "עלה"
+                ],
+                "options": [
+                  "עלה",
+                  "גזר",
+                  "פרח",
+                  "עץ"
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s3",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "מהאדמה",
+                  "הגזר",
+                  "את",
+                  "לשלף",
+                  "החל",
+                  "הוא"
+                ],
+                "correct_order": [
+                  6,
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s4",
+                "prompt": {
+                  "male": "אז הוא החל ____ סיר מרק גזר.",
+                  "female": "אז היא החלה ____ סיר מרק גזר."
+                },
+                "answer": "לבשל",
+                "accepted_answers": [
+                  "לבשל"
+                ],
+                "options": [
+                  "לבשל",
+                  "לשלף",
+                  "לשטף",
+                  "לחלק"
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s5",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "עם",
+                  "המרק",
+                  "את",
+                  "לחלק",
+                  "החל",
+                  "הוא"
+                ],
+                "correct_order": [
+                  6,
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s6",
+                "prompt": {
+                  "male": "____ היה חם וטוב מאוד.",
+                  "female": "____ היה חם וטוב מאוד."
+                },
+                "answer": "המרק",
+                "accepted_answers": [
+                  "המרק"
+                ],
+                "options": [
+                  "המרק",
+                  "הגזר",
+                  "העלה",
+                  "הסל"
+                ]
+              }
+            ]
+          },
+          "vocabulary_targets": [],
+          "vocabulary_target_ids": [
+            118,
+            122,
+            485,
+            486,
+            487,
+            130,
+            488,
+            134
+          ]
+        }
+      ]
+    }
+  }
+}

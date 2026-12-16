@@ -1,7 +1,7 @@
 # Quest Authoring Implementation Plan
 
-**Status:** Phases 11–12 implemented; `garden-adventure` migrated, approved, and published. Phase 13 cleanup in progress.
-**Date:** 2026-12-09
+**Status:** Phases 11–13 implemented; the migrated quest lines (`garden-adventure`, `counting-cerberus`, and `hungry-faun`) are reviewed, approved, and published. Cleanup complete.
+**Date:** 2026-12-16
 **Design reference:** [Quest Authoring Pipeline](quest-authoring-pipeline.md)
 
 ## 1. How to Use This Plan
@@ -610,19 +610,19 @@ Tests:
 
 ## 19. Definition of Done
 
-- [ ] Design and implementation docs are committed.
-- [ ] `questgen doctor` works in the development environment.
-- [ ] English generation, review, and approval work end to end.
-- [ ] Hebrew translation, review, and approval work end to end.
-- [ ] Summaries are generated per language and cannot be mixed.
-- [ ] Quiz drafts generate and validate for all supported types.
-- [ ] Publishing produces valid runtime JSON and is fully gated.
-- [ ] 85% pass rule and 24-hour per-line cooldown work.
-- [ ] Board groups by animal and shows progress and countdown.
-- [ ] `neutral` is removed from content, pets, runtime, and UI.
-- [ ] Legacy content is migrated and old quiz questions are gone.
+- [x] Design and implementation docs are committed.
+- [x] `questgen doctor` works in the development environment.
+- [x] English generation, review, and approval work end to end.
+- [x] Hebrew translation, review, and approval work end to end.
+- [x] Summaries are generated per language and cannot be mixed.
+- [x] Quiz drafts generate and validate for all supported types.
+- [x] Publishing produces valid runtime JSON and is fully gated.
+- [x] 85% pass rule and 24-hour per-line cooldown work.
+- [x] Board groups by animal and shows progress and countdown.
+- [x] `neutral` is removed from content, pets, runtime, and UI.
+- [x] Legacy content is migrated and old quiz questions are gone.
 - [x] The notebook is no longer required.
-- [ ] Full test suite passes.
+- [x] Full test suite passes.
 
 ## 20. Deferred Items
 

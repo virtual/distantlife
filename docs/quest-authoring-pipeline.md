@@ -1,6 +1,6 @@
 # Quest Authoring Pipeline
 
-**Status:** Approved design, implementation not started
+**Status:** Implemented; `garden-adventure`, `counting-cerberus`, and `hungry-faun` are migrated, approved, and published
 **Date:** 2026-12-07
 **Related:** [Quest Vocabulary Cutover Plan](quest-vocabulary-cutover-plan.md), [Vocabulary Expansion Plan](vocabulary-expansion-plan.md), [Admin Vocabulary UI Spec](admin-vocabulary-ui-spec.md), [Quiz Refactoring Requirements](quiz_refactoring_requirements.md)
 

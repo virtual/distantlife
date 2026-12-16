@@ -7,5 +7,5 @@ They are kept for historical reference only. The runtime discovers quests from
 canonical `quests/<quest-id>/<quest-id>.json` files, so nothing in this
 directory is loaded by the application.
 
-The migrated and still-pending quest lines live under `content/quest-lines/`.
-Publish them to `quests/` after review and approval.
+The migrated lines under `content/quest-lines/` were reviewed, approved, and
+published to `quests/`. The legacy files here remain for reference only.

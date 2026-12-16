@@ -12,16 +12,16 @@
   "locales": {
     "en": {
       "title": "The Hungry Faun and the Missing Lunch",
-      "summary": "A hungry faun learns food words while finding and growing carrots in a village garden."
+      "summary": "{{pet_name}} wakes up hungry, finds an empty basket, and walks to the garden. A gardener gives a carrot seed, and {{pet_name}} plants and waters it every day. Soon {{pet_name}} harvests a big orange carrot, cooks carrot soup, and shares it with friends."
     },
     "he": {
-      "title": "placeholder",
-      "summary": "placeholder"
+      "title": "הפאון הרעב וארוחת הצהריים שנעלמה",
+      "summary": "{{pet_name}} מתעורר רעב והולך לגן עם סל ריק. אחרי שגנן נותן זרע גזר, {{pet_name}} שותל ומשקה אותו כל יום. אחרי כמה ימים {{pet_name}} קוצר גזר כתום גדול, מבשל מרק גזר ומחלק אותו עם חברים."
     }
   },
   "review": {
-    "summary": "stale",
-    "publish": "draft"
+    "summary": "approved",
+    "publish": "published"
   },
   "generation": {
     "model": "legacy-migration",
@@ -30,14 +30,22 @@
   },
   "summary_generation": {
     "en": {
-      "model": "legacy-migration",
-      "prompt_version": "legacy-migration-v1",
-      "generated_at": "2026-05-19T19:03:23.791902"
+      "model": "aya-expanse:8b",
+      "prompt_version": "summary-v1",
+      "generated_at": "2026-12-16T21:03:31Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",
+      "source_digest": "d872317be3764eb777bfcb31ab175e31163c6e6c0a9c4a6857c620c790e58ac3"
     },
     "he": {
-      "model": "legacy-migration",
-      "prompt_version": "legacy-migration-v1",
-      "generated_at": "2026-05-19T19:03:23.791902"
+      "model": "aya-expanse:8b",
+      "prompt_version": "summary-v1",
+      "generated_at": "2026-12-16T21:03:32Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",
+      "source_digest": "06c22b6ef80dd891ab2553bdd570979d67947a890e3190d6a52261d15a099fc3"
     }
   }
 }
