@@ -6,7 +6,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
-from flask import flash, redirect, render_template, session
+from flask import flash, redirect, render_template, request, session
 from flask_babel import gettext as _
 
 from connections import get_db_connection
@@ -202,6 +202,9 @@ def adopted_pet_required(f):
     @login_required
     @wraps(f)
     def decorated_function(*args, **kwargs):
+        # Admins may preview unpublished content without an active pet.
+        if request.args.get("preview") == "1" and is_admin():
+            return f(*args, **kwargs)
         user_id = session_get_int("user_id")
         active_pet = session.get("active_pet")
         if isinstance(active_pet, dict) and active_pet.get("id"):

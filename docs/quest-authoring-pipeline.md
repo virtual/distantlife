@@ -778,8 +778,8 @@ Partial publishing of a line is not allowed.
 - **Quiz editor** — generate draft, edit questions, validate, and approve.
 - **Vocabulary review queue** — accept, edit, reject, or merge generated vocabulary drafts.
 - **Job status** — progress, errors, retry, and cancel.
-- **Publish screen** — validation results, diff/preview, publish, and snapshot history.
-- **Preview** — admin-only preview of unpublished content, bypassing the daily cooldown.
+- **Publish screen** — validation results, runtime JSON preview, and admin-only English/Hebrew playable preview links for the draft.
+- **Preview** — admin-only preview of unpublished content, bypassing pet, unlock, and daily cooldown gates. Incomplete drafts fall back to the other locale for missing translations so they can still be reviewed. Preview quiz sessions use a separate session key and never record completion or award XP.
 
 Security requirements:
 
@@ -804,8 +804,9 @@ Because existing quiz content can be removed and user progress need not be prese
 - Resolve existing vocabulary targets to canonical sense IDs; report unresolved targets and create drafts.
 - Preserve existing published `quests/` JSON until the migrated content is reviewed and republished.
 - Notebook generation assets are archived under `docs/archive/legacy-notebook/`.
-  Archive `quests/en/` and `quests/he/` after the remaining migrated lines are
-  reviewed and republished.
+  The original per-locale quest files are archived under
+  `docs/archive/legacy-quests/`; the runtime only reads canonical
+  `quests/<quest-id>/<quest-id>.json` files.
 - Hide or disable "Take quiz" links when an episode has no questions.
 
 Run the import with:

@@ -55,6 +55,13 @@
 
   <section class="quest-admin-card">
     <h2>Runtime preview</h2>
+    {% if preview_ready %}
+    <p class="quest-admin-preview-links">
+      <a class="btn btn-secondary" href="/quest/{{ line.quest_line_id }}?preview=1&amp;preview_locale=en">Preview English</a>
+      <a class="btn btn-secondary" href="/quest/{{ line.quest_line_id }}?preview=1&amp;preview_locale=he" dir="rtl">תצוגה מקדימה בעברית</a>
+    </p>
+    <p class="text-muted">Admin-only preview of the draft content. Progress and XP are not recorded.</p>
+    {% endif %}
     {% if preview_error %}
     <div class="alert alert-primary alert-warning" role="alert">
       <p class="quest-admin-issue-error">{{ preview_error }}</p>

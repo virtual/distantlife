@@ -178,6 +178,27 @@ class PublishTestCase(unittest.TestCase):
         self.assertEqual({"questions"}, set(quiz))
         self.assertNotIn("sentence_building_steps", quiz)
 
+    def test_build_runtime_quest_can_allow_incomplete_draft_preview(self):
+        def drop_hebrew(payload):
+            for sentence in payload["sentences"]:
+                sentence["variants"].pop("he", None)
+
+        self._edit_episode(EPISODE_ONE, drop_hebrew)
+        with self.assertRaises(PublishError):
+            build_runtime_quest(self._bundle())
+
+        payload = build_runtime_quest(self._bundle(), allow_incomplete=True)
+        en_episode = payload["locales"]["en"]["episodes"][0]
+        he_episode = payload["locales"]["he"]["episodes"][0]
+        self.assertEqual(
+            en_episode["story_sentences"][0]["male"],
+            he_episode["story_sentences"][0]["male"],
+        )
+        self.assertEqual(
+            en_episode["story_sentences"][0]["female"],
+            he_episode["story_sentences"][0]["female"],
+        )
+
     def test_quiz_export_is_per_locale(self):
         payload = build_runtime_quest(self._bundle())
         en_questions = payload["locales"]["en"]["episodes"][0]["quiz"]["questions"]

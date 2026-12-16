@@ -1577,16 +1577,24 @@ def publish_screen(line_id: str):
     preview_path = quest_publish_path(config, bundle.line.quest_line_id)
     preview = None
     preview_error = None
+    draft_runtime = None
+    draft_preview_error = None
+    try:
+        draft_runtime = build_runtime_quest(bundle, allow_incomplete=True)
+    except (PublishError, KeyError, TypeError, ValueError) as exc:
+        draft_preview_error = str(exc)
     if not report.errors:
-        try:
-            preview = build_runtime_quest(bundle)
-        except PublishError as exc:
-            preview_error = str(exc)
+        if draft_preview_error:
+            preview_error = draft_preview_error
+        else:
+            preview = draft_runtime
     elif preview_path.is_file():
         try:
             preview = read_json(preview_path)
         except StoreError as exc:
             preview_error = str(exc)
+    elif draft_preview_error:
+        preview_error = draft_preview_error
 
     summary = {
         "episodes": len(bundle.line.episode_order),
@@ -1615,6 +1623,7 @@ def publish_screen(line_id: str):
         summary=summary,
         preview=preview,
         preview_error=preview_error,
+        preview_ready=bool(draft_runtime),
         preview_path=preview_path,
         published_order=published_episode_order(preview_path),
         allow_reorder=allow_reorder,

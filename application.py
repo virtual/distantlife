@@ -5,6 +5,7 @@ import secrets
 import sqlite3
 import unicodedata
 from datetime import datetime, timezone
+from pathlib import Path
 from tempfile import mkdtemp
 from urllib.parse import urlencode
 
@@ -107,6 +108,66 @@ def env_float(name, default):
         return float(value)
     except ValueError:
         return default
+
+
+def _preview_requested():
+    """Return True when an admin is previewing unpublished content."""
+    return request.args.get("preview") == "1" and is_admin()
+
+
+PREVIEW_LOCALES = ("en", "he")
+
+
+def _preview_locale(default):
+    """Allow an admin preview to request a specific locale."""
+    requested = request.args.get("preview_locale")
+    if requested in PREVIEW_LOCALES:
+        return requested
+    return default
+
+
+def _preview_root(quest_id):
+    """Build the draft runtime document for a line and return its root folder.
+
+    The learner routes call ``load_*_from_quest`` with this root so previews use
+    approved-or-draft authoring content instead of the published ``quests/``
+    tree.  The generated file lives under the ignored ``.local`` directory.
+    """
+    if not quest_id or Path(quest_id).name != quest_id or quest_id in {".", ".."}:
+        raise ValueError("invalid quest id for preview")
+
+    from quest_admin import _config
+    from questgen.content import load_bundle, resolve_line_dir
+    from questgen.publish import build_runtime_quest
+    from questgen.store import write_json
+
+    config = _config()
+    line_dir = resolve_line_dir(config, quest_id)
+    if not line_dir.is_dir():
+        raise ValueError(f"quest line '{quest_id}' was not found")
+    try:
+        runtime = build_runtime_quest(load_bundle(line_dir), allow_incomplete=True)
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+        raise ValueError(str(exc)) from exc
+    root = config.resolve(Path(".local/questgen/preview"))
+    write_json(root / quest_id / f"{quest_id}.json", runtime)
+    return str(root)
+
+
+def _preview_loader(quest_id):
+    """Return ``(root_dir, preview_mode)`` for the current request."""
+    if not _preview_requested():
+        return "quests", False
+    return _preview_root(quest_id), True
+
+
+def _preview_suffix(preview):
+    if not preview:
+        return ""
+    locale_arg = request.args.get("preview_locale")
+    if locale_arg in PREVIEW_LOCALES:
+        return f"?preview=1&preview_locale={locale_arg}"
+    return "?preview=1"
 
 
 app.config["TEMPLATES_AUTO_RELOAD"] = True
@@ -538,24 +599,54 @@ def quest_detail(quest_id):
     """Quest detail page with story and quiz content."""
     user_id = session_get_int("user_id")
     locale = get_learning_language_charcode(user_id)
+    preview = _preview_requested()
+    if preview:
+        locale = _preview_locale(locale)
 
-    can_access, reason = can_user_access_quest(user_id, quest_id, locale=locale)
-    if not can_access:
-        if reason == "no_active_pet":
-            flash("Adopt a pet first to start quests.")
-            return redirect("/adopt")
-        flash("That quest is locked for your current pet.")
-        return redirect("/quests")
+    if not preview:
+        can_access, reason = can_user_access_quest(user_id, quest_id, locale=locale)
+        if not can_access:
+            if reason == "no_active_pet":
+                flash("Adopt a pet first to start quests.")
+                return redirect("/adopt")
+            flash("That quest is locked for your current pet.")
+            return redirect("/quests")
 
     active_pet = session.get("active_pet") or get_active_pet_for_user(user_id) or {}
-    quest = load_and_personalize_quest(
-        quest_id,
-        locale=locale,
-        gender=normalize_pet_gender(active_pet.get("gender")),
-        pet_name=active_pet.get("name"),
-    )
 
-    return render_template("quest.html", quest=quest, active_pet=active_pet)
+    try:
+        root_dir, preview = _preview_loader(quest_id)
+    except (OSError, ValueError) as exc:
+        if preview:
+            flash(f"Preview unavailable: {exc}")
+            return redirect("/admin/quests/")
+        flash(str(exc))
+        return redirect("/quests")
+
+    try:
+        quest = load_and_personalize_quest(
+            quest_id,
+            locale=locale,
+            gender=normalize_pet_gender(active_pet.get("gender")),
+            pet_name=active_pet.get("name") or ("Preview" if preview else None),
+            root_dir=root_dir,
+        )
+    except (OSError, ValueError) as exc:
+        if preview:
+            flash(f"Preview unavailable: {exc}")
+            return redirect("/admin/quests/")
+        flash(str(exc))
+        return redirect("/quests")
+
+    return render_template(
+        "quest.html",
+        quest=quest,
+        active_pet=active_pet,
+        preview_mode=preview,
+        preview_suffix=_preview_suffix(preview),
+        preview_locale=locale if preview else None,
+        preview_back_url=f"/admin/quests/{quest_id}/publish/",
+    )
 
 
 @app.route("/quest/<quest_id>/<episode_id>")
@@ -564,31 +655,41 @@ def quest_episode(quest_id, episode_id):
     """Quest episode detail page showing story and sentences for a single episode."""
     user_id = session_get_int("user_id")
     locale = get_learning_language_charcode(user_id)
+    preview = _preview_requested()
+    if preview:
+        locale = _preview_locale(locale)
 
-    can_access, reason = can_user_access_quest(user_id, quest_id, locale=locale)
-    if not can_access:
-        if reason == "no_active_pet":
-            flash("Adopt a pet first to start quests.")
-            return redirect("/adopt")
-        flash("That quest is locked for your current pet.")
-        return redirect("/quests")
+    if not preview:
+        can_access, reason = can_user_access_quest(user_id, quest_id, locale=locale)
+        if not can_access:
+            if reason == "no_active_pet":
+                flash("Adopt a pet first to start quests.")
+                return redirect("/adopt")
+            flash("That quest is locked for your current pet.")
+            return redirect("/quests")
 
     active_pet = session.get("active_pet") or get_active_pet_for_user(user_id) or {}
 
     try:
+        root_dir, preview = _preview_loader(quest_id)
         quest_metadata, episode = load_episode_from_quest(
             quest_id,
             episode_id,
             locale=locale,
             gender=normalize_pet_gender(active_pet.get("gender")),
-            pet_name=active_pet.get("name"),
+            pet_name=active_pet.get("name") or ("Preview" if preview else None),
+            root_dir=root_dir,
         )
-    except ValueError as e:
-        flash(str(e))
-        return redirect(f"/quest/{quest_id}")
+    except (OSError, ValueError) as exc:
+        flash(f"Preview unavailable: {exc}" if preview else str(exc))
+        return redirect(f"/quest/{quest_id}{_preview_suffix(preview)}")
 
     # Enforce the previous-episode and daily cooldown gates.
-    unlock_state = get_episode_unlock_state(user_id, quest_metadata, episode)
+    # Preview mode bypasses the gates so admins can review any episode.
+    if preview:
+        unlock_state = {"unlocked": True}
+    else:
+        unlock_state = get_episode_unlock_state(user_id, quest_metadata, episode)
     if not unlock_state["unlocked"]:
         if (
             unlock_state["reason"] == "previous_incomplete"
@@ -597,6 +698,7 @@ def quest_episode(quest_id, episode_id):
             flash(unlock_state["message"])
             return redirect(
                 f"/quest/{quest_id}/{unlock_state['previous_episode_id']}"
+                f"{_preview_suffix(preview)}"
             )
         return render_template(
             "quest_episode.html",
@@ -605,6 +707,10 @@ def quest_episode(quest_id, episode_id):
             active_pet=active_pet,
             vocabulary_with_translations=[],
             episode_locked=unlock_state,
+            preview_mode=preview,
+            preview_suffix=_preview_suffix(preview),
+            preview_locale=locale if preview else None,
+            preview_back_url=f"/admin/quests/{quest_id}/publish/",
         )
 
     # Get vocabulary with translations
@@ -629,6 +735,10 @@ def quest_episode(quest_id, episode_id):
         active_pet=active_pet,
         vocabulary_with_translations=vocabulary_with_translations,
         episode_locked=None,
+        preview_mode=preview,
+        preview_suffix=_preview_suffix(preview),
+        preview_locale=locale if preview else None,
+        preview_back_url=f"/admin/quests/{quest_id}/publish/",
     )
 
 
@@ -725,8 +835,9 @@ QUIZ_MAX_STEPS = 10
 QUIZ_SESSION_PREFIX = "quiz_wizard"
 
 
-def _quiz_state_key(quest_id, episode_id):
-    return f"{QUIZ_SESSION_PREFIX}:{quest_id}:{episode_id}"
+def _quiz_state_key(quest_id, episode_id, *, preview=False):
+    suffix = ":preview" if preview else ""
+    return f"{QUIZ_SESSION_PREFIX}:{quest_id}:{episode_id}{suffix}"
 
 
 def _tokenize_sentence_text(sentence_text):
@@ -1057,6 +1168,7 @@ def _finalize_quiz_completion(
     *,
     quest_metadata,
     episode,
+    record_completion=True,
 ):
     """Record a finished quiz attempt and award experience.
 
@@ -1064,6 +1176,9 @@ def _finalize_quiz_completion(
     cooldown.  The first completed attempt awards one XP per first-try correct
     answer; replays earn a small capped practice bonus.  Failed attempts award
     no XP and can be retried.
+
+    Preview attempts pass ``record_completion=False`` to calculate the result
+    without writing progress or awarding XP.
 
     Returns the XP awarded for this attempt.
     """
@@ -1081,6 +1196,12 @@ def _finalize_quiz_completion(
     state["attempt_finalized"] = True
 
     if not passed:
+        state["recorded_completion"] = False
+        state["xp_awarded"] = 0
+        state["is_practice_run"] = False
+        return 0
+
+    if not record_completion:
         state["recorded_completion"] = False
         state["xp_awarded"] = 0
         state["is_practice_run"] = False
@@ -1132,29 +1253,39 @@ def quiz_episode(quest_id, episode_id):
     """Quiz page for a specific episode - now rendered as a sequential wizard."""
     user_id = session_get_int("user_id")
     locale = get_learning_language_charcode(user_id)
+    preview = _preview_requested()
+    if preview:
+        locale = _preview_locale(locale)
+    suffix = _preview_suffix(preview)
 
-    can_access, reason = can_user_access_quest(user_id, quest_id, locale=locale)
-    if not can_access:
-        if reason == "no_active_pet":
-            flash("Adopt a pet first to start quests.")
-            return redirect("/adopt")
-        flash("That quest is locked for your current pet.")
-        return redirect("/quests")
+    if not preview:
+        can_access, reason = can_user_access_quest(user_id, quest_id, locale=locale)
+        if not can_access:
+            if reason == "no_active_pet":
+                flash("Adopt a pet first to start quests.")
+                return redirect("/adopt")
+            flash("That quest is locked for your current pet.")
+            return redirect("/quests")
 
     active_pet = session.get("active_pet") or get_active_pet_for_user(user_id) or {}
 
     try:
+        root_dir, preview = _preview_loader(quest_id)
         quest_metadata, episode = load_episode_from_quest(
             quest_id,
             episode_id,
             locale=locale,
             gender=normalize_pet_gender(active_pet.get("gender")),
-            pet_name=active_pet.get("name"),
+            pet_name=active_pet.get("name") or ("Preview" if preview else None),
+            root_dir=root_dir,
         )
-    except ValueError as e:
-        flash(str(e))
-        return redirect(f"/quest/{quest_id}")
+    except (OSError, ValueError) as exc:
+        flash(f"Preview unavailable: {exc}" if preview else str(exc))
+        if preview:
+            return redirect("/admin/quests/")
+        return redirect(f"/quest/{quest_id}{_preview_suffix(preview)}")
 
+    suffix = _preview_suffix(preview)
     translation_episode = None
     vocabulary_translation_map = {}
     if locale != "en":
@@ -1164,7 +1295,8 @@ def quiz_episode(quest_id, episode_id):
                 episode_id,
                 locale="en",
                 gender=normalize_pet_gender(active_pet.get("gender")),
-                pet_name=active_pet.get("name"),
+                pet_name=active_pet.get("name") or ("Preview" if preview else None),
+                root_dir=root_dir,
             )
         except ValueError:
             translation_episode = None
@@ -1190,19 +1322,21 @@ def quiz_episode(quest_id, episode_id):
                     vocabulary_translation_map[word] = translation
 
     # Enforce the previous-episode and daily cooldown gates for quizzes as well.
-    unlock_state = get_episode_unlock_state(user_id, quest_metadata, episode)
-    if not unlock_state["unlocked"]:
-        flash(unlock_state["message"])
-        if (
-            unlock_state["reason"] == "previous_incomplete"
-            and unlock_state["previous_episode_id"]
-        ):
-            return redirect(
-                f"/quest/{quest_id}/{unlock_state['previous_episode_id']}"
-            )
-        return redirect(f"/quest/{quest_id}/{episode_id}")
+    # Preview mode bypasses the gates so admins can review any episode.
+    if not preview:
+        unlock_state = get_episode_unlock_state(user_id, quest_metadata, episode)
+        if not unlock_state["unlocked"]:
+            flash(unlock_state["message"])
+            if (
+                unlock_state["reason"] == "previous_incomplete"
+                and unlock_state["previous_episode_id"]
+            ):
+                return redirect(
+                    f"/quest/{quest_id}/{unlock_state['previous_episode_id']}{suffix}"
+                )
+            return redirect(f"/quest/{quest_id}/{episode_id}{suffix}")
 
-    state_key = _quiz_state_key(quest_id, episode_id)
+    state_key = _quiz_state_key(quest_id, episode_id, preview=preview)
     restart_requested = request.args.get("restart") == "1"
     state = session.get(state_key)
     if (
@@ -1220,7 +1354,8 @@ def quiz_episode(quest_id, episode_id):
         )
         if state is None:
             flash("No quiz steps found for this episode.")
-            return redirect(f"/quest/{quest_id}/{episode_id}")
+            return redirect(f"/quest/{quest_id}/{episode_id}{suffix}")
+        state["preview"] = preview
         # Ensure any missing step translations are populated from the English translation episode
         if isinstance(state, dict) and isinstance(translation_episode, dict):
             try:
@@ -1247,7 +1382,7 @@ def quiz_episode(quest_id, episode_id):
     steps = state.get("steps", []) if isinstance(state, dict) else []
     if not isinstance(steps, list) or not steps:
         flash("No quiz steps found for this episode.")
-        return redirect(f"/quest/{quest_id}/{episode_id}")
+        return redirect(f"/quest/{quest_id}/{episode_id}{suffix}")
 
     current_step_index = int(state.get("current_step", 0) or 0)
     if current_step_index < 0:
@@ -1264,6 +1399,7 @@ def quiz_episode(quest_id, episode_id):
             episode_id,
             quest_metadata=quest_metadata,
             episode=episode,
+            record_completion=not preview,
         )
         session[state_key] = state
 
@@ -1274,7 +1410,9 @@ def quiz_episode(quest_id, episode_id):
         and episode.get("has_next")
         and episode.get("next_episode_id")
     ):
-        next_episode_url = f"/quest/{quest_id}/{episode.get('next_episode_id')}"
+        next_episode_url = (
+            f"/quest/{quest_id}/{episode.get('next_episode_id')}{suffix}"
+        )
 
     quiz_results = _build_quiz_results(state)
     quiz_step = None
@@ -1305,6 +1443,10 @@ def quiz_episode(quest_id, episode_id):
         next_episode_url=next_episode_url,
         xp_awarded=int(state.get("xp_awarded", 0) or 0),
         is_practice_run=bool(state.get("is_practice_run")),
+        preview_mode=preview,
+        preview_suffix=suffix,
+        preview_locale=locale if preview else None,
+        preview_back_url=f"/admin/quests/{quest_id}/publish/",
     )
 
 
@@ -1315,35 +1457,48 @@ def quiz_episode_submit(quest_id, episode_id):
     """Advance or review a single quiz step in the quiz wizard."""
     user_id = session_get_int("user_id")
     locale = get_learning_language_charcode(user_id)
+    preview = _preview_requested()
+    if preview:
+        locale = _preview_locale(locale)
+    suffix = _preview_suffix(preview)
 
-    can_access, reason = can_user_access_quest(user_id, quest_id, locale=locale)
-    if not can_access:
-        if reason == "no_active_pet":
-            flash("Adopt a pet first to start quests.")
-            return redirect("/adopt")
-        flash("That quest is locked for your current pet.")
-        return redirect("/quests")
+    if not preview:
+        can_access, reason = can_user_access_quest(user_id, quest_id, locale=locale)
+        if not can_access:
+            if reason == "no_active_pet":
+                flash("Adopt a pet first to start quests.")
+                return redirect("/adopt")
+            flash("That quest is locked for your current pet.")
+            return redirect("/quests")
 
     active_pet = session.get("active_pet") or get_active_pet_for_user(user_id) or {}
 
     try:
+        root_dir, preview = _preview_loader(quest_id)
         quest_metadata, episode = load_episode_from_quest(
             quest_id,
             episode_id,
             locale=locale,
             gender=normalize_pet_gender(active_pet.get("gender")),
-            pet_name=active_pet.get("name"),
+            pet_name=active_pet.get("name") or ("Preview" if preview else None),
+            root_dir=root_dir,
         )
-    except ValueError as e:
-        flash(str(e))
-        return redirect(f"/quest/{quest_id}")
+    except (OSError, ValueError) as exc:
+        flash(f"Preview unavailable: {exc}" if preview else str(exc))
+        if preview:
+            return redirect("/admin/quests/")
+        return redirect(f"/quest/{quest_id}{_preview_suffix(preview)}")
 
-    unlock_state = get_episode_unlock_state(user_id, quest_metadata, episode)
-    if not unlock_state["unlocked"]:
-        flash(unlock_state["message"])
-        return redirect(f"/quest/{quest_id}/{episode_id}")
+    suffix = _preview_suffix(preview)
 
-    state_key = _quiz_state_key(quest_id, episode_id)
+    # Preview mode shows locked episodes and never records completion.
+    if not preview:
+        unlock_state = get_episode_unlock_state(user_id, quest_metadata, episode)
+        if not unlock_state["unlocked"]:
+            flash(unlock_state["message"])
+            return redirect(f"/quest/{quest_id}/{episode_id}{suffix}")
+
+    state_key = _quiz_state_key(quest_id, episode_id, preview=preview)
     state = session.get(state_key)
     if (
         not isinstance(state, dict)
@@ -1353,19 +1508,20 @@ def quiz_episode_submit(quest_id, episode_id):
         state = _create_quiz_state(quest_id, episode_id, episode)
         if state is None:
             flash("No quiz steps found for this episode.")
-            return redirect(f"/quiz/{quest_id}/{episode_id}")
+            return redirect(f"/quiz/{quest_id}/{episode_id}{suffix}")
+        state["preview"] = preview
         session[state_key] = state
 
     steps = state.get("steps", [])
     if not isinstance(steps, list) or not steps:
         flash("No quiz steps found for this episode.")
-        return redirect(f"/quiz/{quest_id}/{episode_id}")
+        return redirect(f"/quiz/{quest_id}/{episode_id}{suffix}")
 
     action = request.form.get("action", "submit")
 
     if action == "finish":
         if not state.get("finished"):
-            return redirect(f"/quiz/{quest_id}/{episode_id}")
+            return redirect(f"/quiz/{quest_id}/{episode_id}{suffix}")
 
         xp_awarded = _finalize_quiz_completion(
             user_id,
@@ -1374,6 +1530,7 @@ def quiz_episode_submit(quest_id, episode_id):
             episode_id,
             quest_metadata=quest_metadata,
             episode=episode,
+            record_completion=not preview,
         )
         if not state.get("passed"):
             session[state_key] = state
@@ -1382,12 +1539,14 @@ def quiz_episode_submit(quest_id, episode_id):
                 f"{round(float(state.get('pass_threshold', 0)) * 100)}% "
                 "to complete this episode."
             )
-            return redirect(f"/quiz/{quest_id}/{episode_id}")
+            return redirect(f"/quiz/{quest_id}/{episode_id}{suffix}")
 
         is_practice_run = bool(state.get("is_practice_run"))
         session.pop(state_key, None)
 
-        if xp_awarded > 0:
+        if preview:
+            flash("Preview complete — results and XP were not recorded.")
+        elif xp_awarded > 0:
             if is_practice_run:
                 flash(f"Practice complete! +{xp_awarded} XP.")
             else:
@@ -1396,8 +1555,8 @@ def quiz_episode_submit(quest_id, episode_id):
             flash("Quiz complete!")
 
         if episode.get("has_next") and episode.get("next_episode_id"):
-            return redirect(f"/quest/{quest_id}/{episode.get('next_episode_id')}")
-        return redirect(f"/quest/{quest_id}")
+            return redirect(f"/quest/{quest_id}/{episode.get('next_episode_id')}{suffix}")
+        return redirect(f"/quest/{quest_id}{suffix}")
 
     current_step_index = int(state.get("current_step", 0) or 0)
     if current_step_index < 0 or current_step_index >= len(steps):
@@ -1409,9 +1568,10 @@ def quiz_episode_submit(quest_id, episode_id):
             episode_id,
             quest_metadata=quest_metadata,
             episode=episode,
+            record_completion=not preview,
         )
         session[state_key] = state
-        return redirect(f"/quiz/{quest_id}/{episode_id}")
+        return redirect(f"/quiz/{quest_id}/{episode_id}{suffix}")
 
     current_step = steps[current_step_index]
 
@@ -1431,29 +1591,30 @@ def quiz_episode_submit(quest_id, episode_id):
                     episode_id,
                     quest_metadata=quest_metadata,
                     episode=episode,
+                    record_completion=not preview,
                 )
             session[state_key] = state
-        return redirect(f"/quiz/{quest_id}/{episode_id}")
+        return redirect(f"/quiz/{quest_id}/{episode_id}{suffix}")
 
     if action == "hint":
         current_step["hint_revealed"] = True
         current_step["awaiting_review"] = True
         session[state_key] = state
-        return redirect(f"/quiz/{quest_id}/{episode_id}")
+        return redirect(f"/quiz/{quest_id}/{episode_id}{suffix}")
 
     if action == "retry":
         current_step["hint_revealed"] = False
         current_step["awaiting_review"] = False
         session[state_key] = state
-        return redirect(f"/quiz/{quest_id}/{episode_id}")
+        return redirect(f"/quiz/{quest_id}/{episode_id}{suffix}")
 
     if action == "forfeit":
         session.pop(state_key, None)
-        return redirect(f"/quest/{quest_id}")
+        return redirect(f"/quest/{quest_id}{suffix}")
 
     if current_step.get("awaiting_review") and not current_step.get("hint_revealed"):
         flash("Review the context before retrying this step.")
-        return redirect(f"/quiz/{quest_id}/{episode_id}")
+        return redirect(f"/quiz/{quest_id}/{episode_id}{suffix}")
 
     submission = _grade_quiz_step(current_step, request.form)
     current_step["submitted_answer"] = submission["submitted_answer"]
@@ -1473,7 +1634,7 @@ def quiz_episode_submit(quest_id, episode_id):
         if first_try:
             state["score"] = int(state.get("score", 0) or 0) + 1
         session[state_key] = state
-        return redirect(f"/quiz/{quest_id}/{episode_id}")
+        return redirect(f"/quiz/{quest_id}/{episode_id}{suffix}")
 
     current_step["attempts"] = int(current_step.get("attempts", 0) or 0) + 1
     current_step["first_try_correct"] = (
@@ -1483,7 +1644,7 @@ def quiz_episode_submit(quest_id, episode_id):
     current_step["awaiting_review"] = True
     current_step["hint_revealed"] = False
     session[state_key] = state
-    return redirect(f"/quiz/{quest_id}/{episode_id}")
+    return redirect(f"/quiz/{quest_id}/{episode_id}{suffix}")
 
 
 @app.route("/pets")

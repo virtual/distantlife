@@ -503,7 +503,7 @@ Deliverables:
 - [x] Mixed-language Hebrew summaries marked stale.
 - [x] Unresolved vocabulary targets reported and drafted.
 - [x] Notebook generation assets archived after verification.
-- [ ] Legacy `quests/en/` and `quests/he/` archived after the remaining lines are republished.
+- [x] Legacy `quests/en/` and `quests/he/` archived after verifying the runtime no longer loads them.
 - [x] Migration report committed under `docs/` or `.local/` as appropriate.
 
 Acceptance criteria:
@@ -544,7 +544,7 @@ Deliverables:
 - [x] Quiz links hidden when an episode has no questions.
 - [x] Board grouped by animal with progress.
 - [x] Episode unlock messaging.
-- [ ] Admin preview of unpublished content.
+- [x] Admin preview of unpublished content.
 - [x] Notebook archived or removed.
 - [x] Old generation docs updated.
 - [x] Full test suite green.

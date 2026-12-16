@@ -271,18 +271,36 @@ def validate_publish(
 # ---------------------------------------------------------------------------
 
 
-def _runtime_episode(episode: Episode, locale: str) -> dict[str, Any]:
+def _runtime_episode(
+    episode: Episode, locale: str, *, allow_incomplete: bool = False
+) -> dict[str, Any]:
     title = episode.title.en if locale == "en" else episode.title.he
+    other_title = episode.title.he if locale == "en" else episode.title.en
+    if not title and allow_incomplete:
+        title = other_title
     sentences: list[dict[str, str]] = []
     for sentence in episode.sentences:
         variants = (
             sentence.variants.en if locale == "en" else sentence.variants.he
         )
         if variants is None:
-            raise PublishError(
-                f"episode {episode.episode_id} sentence {sentence.key} has no "
-                f"{locale} variant"
+            if not allow_incomplete:
+                raise PublishError(
+                    f"episode {episode.episode_id} sentence {sentence.key} has no "
+                    f"{locale} variant"
+                )
+            variants = (
+                sentence.variants.he if locale == "en" else sentence.variants.en
             )
+        if variants is None:
+            sentences.append(
+                {
+                    "id": sentence.key,
+                    "male": "",
+                    "female": "",
+                }
+            )
+            continue
         sentences.append(
             {
                 "id": sentence.key,
@@ -318,19 +336,32 @@ def build_runtime_quest(
     bundle: LineBundle,
     *,
     generated_at: str | None = None,
+    allow_incomplete: bool = False,
 ) -> dict[str, Any]:
-    """Assemble the runtime document from a loaded authoring bundle."""
+    """Assemble the runtime document from a loaded authoring bundle.
+
+    ``allow_incomplete`` is intended for admin previews of drafts: missing
+    locale variants fall back to the other locale instead of raising.
+    Publishing always uses the strict default.
+    """
     line = bundle.line
     locales: dict[str, Any] = {}
     for locale in LOCALES:
         text = line.locales.en if locale == "en" else line.locales.he
+        other = line.locales.he if locale == "en" else line.locales.en
+        title = text.title or (other.title if allow_incomplete else "")
+        summary = text.summary or (other.summary if allow_incomplete else "")
         locales[locale] = {
             "locale": locale,
             "theme": line.theme,
-            "title": text.title,
-            "summary": text.summary,
+            "title": title,
+            "summary": summary,
             "episodes": [
-                _runtime_episode(bundle.episodes[episode_id], locale)
+                _runtime_episode(
+                    bundle.episodes[episode_id],
+                    locale,
+                    allow_incomplete=allow_incomplete,
+                )
                 for episode_id in line.episode_order
             ],
         }

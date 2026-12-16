@@ -262,6 +262,120 @@ class QuestAdminRouteTestCase(unittest.TestCase):
         self.assertIn("/login", response.headers["Location"])
         self.assertFalse(self._runtime_path().exists())
 
+    def test_publish_screen_offers_draft_preview_links(self):
+        self._login_admin()
+        self._make_two_clean_episodes()
+        response = self.client.get(f"/admin/quests/{LINE_ID}/publish/")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("Preview English", body)
+        self.assertIn("preview=1", body)
+        self.assertIn("preview_locale=en", body)
+        self.assertIn("preview_locale=he", body)
+
+    def test_publish_screen_offers_preview_for_incomplete_draft(self):
+        self._login_admin()
+        response = self.client.get(f"/admin/quests/{LINE_ID}/publish/")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("blocking error", body)
+        self.assertIn("Preview English", body)
+
+        preview = self.client.get(f"/quest/{LINE_ID}?preview=1&preview_locale=he")
+        self.assertEqual(preview.status_code, 200)
+        self.assertIn(
+            "you are viewing unpublished authoring content",
+            preview.get_data(as_text=True),
+        )
+
+    def test_admin_preview_renders_draft_without_adopted_pet(self):
+        self._login_admin()
+        self._make_two_clean_episodes()
+        response = self.client.get(f"/quest/{LINE_ID}?preview=1&preview_locale=en")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("Faun&#39;s Gardening Day", body)
+        self.assertIn("you are viewing unpublished authoring content", body)
+
+        hebrew = self.client.get(f"/quest/{LINE_ID}?preview=1&preview_locale=he")
+        self.assertEqual(hebrew.status_code, 200)
+        self.assertIn("יום הגינון של פאון", hebrew.get_data(as_text=True))
+
+    def test_admin_preview_episode_and_quiz_pages(self):
+        self._login_admin()
+        self._make_two_clean_episodes()
+        story = self.client.get(
+            f"/quest/{LINE_ID}/{EPISODE_ONE}?preview=1&preview_locale=en"
+        )
+        self.assertEqual(story.status_code, 200)
+        self.assertIn("The Empty Basket", story.get_data(as_text=True))
+
+        quiz = self.client.get(
+            f"/quiz/{LINE_ID}/{EPISODE_ONE}?preview=1&preview_locale=en"
+        )
+        self.assertEqual(quiz.status_code, 200)
+        body = quiz.get_data(as_text=True)
+        self.assertIn("you are viewing unpublished authoring content", body)
+        self.assertIn("preview=1", body)
+
+    def test_non_admin_preview_cannot_read_draft(self):
+        self._login_user()
+        self._make_two_clean_episodes()
+        response = self.client.get(f"/quest/{LINE_ID}?preview=1&preview_locale=en")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/adopt", response.headers["Location"])
+        self.assertNotIn("Faun", response.get_data(as_text=True))
+
+    def test_preview_quiz_completion_does_not_record_progress(self):
+        self._login_admin()
+        self._make_two_clean_episodes()
+        url = f"/quiz/{LINE_ID}/{EPISODE_ONE}?preview=1&preview_locale=en"
+        state_key = f"quiz_wizard:{LINE_ID}:{EPISODE_ONE}:preview"
+        normal_key = f"quiz_wizard:{LINE_ID}:{EPISODE_ONE}"
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+
+        with self.client.session_transaction() as sess:
+            self.assertIn(state_key, sess)
+            self.assertNotIn(normal_key, sess)
+            state = sess[state_key]
+            total = len(state["steps"])
+            self.assertGreater(total, 0)
+            for step in state["steps"]:
+                step["completed"] = True
+                step["first_try_correct"] = True
+                step["earned_point"] = True
+            state["score"] = total
+            state["current_step"] = total
+            state["finished"] = True
+            sess[state_key] = state
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        with self.client.session_transaction() as sess:
+            state = sess[state_key]
+            self.assertTrue(state["passed"])
+            self.assertFalse(state["recorded_completion"])
+            self.assertEqual(0, state["xp_awarded"])
+
+        response = self.client.post(
+            f"/quiz/{LINE_ID}/{EPISODE_ONE}/submit?preview=1&preview_locale=en",
+            data={"action": "finish"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("preview=1", response.headers["Location"])
+        self.assertIn("preview_locale=en", response.headers["Location"])
+
+        completion = self.db.execute(
+            """
+            SELECT 1 FROM user_completed_episodes
+            WHERE user_id = ? AND episode_id = ?
+            """,
+            (self.admin_id, EPISODE_ONE),
+        ).fetchone()
+        self.assertIsNone(completion)
+
     def test_vocabulary_queue_renders(self):
         self._login_admin()
         response = self.client.get("/admin/quests/vocabulary/")

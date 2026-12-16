@@ -1087,6 +1087,20 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Admins can read ahead.", response.get_data(as_text=True))
 
+    def test_admin_board_unlocks_quests_for_other_pet_types(self):
+        self.db.execute(
+            "UPDATE users SET roles = 9 WHERE id = ?", (self.user_id,)
+        )
+        self.db.commit()
+        self._login()
+        self._create_active_pet(pet_type=26, name="Cerby")
+
+        response = self.client.get("/quests")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn('<a href="/quest/garden-adventure">', body)
+        self.assertIn('<a href="/quest/garden_adventure">', body)
+
     def test_episode_threshold_override_beats_line_threshold(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")

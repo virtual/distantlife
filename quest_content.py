@@ -565,7 +565,11 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests", *, now=None
                 if not switchable
                 else f"Available if you switch to {allowed_pet_label}"
             )
-        elif not allowed_pet_type_ids or active_pet_type_id in allowed_pet_type_ids:
+        elif (
+            admin_bypass
+            or not allowed_pet_type_ids
+            or active_pet_type_id in allowed_pet_type_ids
+        ):
             state = "available"
             switchable = False
             lock_reason_label = ""

@@ -5,13 +5,14 @@
 {% endblock %}
 
 {% block main %}
+{% include 'global/preview_banner.html' %}
 <article class="quest-episode-detail card" dir="{{ language_dir() }}">
   <div class="quest-episode-header">
     <p class="eyebrow">{{ _('ui.quests.quest_story') }}</p>
     <h2 dir="{{ language_dir() }}">{{ quest_metadata.title }}</h2>
     <div class="quest-episode-breadcrumb">
       <p>
-        <a href="/quest/{{ quest_metadata.quest_id }}">{{ _('ui.quests.back_to_quest') }}</a>
+        <a href="/quest/{{ quest_metadata.quest_id }}{{ preview_suffix }}">{{ _('ui.quests.back_to_quest') }}</a>
         <span class="breadcrumb-separator" aria-hidden="true">·</span>
         {{ _('ui.quests.episode') }} {{ episode.episode_number }} {{ _('ui.quests.of') }} {{ episode.total_episodes }}
       </p>
@@ -31,11 +32,15 @@
       <div class="quest-episode-actions">
         <div class="nav-buttons">
           {% if episode_locked.previous_episode_id %}
-            <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode_locked.previous_episode_id }}">
+            <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode_locked.previous_episode_id }}{{ preview_suffix }}">
               {{ _('ui.quests.previous_episode') }}
             </a>
           {% endif %}
-          <a class="btn btn-primary" href="/quests">{{ _('ui.quests.back_to_board') }}</a>
+          {% if preview_mode %}
+            <a class="btn btn-primary" href="{{ preview_back_url }}">Back to publish screen</a>
+          {% else %}
+            <a class="btn btn-primary" href="/quests">{{ _('ui.quests.back_to_board') }}</a>
+          {% endif %}
         </div>
       </div>
     </section>
@@ -81,25 +86,29 @@
     <div class="quest-episode-actions">
       <div class="nav-buttons">
         {% if episode.has_previous %}
-          <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode.previous_episode_id }}">
+          <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode.previous_episode_id }}{{ preview_suffix }}">
             {{ _('ui.quests.previous_episode') }}
           </a>
         {% endif %}
 
         {% if episode.quiz and episode.quiz.questions %}
-          <a class="btn btn-primary" href="/quiz/{{ quest_metadata.quest_id }}/{{ episode.episode_id }}">
+          <a class="btn btn-primary" href="/quiz/{{ quest_metadata.quest_id }}/{{ episode.episode_id }}{{ preview_suffix }}">
             {{ _('ui.quests.take_quiz') }}
           </a>
         {% endif %}
 
         {% if episode.has_next %}
-          <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode.next_episode_id }}">
+          <a class="btn btn-secondary" href="/quest/{{ quest_metadata.quest_id }}/{{ episode.next_episode_id }}{{ preview_suffix }}">
             {{ _('ui.quests.next_episode') }}
           </a>
         {% endif %}
       </div>
 
-      <a class="btn btn-tertiary" href="/quests">{{ _('ui.quests.back_to_board') }}</a>
+      {% if preview_mode %}
+        <a class="btn btn-tertiary" href="{{ preview_back_url }}">Back to publish screen</a>
+      {% else %}
+        <a class="btn btn-tertiary" href="/quests">{{ _('ui.quests.back_to_board') }}</a>
+      {% endif %}
     </div>
   {% endif %}
 </article>
