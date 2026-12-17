@@ -63,41 +63,31 @@
 }
 
 .alert-success {
-  background-color: #5DDB6D;
+  border-left-color: #5DDB6D;
 }
 
 .alert-info {
-  background-color: #3BBDEE;
+  border-left-color: #3BBDEE;
 }
 
 .alert-warning {
-  background-color: #EDDE43;
+  border-left-color: #EDDE43;
 }
 
 .alert-danger {
-  background-color: #E48850;
+  border-left-color: #E48850;
 }
 
 .alert {
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 0;
   margin-bottom: 20px;
-}
-.theme-inversed .alert {
-  color: #050517;
-}
-.theme-inversed .alert h1, .theme-inversed .alert h2, .theme-inversed .alert h3, .theme-inversed .alert h4, .theme-inversed .alert h5, .theme-inversed .alert h6, .theme-inversed .alert p, .theme-inversed .alert ul, .theme-inversed .alert dl, .theme-inversed .alert ol {
-  color: #050517;
-}
-.theme-inversed .alert a:not(.btn),
-.theme-inversed .alert a {
-  color: initial;
-}
-.theme-inversed .alert a:not(.btn):hover, .theme-inversed .alert a:not(.btn):focus, .theme-inversed .alert a:not(.btn):active,
-.theme-inversed .alert a:hover,
-.theme-inversed .alert a:focus,
-.theme-inversed .alert a:active {
-  color: #4e84a5;
+  margin-top: 20px;
+  background-color: rgba(5, 5, 23, 0.25);
+  padding: 1rem;
+  border-width: 0;
+  border-left-width: 10px;
+  border-style: solid;
 }
 
 body {
@@ -882,11 +872,9 @@ header.header {
     flex-direction: row;
   }
 }
-.menu-container h1 {
+.menu-container .menu-logo {
   margin: 0;
   line-height: 0;
-}
-.menu-container .menu-logo {
   display: flex;
   width: 100%;
   padding: 16px;
@@ -1189,6 +1177,14 @@ a {
   background-color: #216784;
 }
 
+.is-correct {
+  color: var(--color-success, #2e7d32);
+}
+
+.is-incorrect {
+  color: var(--color-danger, #c62828);
+}
+
 body {
   font-weight: 400;
   font-size: 18px;
@@ -1234,6 +1230,10 @@ h4, .h4 {
   font-size: 16.875px;
   font-family: "Karla", "Noto Sans Hebrew", sans-serif;
   line-height: 1.3;
+}
+
+textarea.text-code {
+  font-size: 13.5px;
 }
 
 .lead {
@@ -1308,7 +1308,8 @@ h1 .badge {
 }
 
 .text-muted {
-  color: var(--color-secondary-light);
+  opacity: 0.7;
+  font-size: 15.75px;
 }
 
 .text-danger {
@@ -1601,8 +1602,11 @@ button:hover, .btn:hover, button:focus, .btn:focus, button:active, .btn:active {
 }
 
 button.btn-sm, .btn.btn-sm {
-  padding: 12px 6px;
+  padding: 6px 12px;
   font-size: 1rem;
+  min-height: 44px;
+  min-width: 44px;
+  line-height: 2;
 }
 button .btn-lg, .btn .btn-lg {
   padding: 1rem 2rem;
@@ -1674,7 +1678,7 @@ button .btn-lg, .btn .btn-lg {
 }
 
 .btn-danger {
-  background-color: #d95a01;
+  background-color: #771e16;
 }
 
 .btn-light {
@@ -1723,6 +1727,27 @@ button .btn-lg, .btn .btn-lg {
   background: var(--color-bg-tertiary);
   border-color: var(--color-border);
   color: var(--color-text-secondary);
+}
+
+.btn-group {
+  display: -webkit-box;
+  display: -moz-box;
+  display: -ms-flexbox;
+  display: -webkit-flex;
+  display: flex;
+}
+.btn-group > .btn:first-child {
+  margin-left: 0;
+}
+.btn-group > .btn:not(:last-child):not(.dropdown-toggle),
+.btn-group > .btn-group:not(:last-child) > .btn {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.btn-group > .btn:not(:first-child),
+.btn-group > .btn-group:not(:first-child) > .btn {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
 .hero-container {
@@ -1793,6 +1818,12 @@ label {
   text-transform: uppercase;
 }
 
+textarea {
+  min-height: 100px;
+  font-size: 18px;
+  font-family: "Karla", "Noto Sans Hebrew", sans-serif;
+}
+
 .form-group {
   position: relative;
 }
@@ -1809,6 +1840,12 @@ label {
   color: #E48850;
   font-size: 14px;
   font-style: italic;
+}
+.form-group textarea.code {
+  font-family: "Fira Sans", "Courier New", monospace;
+}
+.form-group textarea.wide {
+  width: 100%;
 }
 
 form.centered {
@@ -1938,6 +1975,9 @@ form + form {
 
 fieldset {
   width: 100%;
+}
+fieldset + fieldset {
+  margin-top: 32px;
 }
 
 select {
@@ -2166,6 +2206,10 @@ figure .figure-img {
   max-width: 300px;
 }
 
+.icon-md {
+  font-size: 18px;
+}
+
 .icon-xxl {
   font-size: 60px;
 }
@@ -2173,7 +2217,7 @@ figure .figure-img {
 .badge {
   padding: 5px 6px;
   border-radius: 12px;
-  background-color: #5DDB6D;
+  background-color: #99b6cb;
   color: #050517;
   font-size: 12px;
   display: inline-block;
@@ -2183,14 +2227,18 @@ figure .figure-img {
   margin-right: 4px;
   bottom: 1px;
   position: relative;
+  text-transform: none;
+  font-weight: 700;
 }
 
-.badge-success {
+.badge-success,
+.badge-approved {
   background-color: #5DDB6D;
   color: #050517;
 }
 
-.badge-warning {
+.badge-warning,
+.badge-stale {
   background-color: #EDDE43;
   color: #050517;
 }
@@ -2200,25 +2248,31 @@ figure .figure-img {
   color: #050517;
 }
 
-.badge-info {
+.badge-info,
+.badge-reviewed,
+.badge-generated {
   background-color: #3BBDEE;
   color: #050517;
 }
 
-.panel.panel-light {
+.panel {
   list-style: none;
   background: #fff;
   color: #050517;
   border: 1px solid rgba(0, 0, 0, 0.1);
   border-radius: 8px;
+  background: #fff;
+  color: #050517;
+  padding: 16px 24px;
 }
-.panel.panel-light a {
+.panel a, .panel h1, .panel h2, .panel h3, .panel h4, .panel h5, .panel h6, .panel p, .panel ul, .panel dl, .panel ol {
   color: initial;
 }
-.panel.panel-light a:hover, .panel.panel-light a:focus, .panel.panel-light a:active {
+.panel a:hover, .panel a:focus, .panel a:active {
   color: #4e84a5;
 }
-.panel.panel-light .panel-header {
+
+.panel-header {
   padding: 8px 16px;
   border-bottom: 1px solid #dddddd;
   font-weight: 700;
@@ -2238,407 +2292,407 @@ ul.panel {
 }
 
 .progress-width-0 {
-  width: 0 %;
+  width: 0%;
 }
 
 .progress-width-1 {
-  width: 1 %;
+  width: 1%;
 }
 
 .progress-width-2 {
-  width: 2 %;
+  width: 2%;
 }
 
 .progress-width-3 {
-  width: 3 %;
+  width: 3%;
 }
 
 .progress-width-4 {
-  width: 4 %;
+  width: 4%;
 }
 
 .progress-width-5 {
-  width: 5 %;
+  width: 5%;
 }
 
 .progress-width-6 {
-  width: 6 %;
+  width: 6%;
 }
 
 .progress-width-7 {
-  width: 7 %;
+  width: 7%;
 }
 
 .progress-width-8 {
-  width: 8 %;
+  width: 8%;
 }
 
 .progress-width-9 {
-  width: 9 %;
+  width: 9%;
 }
 
 .progress-width-10 {
-  width: 10 %;
+  width: 10%;
 }
 
 .progress-width-11 {
-  width: 11 %;
+  width: 11%;
 }
 
 .progress-width-12 {
-  width: 12 %;
+  width: 12%;
 }
 
 .progress-width-13 {
-  width: 13 %;
+  width: 13%;
 }
 
 .progress-width-14 {
-  width: 14 %;
+  width: 14%;
 }
 
 .progress-width-15 {
-  width: 15 %;
+  width: 15%;
 }
 
 .progress-width-16 {
-  width: 16 %;
+  width: 16%;
 }
 
 .progress-width-17 {
-  width: 17 %;
+  width: 17%;
 }
 
 .progress-width-18 {
-  width: 18 %;
+  width: 18%;
 }
 
 .progress-width-19 {
-  width: 19 %;
+  width: 19%;
 }
 
 .progress-width-20 {
-  width: 20 %;
+  width: 20%;
 }
 
 .progress-width-21 {
-  width: 21 %;
+  width: 21%;
 }
 
 .progress-width-22 {
-  width: 22 %;
+  width: 22%;
 }
 
 .progress-width-23 {
-  width: 23 %;
+  width: 23%;
 }
 
 .progress-width-24 {
-  width: 24 %;
+  width: 24%;
 }
 
 .progress-width-25 {
-  width: 25 %;
+  width: 25%;
 }
 
 .progress-width-26 {
-  width: 26 %;
+  width: 26%;
 }
 
 .progress-width-27 {
-  width: 27 %;
+  width: 27%;
 }
 
 .progress-width-28 {
-  width: 28 %;
+  width: 28%;
 }
 
 .progress-width-29 {
-  width: 29 %;
+  width: 29%;
 }
 
 .progress-width-30 {
-  width: 30 %;
+  width: 30%;
 }
 
 .progress-width-31 {
-  width: 31 %;
+  width: 31%;
 }
 
 .progress-width-32 {
-  width: 32 %;
+  width: 32%;
 }
 
 .progress-width-33 {
-  width: 33 %;
+  width: 33%;
 }
 
 .progress-width-34 {
-  width: 34 %;
+  width: 34%;
 }
 
 .progress-width-35 {
-  width: 35 %;
+  width: 35%;
 }
 
 .progress-width-36 {
-  width: 36 %;
+  width: 36%;
 }
 
 .progress-width-37 {
-  width: 37 %;
+  width: 37%;
 }
 
 .progress-width-38 {
-  width: 38 %;
+  width: 38%;
 }
 
 .progress-width-39 {
-  width: 39 %;
+  width: 39%;
 }
 
 .progress-width-40 {
-  width: 40 %;
+  width: 40%;
 }
 
 .progress-width-41 {
-  width: 41 %;
+  width: 41%;
 }
 
 .progress-width-42 {
-  width: 42 %;
+  width: 42%;
 }
 
 .progress-width-43 {
-  width: 43 %;
+  width: 43%;
 }
 
 .progress-width-44 {
-  width: 44 %;
+  width: 44%;
 }
 
 .progress-width-45 {
-  width: 45 %;
+  width: 45%;
 }
 
 .progress-width-46 {
-  width: 46 %;
+  width: 46%;
 }
 
 .progress-width-47 {
-  width: 47 %;
+  width: 47%;
 }
 
 .progress-width-48 {
-  width: 48 %;
+  width: 48%;
 }
 
 .progress-width-49 {
-  width: 49 %;
+  width: 49%;
 }
 
 .progress-width-50 {
-  width: 50 %;
+  width: 50%;
 }
 
 .progress-width-51 {
-  width: 51 %;
+  width: 51%;
 }
 
 .progress-width-52 {
-  width: 52 %;
+  width: 52%;
 }
 
 .progress-width-53 {
-  width: 53 %;
+  width: 53%;
 }
 
 .progress-width-54 {
-  width: 54 %;
+  width: 54%;
 }
 
 .progress-width-55 {
-  width: 55 %;
+  width: 55%;
 }
 
 .progress-width-56 {
-  width: 56 %;
+  width: 56%;
 }
 
 .progress-width-57 {
-  width: 57 %;
+  width: 57%;
 }
 
 .progress-width-58 {
-  width: 58 %;
+  width: 58%;
 }
 
 .progress-width-59 {
-  width: 59 %;
+  width: 59%;
 }
 
 .progress-width-60 {
-  width: 60 %;
+  width: 60%;
 }
 
 .progress-width-61 {
-  width: 61 %;
+  width: 61%;
 }
 
 .progress-width-62 {
-  width: 62 %;
+  width: 62%;
 }
 
 .progress-width-63 {
-  width: 63 %;
+  width: 63%;
 }
 
 .progress-width-64 {
-  width: 64 %;
+  width: 64%;
 }
 
 .progress-width-65 {
-  width: 65 %;
+  width: 65%;
 }
 
 .progress-width-66 {
-  width: 66 %;
+  width: 66%;
 }
 
 .progress-width-67 {
-  width: 67 %;
+  width: 67%;
 }
 
 .progress-width-68 {
-  width: 68 %;
+  width: 68%;
 }
 
 .progress-width-69 {
-  width: 69 %;
+  width: 69%;
 }
 
 .progress-width-70 {
-  width: 70 %;
+  width: 70%;
 }
 
 .progress-width-71 {
-  width: 71 %;
+  width: 71%;
 }
 
 .progress-width-72 {
-  width: 72 %;
+  width: 72%;
 }
 
 .progress-width-73 {
-  width: 73 %;
+  width: 73%;
 }
 
 .progress-width-74 {
-  width: 74 %;
+  width: 74%;
 }
 
 .progress-width-75 {
-  width: 75 %;
+  width: 75%;
 }
 
 .progress-width-76 {
-  width: 76 %;
+  width: 76%;
 }
 
 .progress-width-77 {
-  width: 77 %;
+  width: 77%;
 }
 
 .progress-width-78 {
-  width: 78 %;
+  width: 78%;
 }
 
 .progress-width-79 {
-  width: 79 %;
+  width: 79%;
 }
 
 .progress-width-80 {
-  width: 80 %;
+  width: 80%;
 }
 
 .progress-width-81 {
-  width: 81 %;
+  width: 81%;
 }
 
 .progress-width-82 {
-  width: 82 %;
+  width: 82%;
 }
 
 .progress-width-83 {
-  width: 83 %;
+  width: 83%;
 }
 
 .progress-width-84 {
-  width: 84 %;
+  width: 84%;
 }
 
 .progress-width-85 {
-  width: 85 %;
+  width: 85%;
 }
 
 .progress-width-86 {
-  width: 86 %;
+  width: 86%;
 }
 
 .progress-width-87 {
-  width: 87 %;
+  width: 87%;
 }
 
 .progress-width-88 {
-  width: 88 %;
+  width: 88%;
 }
 
 .progress-width-89 {
-  width: 89 %;
+  width: 89%;
 }
 
 .progress-width-90 {
-  width: 90 %;
+  width: 90%;
 }
 
 .progress-width-91 {
-  width: 91 %;
+  width: 91%;
 }
 
 .progress-width-92 {
-  width: 92 %;
+  width: 92%;
 }
 
 .progress-width-93 {
-  width: 93 %;
+  width: 93%;
 }
 
 .progress-width-94 {
-  width: 94 %;
+  width: 94%;
 }
 
 .progress-width-95 {
-  width: 95 %;
+  width: 95%;
 }
 
 .progress-width-96 {
-  width: 96 %;
+  width: 96%;
 }
 
 .progress-width-97 {
-  width: 97 %;
+  width: 97%;
 }
 
 .progress-width-98 {
-  width: 98 %;
+  width: 98%;
 }
 
 .progress-width-99 {
-  width: 99 %;
+  width: 99%;
 }
 
 .progress-width-100 {
-  width: 100 %;
+  width: 100%;
 }
 
 .admin-bulk-actions {
@@ -2866,6 +2920,58 @@ ul.panel {
   font-size: 23.4px;
 }
 
+.quest-animal-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.quest-animal-header p {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.quest-animal-image {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.quest-card-meta {
+  display: -webkit-box;
+  display: -moz-box;
+  display: -ms-flexbox;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box: 1;
+  -moz-box: 1;
+  -webkit-flex: 1 0 auto;
+  -ms-flex: 1 0 auto;
+  flex: 1 0 auto;
+  -webkit-flex-wrap: nowrap;
+  -ms-flex-wrap: none;
+  flex-wrap: nowrap;
+  -webkit-box-pack: end;
+  -moz-box-pack: end;
+  -ms-flex-pack: end;
+  -webkit-justify-content: flex-end;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.quest-lock-countdown strong {
+  display: inline-block;
+}
+
+.quest-episode-locked {
+  border: 1px solid var(--color-border);
+}
+
+.quiz-threshold {
+  color: var(--color-text-secondary);
+}
+
 .quiz-container {
   max-width: 900px;
   margin: 0 auto;
@@ -3060,20 +3166,6 @@ ul.panel {
 .quiz-progress-row {
   display: flex;
   justify-content: space-between;
-}
-
-.quiz-progress-track {
-  height: 0.75rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.08);
-}
-
-.quiz-progress-fill {
-  height: 100%;
-  border-radius: inherit;
-  background: #2f855a;
-  transition: width 0.2s ease;
 }
 
 .quiz-summary-list {

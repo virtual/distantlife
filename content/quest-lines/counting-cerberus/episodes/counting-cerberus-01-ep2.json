@@ -1,0 +1,604 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "counting-cerberus-01-ep2",
+  "title": {
+    "en": "Count to Ten at the Gate",
+    "he": "סופרים עד עשר בשער"
+  },
+  "storyline_en": "{{pet_name}} opens the gate and goes outside. He stands next to a street and looks around. He sees six houses on the street. He hears seven dogs barking. There are eight trees next to the road. He sees nine bicycles on the street. There are ten flowers near the house. Now he knows how to count from one to ten! He is happy and decides to go for a walk.",
+  "characters": [
+    {
+      "name": "{{pet_name}}",
+      "role": "pet"
+    },
+    {
+      "name": "dogs",
+      "role": "supporting",
+      "gender": "male"
+    },
+    {
+      "name": "flowers",
+      "role": "supporting",
+      "gender": "male"
+    }
+  ],
+  "targets": [
+    {
+      "sense_id": 500
+    },
+    {
+      "sense_id": 501
+    },
+    {
+      "sense_id": 72
+    },
+    {
+      "sense_id": 502
+    },
+    {
+      "sense_id": 503
+    },
+    {
+      "sense_id": 480
+    },
+    {
+      "sense_id": 504
+    }
+  ],
+  "sentences": [
+    {
+      "key": "s1",
+      "variants": {
+        "en": {
+          "male": "{{pet_name}} opens the gate.",
+          "female": "{{pet_name}} opens the gate."
+        },
+        "he": {
+          "male": "{{pet_name}} פותח את השער ויוצא החוצה.",
+          "female": "{{pet_name}} פותחת את השער יוצאת החוצה."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s2",
+      "variants": {
+        "en": {
+          "male": "He stands next to a street.",
+          "female": "She stands next to a street."
+        },
+        "he": {
+          "male": "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+          "female": "היא סידרה אותן בשתי שורות וספרה בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s3",
+      "variants": {
+        "en": {
+          "male": "He sees six houses on the street.",
+          "female": "She sees six houses on the street."
+        },
+        "he": {
+          "male": "הוא רואה שישה בתים ברחוב.",
+          "female": "היא רואה שישה בתים ברחוב."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s4",
+      "variants": {
+        "en": {
+          "male": "He hears seven dogs barking.",
+          "female": "She hears seven dogs barking."
+        },
+        "he": {
+          "male": "הוא שומע שבעה כלבים נובחים.",
+          "female": "היא שומעת שבעה כלבים נובחים."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s5",
+      "variants": {
+        "en": {
+          "male": "There are eight trees next to the road.",
+          "female": "There are eight trees next to the road."
+        },
+        "he": {
+          "male": "ליד הכביש יש שמונה עצים.",
+          "female": "ליד הכביש יש שמונה עצים."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s6",
+      "variants": {
+        "en": {
+          "male": "{{pet_name}} sees nine bicycles on the street.",
+          "female": "{{pet_name}} sees nine bicycles on the street."
+        },
+        "he": {
+          "male": "{{pet_name}} רואה תשעה זוגות אופניים ברחוב.",
+          "female": "{{pet_name}} רואה תשעה זוגות אופניים ברחוב."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s7",
+      "variants": {
+        "en": {
+          "male": "There are ten flowers near the house.",
+          "female": "There are ten flowers near the house."
+        },
+        "he": {
+          "male": "יש עשרה פרחים ליד הבית.",
+          "female": "יש עשרה פרחים ליד הבית."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s8",
+      "variants": {
+        "en": {
+          "male": "He is happy and decides to go for a walk.",
+          "female": "She is happy and decides to go for a walk."
+        },
+        "he": {
+          "male": "הוא שמח ומחליט לצאת לטיול.",
+          "female": "היא שמחה ומחליטה לצאת לטיול."
+        }
+      },
+      "hebrew_stale": false
+    }
+  ],
+  "quizzes": {
+    "en": {
+      "questions": [
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "{{pet_name}} ____ the gate.",
+            "female": "{{pet_name}} ____ the gate."
+          },
+          "answer": "opens",
+          "accepted_answers": [
+            "opens"
+          ],
+          "options": [
+            "opens",
+            "close",
+            "open",
+            "go"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s2",
+          "prompt": {
+            "male": "He ____ next to a street.",
+            "female": "She ____ next to a street."
+          },
+          "answer": "stands",
+          "accepted_answers": [
+            "stands"
+          ],
+          "options": [
+            "stands",
+            "sits",
+            "goes",
+            "runs"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s3",
+          "prompt": {
+            "male": "He sees ____ houses on the street.",
+            "female": "She sees ____ houses on the street."
+          },
+          "answer": "six",
+          "accepted_answers": [
+            "six"
+          ],
+          "options": [
+            "six",
+            "seven",
+            "eight",
+            "nine"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s4",
+          "prompt": {
+            "male": "He hears ____ dogs barking.",
+            "female": "She hears ____ dogs barking."
+          },
+          "answer": "seven",
+          "accepted_answers": [
+            "seven"
+          ],
+          "options": [
+            "seven",
+            "six",
+            "eight",
+            "nine"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s5",
+          "prompt": {
+            "male": "There are ____ trees next to the road.",
+            "female": "There are ____ trees next to the road."
+          },
+          "answer": "eight",
+          "accepted_answers": [
+            "eight"
+          ],
+          "options": [
+            "eight",
+            "seven",
+            "nine",
+            "ten"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s6",
+          "prompt": {
+            "male": "{{pet_name}} sees ____ bicycles on the street.",
+            "female": "{{pet_name}} sees ____ bicycles on the street."
+          },
+          "answer": "nine",
+          "accepted_answers": [
+            "nine"
+          ],
+          "options": [
+            "nine",
+            "eight",
+            "seven",
+            "ten"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s7",
+          "prompt": {
+            "male": "There are ____ flowers near the house.",
+            "female": "There are ____ flowers near the house."
+          },
+          "answer": "ten",
+          "accepted_answers": [
+            "ten"
+          ],
+          "options": [
+            "ten",
+            "nine",
+            "eight",
+            "seven"
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "What does {{pet_name}} hear?",
+          "options": [
+            "six houses",
+            "seven dogs",
+            "eight trees",
+            "nine bicycles"
+          ],
+          "answer": "seven dogs"
+        },
+        {
+          "type": "definition",
+          "prompt": "Which word means \"six\"?",
+          "options": [
+            "שש",
+            "שבע",
+            "שמונה",
+            "תשעה"
+          ],
+          "answer": "שש"
+        },
+        {
+          "type": "definition",
+          "prompt": "Which word means \"seven\"?",
+          "options": [
+            "שש",
+            "שבע",
+            "שמונה",
+            "תשעה"
+          ],
+          "answer": "שבע"
+        },
+        {
+          "type": "count_sequence",
+          "prompt": "Choose the correct order.",
+          "options": [
+            [
+              "{{pet_name}} opens the gate.",
+              "He stands next to a street.",
+              "He sees six houses on the street.",
+              "He hears seven dogs barking."
+            ],
+            [
+              "He stands next to a street.",
+              "He sees six houses on the street.",
+              "He hears seven dogs barking.",
+              "{{pet_name}} opens the gate."
+            ],
+            [
+              "He hears seven dogs barking.",
+              "He sees six houses on the street.",
+              "He stands next to a street.",
+              "{{pet_name}} opens the gate."
+            ]
+          ],
+          "answer": [
+            "{{pet_name}} opens the gate.",
+            "He stands next to a street.",
+            "He sees six houses on the street.",
+            "He hears seven dogs barking."
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "Put the words in order.",
+          "items": [
+            "gate",
+            "the",
+            "opens",
+            "{{pet_name}}"
+          ],
+          "correct_order": [
+            4,
+            3,
+            2,
+            1
+          ]
+        }
+      ],
+      "sentence_building_steps": 3
+    },
+    "he": {
+      "questions": [
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "{{pet_name}} פותח את ____ ויוצא החוצה.",
+            "female": "{{pet_name}} פותחת את ____ יוצאת החוצה."
+          },
+          "answer": "השער",
+          "accepted_answers": [
+            "השער"
+          ],
+          "options": [
+            "הבית",
+            "הכביש",
+            "החצר",
+            "השער"
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "כמה בתים רואה {{pet_name}} ברחוב?",
+          "options": [
+            "שניים",
+            "שישה",
+            "עשרה",
+            "ארבעה"
+          ],
+          "answer": "שישה"
+        },
+        {
+          "type": "count_sequence",
+          "prompt": "בחרו את הסדר הנכון.",
+          "options": [
+            [
+              "{{pet_name}} פותח את השער ויוצא החוצה.",
+              "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+              "הוא רואה שישה בתים ברחוב.",
+              "הוא שומע שבעה כלבים נובחים."
+            ],
+            [
+              "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+              "הוא רואה שישה בתים ברחוב.",
+              "הוא שומע שבעה כלבים נובחים.",
+              "{{pet_name}} פותח את השער ויוצא החוצה."
+            ],
+            [
+              "הוא שומע שבעה כלבים נובחים.",
+              "הוא רואה שישה בתים ברחוב.",
+              "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+              "{{pet_name}} פותח את השער ויוצא החוצה."
+            ]
+          ],
+          "answer": [
+            "{{pet_name}} פותח את השער ויוצא החוצה.",
+            "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+            "הוא רואה שישה בתים ברחוב.",
+            "הוא שומע שבעה כלבים נובחים."
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "החוצה",
+            "ויוצא",
+            "השער",
+            "את",
+            "פותח",
+            "{{pet_name}}"
+          ],
+          "correct_order": [
+            6,
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "definition",
+          "prompt": "איזו מילה פירושה \"שישה\"?",
+          "options": [
+            "six",
+            "seven",
+            "eight",
+            "nine"
+          ],
+          "answer": "six"
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s2",
+          "prompt": {
+            "male": "הוא סידר ____ בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+            "female": "היא סידרה ____ בשתי שורות וספרה בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר."
+          },
+          "answer": "אותן",
+          "accepted_answers": [
+            "אותן"
+          ],
+          "options": [
+            "אותן",
+            "השער",
+            "החוצה",
+            "בשתי"
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s3",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "ברחוב",
+            "בתים",
+            "שישה",
+            "רואה",
+            "הוא"
+          ],
+          "correct_order": [
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s4",
+          "prompt": {
+            "male": "הוא שומע ____ כלבים נובחים.",
+            "female": "היא שומעת ____ כלבים נובחים."
+          },
+          "answer": "שבעה",
+          "accepted_answers": [
+            "שבעה"
+          ],
+          "options": [
+            "שבעה",
+            "השער",
+            "החוצה",
+            "אותן"
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s5",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "עצים",
+            "שמונה",
+            "יש",
+            "הכביש",
+            "ליד"
+          ],
+          "correct_order": [
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s6",
+          "prompt": {
+            "male": "{{pet_name}} ____ תשעה זוגות אופניים ברחוב.",
+            "female": "{{pet_name}} ____ תשעה זוגות אופניים ברחוב."
+          },
+          "answer": "רואה",
+          "accepted_answers": [
+            "רואה"
+          ],
+          "options": [
+            "רואה",
+            "השער",
+            "החוצה",
+            "אותן"
+          ]
+        }
+      ],
+      "sentence_building_steps": 3
+    }
+  },
+  "review": {
+    "english": "approved",
+    "hebrew": "approved",
+    "quiz": {
+      "en": "approved",
+      "he": "approved"
+    }
+  },
+  "generation": {
+    "model": "qwen3:8b",
+    "prompt_version": "english-v1",
+    "generated_at": "2026-12-15T22:59:29Z",
+    "temperature": 0.2,
+    "seed": 42,
+    "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+  },
+  "hebrew_generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.790592"
+  },
+  "quiz_generation": {
+    "en": {
+      "model": "qwen3:8b",
+      "prompt_version": "quiz-v3",
+      "generated_at": "2026-12-15T23:14:51Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "source_digest": "ad004f86b34bef9c88d582ba70de42045d1428242c084ccf7139f8e5f8271f83"
+    },
+    "he": {
+      "model": "aya-expanse:8b",
+      "prompt_version": "quiz-v3",
+      "generated_at": "2026-12-15T23:15:24Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",
+      "source_digest": "3101d211596d5ba1e03178e54bc8f139f7eddb9ab6324df0e38e991fc5ee2dc6"
+    }
+  }
+}

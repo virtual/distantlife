@@ -1,0 +1,9 @@
+{% if preview_mode %}
+  <div class="alert alert-warning quest-preview-banner" role="status">
+    <strong>Preview</strong> — you are viewing unpublished authoring content.
+    Progress and XP are not recorded.
+    {% if preview_back_url %}
+      <a class="btn btn-sm btn-secondary" href="{{ preview_back_url }}">Back to publish screen</a>
+    {% endif %}
+  </div>
+{% endif %}

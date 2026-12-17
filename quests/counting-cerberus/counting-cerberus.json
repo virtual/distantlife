@@ -1,0 +1,995 @@
+{
+  "meta": {
+    "schema_version": "2.0.0",
+    "generator": "quest_pipeline_v1",
+    "generated_at": "2026-12-15T23:20:35Z"
+  },
+  "quest_id": "counting-cerberus",
+  "quest_line_id": "counting-cerberus",
+  "unlock_cost": 0,
+  "allowed_pet_type_ids": [
+    26
+  ],
+  "locales": {
+    "en": {
+      "locale": "en",
+      "theme": "numbers_and_counting",
+      "title": "Three Heads, One Number Lesson",
+      "summary": "{{pet_name}} explores the yard and street, counting objects from 1 to 10, including balls, trees, cats, houses, dogs, and bicycles.",
+      "episodes": [
+        {
+          "episode_id": "counting-cerberus-01-ep1",
+          "title": "A trip to the gate",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "{{pet_name}} goes out into the yard.",
+              "female": "{{pet_name}} goes out into the yard."
+            },
+            {
+              "id": "s2",
+              "male": "He sees one ball.",
+              "female": "She sees one ball."
+            },
+            {
+              "id": "s3",
+              "male": "Then he sees two trees.",
+              "female": "Then she sees two trees."
+            },
+            {
+              "id": "s4",
+              "male": "Near the trees, there are three flowers.",
+              "female": "Near the trees, there are three flowers."
+            },
+            {
+              "id": "s5",
+              "male": "He keeps walking and sees four cats.",
+              "female": "She keeps walking and sees four cats."
+            },
+            {
+              "id": "s6",
+              "male": "Near the gate, there are five balls.",
+              "female": "Near the gate, there are five balls."
+            },
+            {
+              "id": "s7",
+              "male": "He counts all the things he sees.",
+              "female": "She counts all the things she sees."
+            },
+            {
+              "id": "s8",
+              "male": "{{pet_name}} learns to count from one to five.",
+              "female": "{{pet_name}} learns to count from one to five."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s1",
+                "prompt": {
+                  "male": "{{pet_name}} goes out into the ____.",
+                  "female": "{{pet_name}} goes out into the ____."
+                },
+                "answer": "yard",
+                "accepted_answers": [
+                  "yard"
+                ],
+                "options": [
+                  "yard",
+                  "gate",
+                  "tree",
+                  "flower"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "What does {{pet_name}} see in the yard?",
+                "options": [
+                  "one ball",
+                  "two trees",
+                  "three flowers",
+                  "four cats"
+                ],
+                "answer": "one ball"
+              },
+              {
+                "type": "definition",
+                "prompt": "Which word means \"one\"?",
+                "options": [
+                  "אחת",
+                  "שני",
+                  "שלוש",
+                  "ארבע"
+                ],
+                "answer": "אחת"
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "How many trees does {{pet_name}} see?",
+                "options": [
+                  "one",
+                  "two",
+                  "three",
+                  "four"
+                ],
+                "answer": "two"
+              },
+              {
+                "type": "definition",
+                "prompt": "Which word means \"two\"?",
+                "options": [
+                  "אחת",
+                  "שני",
+                  "שלוש",
+                  "ארבע"
+                ],
+                "answer": "שני"
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s4",
+                "prompt": {
+                  "male": "Near the trees, there are ____ flowers.",
+                  "female": "Near the trees, there are ____ flowers."
+                },
+                "answer": "three",
+                "accepted_answers": [
+                  "three"
+                ],
+                "options": [
+                  "three",
+                  "four",
+                  "five",
+                  "one"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "How many flowers are near the trees?",
+                "options": [
+                  "three",
+                  "four",
+                  "five",
+                  "one"
+                ],
+                "answer": "three"
+              },
+              {
+                "type": "definition",
+                "prompt": "Which word means \"three\"?",
+                "options": [
+                  "אחת",
+                  "שני",
+                  "שלוש",
+                  "ארבע"
+                ],
+                "answer": "שלוש"
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s5",
+                "prompt": {
+                  "male": "He keeps walking and sees ____ cats.",
+                  "female": "She keeps walking and sees ____ cats."
+                },
+                "answer": "four",
+                "accepted_answers": [
+                  "four"
+                ],
+                "options": [
+                  "four",
+                  "five",
+                  "three",
+                  "two"
+                ]
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "Choose the correct order.",
+                "options": [
+                  [
+                    "{{pet_name}} goes out into the yard.",
+                    "He sees one ball.",
+                    "Then he sees two trees.",
+                    "Near the trees, there are three flowers."
+                  ],
+                  [
+                    "He sees one ball.",
+                    "Then he sees two trees.",
+                    "Near the trees, there are three flowers.",
+                    "{{pet_name}} goes out into the yard."
+                  ],
+                  [
+                    "Near the trees, there are three flowers.",
+                    "Then he sees two trees.",
+                    "He sees one ball.",
+                    "{{pet_name}} goes out into the yard."
+                  ]
+                ],
+                "answer": [
+                  "{{pet_name}} goes out into the yard.",
+                  "He sees one ball.",
+                  "Then he sees two trees.",
+                  "Near the trees, there are three flowers."
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s1",
+                "prompt": "Put the words in order.",
+                "items": [
+                  "yard",
+                  "the",
+                  "into",
+                  "out",
+                  "goes",
+                  "{{pet_name}}"
+                ],
+                "correct_order": [
+                  6,
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              }
+            ]
+          },
+          "vocabulary_target_ids": [
+            495,
+            496,
+            497,
+            498,
+            499,
+            494,
+            476,
+            480
+          ]
+        },
+        {
+          "episode_id": "counting-cerberus-01-ep2",
+          "title": "Count to Ten at the Gate",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "{{pet_name}} opens the gate.",
+              "female": "{{pet_name}} opens the gate."
+            },
+            {
+              "id": "s2",
+              "male": "He stands next to a street.",
+              "female": "She stands next to a street."
+            },
+            {
+              "id": "s3",
+              "male": "He sees six houses on the street.",
+              "female": "She sees six houses on the street."
+            },
+            {
+              "id": "s4",
+              "male": "He hears seven dogs barking.",
+              "female": "She hears seven dogs barking."
+            },
+            {
+              "id": "s5",
+              "male": "There are eight trees next to the road.",
+              "female": "There are eight trees next to the road."
+            },
+            {
+              "id": "s6",
+              "male": "{{pet_name}} sees nine bicycles on the street.",
+              "female": "{{pet_name}} sees nine bicycles on the street."
+            },
+            {
+              "id": "s7",
+              "male": "There are ten flowers near the house.",
+              "female": "There are ten flowers near the house."
+            },
+            {
+              "id": "s8",
+              "male": "He is happy and decides to go for a walk.",
+              "female": "She is happy and decides to go for a walk."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s1",
+                "prompt": {
+                  "male": "{{pet_name}} ____ the gate.",
+                  "female": "{{pet_name}} ____ the gate."
+                },
+                "answer": "opens",
+                "accepted_answers": [
+                  "opens"
+                ],
+                "options": [
+                  "opens",
+                  "close",
+                  "open",
+                  "go"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s2",
+                "prompt": {
+                  "male": "He ____ next to a street.",
+                  "female": "She ____ next to a street."
+                },
+                "answer": "stands",
+                "accepted_answers": [
+                  "stands"
+                ],
+                "options": [
+                  "stands",
+                  "sits",
+                  "goes",
+                  "runs"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s3",
+                "prompt": {
+                  "male": "He sees ____ houses on the street.",
+                  "female": "She sees ____ houses on the street."
+                },
+                "answer": "six",
+                "accepted_answers": [
+                  "six"
+                ],
+                "options": [
+                  "six",
+                  "seven",
+                  "eight",
+                  "nine"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s4",
+                "prompt": {
+                  "male": "He hears ____ dogs barking.",
+                  "female": "She hears ____ dogs barking."
+                },
+                "answer": "seven",
+                "accepted_answers": [
+                  "seven"
+                ],
+                "options": [
+                  "seven",
+                  "six",
+                  "eight",
+                  "nine"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s5",
+                "prompt": {
+                  "male": "There are ____ trees next to the road.",
+                  "female": "There are ____ trees next to the road."
+                },
+                "answer": "eight",
+                "accepted_answers": [
+                  "eight"
+                ],
+                "options": [
+                  "eight",
+                  "seven",
+                  "nine",
+                  "ten"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s6",
+                "prompt": {
+                  "male": "{{pet_name}} sees ____ bicycles on the street.",
+                  "female": "{{pet_name}} sees ____ bicycles on the street."
+                },
+                "answer": "nine",
+                "accepted_answers": [
+                  "nine"
+                ],
+                "options": [
+                  "nine",
+                  "eight",
+                  "seven",
+                  "ten"
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s7",
+                "prompt": {
+                  "male": "There are ____ flowers near the house.",
+                  "female": "There are ____ flowers near the house."
+                },
+                "answer": "ten",
+                "accepted_answers": [
+                  "ten"
+                ],
+                "options": [
+                  "ten",
+                  "nine",
+                  "eight",
+                  "seven"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "What does {{pet_name}} hear?",
+                "options": [
+                  "six houses",
+                  "seven dogs",
+                  "eight trees",
+                  "nine bicycles"
+                ],
+                "answer": "seven dogs"
+              },
+              {
+                "type": "definition",
+                "prompt": "Which word means \"six\"?",
+                "options": [
+                  "שש",
+                  "שבע",
+                  "שמונה",
+                  "תשעה"
+                ],
+                "answer": "שש"
+              },
+              {
+                "type": "definition",
+                "prompt": "Which word means \"seven\"?",
+                "options": [
+                  "שש",
+                  "שבע",
+                  "שמונה",
+                  "תשעה"
+                ],
+                "answer": "שבע"
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "Choose the correct order.",
+                "options": [
+                  [
+                    "{{pet_name}} opens the gate.",
+                    "He stands next to a street.",
+                    "He sees six houses on the street.",
+                    "He hears seven dogs barking."
+                  ],
+                  [
+                    "He stands next to a street.",
+                    "He sees six houses on the street.",
+                    "He hears seven dogs barking.",
+                    "{{pet_name}} opens the gate."
+                  ],
+                  [
+                    "He hears seven dogs barking.",
+                    "He sees six houses on the street.",
+                    "He stands next to a street.",
+                    "{{pet_name}} opens the gate."
+                  ]
+                ],
+                "answer": [
+                  "{{pet_name}} opens the gate.",
+                  "He stands next to a street.",
+                  "He sees six houses on the street.",
+                  "He hears seven dogs barking."
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s1",
+                "prompt": "Put the words in order.",
+                "items": [
+                  "gate",
+                  "the",
+                  "opens",
+                  "{{pet_name}}"
+                ],
+                "correct_order": [
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              }
+            ]
+          },
+          "vocabulary_target_ids": [
+            500,
+            501,
+            72,
+            502,
+            503,
+            480,
+            504
+          ]
+        }
+      ]
+    },
+    "he": {
+      "locale": "he",
+      "theme": "numbers_and_counting",
+      "title": "שלושה ראשים, שיעור אחד במספרים",
+      "summary": "{{pet_name}} יוצא לטיול, סופר חפצים שונים ומגלה שלושה ראשים - כדור, עצים וחתולים. הוא לומד לספור עד חמישה, וממשיך לחקור את הסביבה שלו.",
+      "episodes": [
+        {
+          "episode_id": "counting-cerberus-01-ep1",
+          "title": "טיול לשער",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "{{pet_name}} יוצא לחצר.",
+              "female": "{{pet_name}} יוצאת לחצר."
+            },
+            {
+              "id": "s2",
+              "male": "הוא רואה כדור אחד.",
+              "female": "היא רואה כדור אחד."
+            },
+            {
+              "id": "s3",
+              "male": "אז הוא רואה שני עצים.",
+              "female": "אז היא רואה שני עצים."
+            },
+            {
+              "id": "s4",
+              "male": "בקרבת העצים יש שלושה פרחים.",
+              "female": "בקרבת העצים יש שלושה פרחים."
+            },
+            {
+              "id": "s5",
+              "male": "הוא ממשיך ללכת ורואה ארבעה חתולים.",
+              "female": "היא ממשיכה ללכת ורואה ארבעה חתולים."
+            },
+            {
+              "id": "s6",
+              "male": "בקרבת השער יש חמישה כדורים.",
+              "female": "בקרבת השער יש חמישה כדורים."
+            },
+            {
+              "id": "s7",
+              "male": "הוא סופר את כל הדברים שהוא רואה.",
+              "female": "היא סופרת את כל הדברים שהיא רואה."
+            },
+            {
+              "id": "s8",
+              "male": "{{pet_name}} לומד לספור מאחד לחמישה.",
+              "female": "{{pet_name}} לומדת לספור מאחד לחמישה."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s2",
+                "prompt": {
+                  "male": "הוא רואה ____ אחד.",
+                  "female": "היא רואה ____ אחד."
+                },
+                "answer": "כדור",
+                "accepted_answers": [
+                  "כדור"
+                ],
+                "options": [
+                  "עץ",
+                  "חתול",
+                  "כדור",
+                  "פרח"
+                ]
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "בחרו את הסדר הנכון.",
+                "options": [
+                  [
+                    "{{pet_name}} יוצא לחצר.",
+                    "הוא רואה כדור אחד.",
+                    "אז הוא רואה שני עצים.",
+                    "בקרבת העצים יש שלושה פרחים."
+                  ],
+                  [
+                    "הוא רואה כדור אחד.",
+                    "אז הוא רואה שני עצים.",
+                    "בקרבת העצים יש שלושה פרחים.",
+                    "{{pet_name}} יוצא לחצר."
+                  ],
+                  [
+                    "בקרבת העצים יש שלושה פרחים.",
+                    "אז הוא רואה שני עצים.",
+                    "הוא רואה כדור אחד.",
+                    "{{pet_name}} יוצא לחצר."
+                  ]
+                ],
+                "answer": [
+                  "{{pet_name}} יוצא לחצר.",
+                  "הוא רואה כדור אחד.",
+                  "אז הוא רואה שני עצים.",
+                  "בקרבת העצים יש שלושה פרחים."
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s1",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "לחצר",
+                  "יוצא",
+                  "{{pet_name}}"
+                ],
+                "correct_order": [
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "definition",
+                "prompt": "איזו מילה פירושה \"אחד\"?",
+                "options": [
+                  "one",
+                  "two",
+                  "three",
+                  "four"
+                ],
+                "answer": "one"
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s3",
+                "prompt": {
+                  "male": "אז הוא ____ שני עצים.",
+                  "female": "אז היא ____ שני עצים."
+                },
+                "answer": "רואה",
+                "accepted_answers": [
+                  "רואה"
+                ],
+                "options": [
+                  "רואה",
+                  "לחצר",
+                  "כדור",
+                  "אחד"
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s4",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "פרחים",
+                  "שלושה",
+                  "יש",
+                  "העצים",
+                  "בקרבת"
+                ],
+                "correct_order": [
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s5",
+                "prompt": {
+                  "male": "הוא ממשיך ____ ורואה ארבעה חתולים.",
+                  "female": "היא ממשיכה ____ ורואה ארבעה חתולים."
+                },
+                "answer": "ללכת",
+                "accepted_answers": [
+                  "ללכת"
+                ],
+                "options": [
+                  "ללכת",
+                  "לחצר",
+                  "רואה",
+                  "כדור"
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s6",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "כדורים",
+                  "חמישה",
+                  "יש",
+                  "השער",
+                  "בקרבת"
+                ],
+                "correct_order": [
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s7",
+                "prompt": {
+                  "male": "הוא סופר את כל ____ שהוא רואה.",
+                  "female": "היא סופרת את כל ____ שהיא רואה."
+                },
+                "answer": "הדברים",
+                "accepted_answers": [
+                  "הדברים"
+                ],
+                "options": [
+                  "הדברים",
+                  "לחצר",
+                  "רואה",
+                  "כדור"
+                ]
+              }
+            ]
+          },
+          "vocabulary_target_ids": [
+            495,
+            496,
+            497,
+            498,
+            499,
+            494,
+            476,
+            480
+          ]
+        },
+        {
+          "episode_id": "counting-cerberus-01-ep2",
+          "title": "סופרים עד עשר בשער",
+          "story_sentences": [
+            {
+              "id": "s1",
+              "male": "{{pet_name}} פותח את השער ויוצא החוצה.",
+              "female": "{{pet_name}} פותחת את השער יוצאת החוצה."
+            },
+            {
+              "id": "s2",
+              "male": "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+              "female": "היא סידרה אותן בשתי שורות וספרה בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר."
+            },
+            {
+              "id": "s3",
+              "male": "הוא רואה שישה בתים ברחוב.",
+              "female": "היא רואה שישה בתים ברחוב."
+            },
+            {
+              "id": "s4",
+              "male": "הוא שומע שבעה כלבים נובחים.",
+              "female": "היא שומעת שבעה כלבים נובחים."
+            },
+            {
+              "id": "s5",
+              "male": "ליד הכביש יש שמונה עצים.",
+              "female": "ליד הכביש יש שמונה עצים."
+            },
+            {
+              "id": "s6",
+              "male": "{{pet_name}} רואה תשעה זוגות אופניים ברחוב.",
+              "female": "{{pet_name}} רואה תשעה זוגות אופניים ברחוב."
+            },
+            {
+              "id": "s7",
+              "male": "יש עשרה פרחים ליד הבית.",
+              "female": "יש עשרה פרחים ליד הבית."
+            },
+            {
+              "id": "s8",
+              "male": "הוא שמח ומחליט לצאת לטיול.",
+              "female": "היא שמחה ומחליטה לצאת לטיול."
+            }
+          ],
+          "quiz": {
+            "questions": [
+              {
+                "type": "cloze",
+                "sentence_id": "s1",
+                "prompt": {
+                  "male": "{{pet_name}} פותח את ____ ויוצא החוצה.",
+                  "female": "{{pet_name}} פותחת את ____ יוצאת החוצה."
+                },
+                "answer": "השער",
+                "accepted_answers": [
+                  "השער"
+                ],
+                "options": [
+                  "הבית",
+                  "הכביש",
+                  "החצר",
+                  "השער"
+                ]
+              },
+              {
+                "type": "multiple_choice",
+                "prompt": "כמה בתים רואה {{pet_name}} ברחוב?",
+                "options": [
+                  "שניים",
+                  "שישה",
+                  "עשרה",
+                  "ארבעה"
+                ],
+                "answer": "שישה"
+              },
+              {
+                "type": "count_sequence",
+                "prompt": "בחרו את הסדר הנכון.",
+                "options": [
+                  [
+                    "{{pet_name}} פותח את השער ויוצא החוצה.",
+                    "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+                    "הוא רואה שישה בתים ברחוב.",
+                    "הוא שומע שבעה כלבים נובחים."
+                  ],
+                  [
+                    "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+                    "הוא רואה שישה בתים ברחוב.",
+                    "הוא שומע שבעה כלבים נובחים.",
+                    "{{pet_name}} פותח את השער ויוצא החוצה."
+                  ],
+                  [
+                    "הוא שומע שבעה כלבים נובחים.",
+                    "הוא רואה שישה בתים ברחוב.",
+                    "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+                    "{{pet_name}} פותח את השער ויוצא החוצה."
+                  ]
+                ],
+                "answer": [
+                  "{{pet_name}} פותח את השער ויוצא החוצה.",
+                  "הוא סידר אותן בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+                  "הוא רואה שישה בתים ברחוב.",
+                  "הוא שומע שבעה כלבים נובחים."
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s1",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "החוצה",
+                  "ויוצא",
+                  "השער",
+                  "את",
+                  "פותח",
+                  "{{pet_name}}"
+                ],
+                "correct_order": [
+                  6,
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "definition",
+                "prompt": "איזו מילה פירושה \"שישה\"?",
+                "options": [
+                  "six",
+                  "seven",
+                  "eight",
+                  "nine"
+                ],
+                "answer": "six"
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s2",
+                "prompt": {
+                  "male": "הוא סידר ____ בשתי שורות וספר בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר.",
+                  "female": "היא סידרה ____ בשתי שורות וספרה בקול: אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר."
+                },
+                "answer": "אותן",
+                "accepted_answers": [
+                  "אותן"
+                ],
+                "options": [
+                  "אותן",
+                  "השער",
+                  "החוצה",
+                  "בשתי"
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s3",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "ברחוב",
+                  "בתים",
+                  "שישה",
+                  "רואה",
+                  "הוא"
+                ],
+                "correct_order": [
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s4",
+                "prompt": {
+                  "male": "הוא שומע ____ כלבים נובחים.",
+                  "female": "היא שומעת ____ כלבים נובחים."
+                },
+                "answer": "שבעה",
+                "accepted_answers": [
+                  "שבעה"
+                ],
+                "options": [
+                  "שבעה",
+                  "השער",
+                  "החוצה",
+                  "אותן"
+                ]
+              },
+              {
+                "type": "reorder",
+                "sentence_id": "s5",
+                "prompt": "שימו את המילים לפי הסדר.",
+                "items": [
+                  "עצים",
+                  "שמונה",
+                  "יש",
+                  "הכביש",
+                  "ליד"
+                ],
+                "correct_order": [
+                  5,
+                  4,
+                  3,
+                  2,
+                  1
+                ]
+              },
+              {
+                "type": "cloze",
+                "sentence_id": "s6",
+                "prompt": {
+                  "male": "{{pet_name}} ____ תשעה זוגות אופניים ברחוב.",
+                  "female": "{{pet_name}} ____ תשעה זוגות אופניים ברחוב."
+                },
+                "answer": "רואה",
+                "accepted_answers": [
+                  "רואה"
+                ],
+                "options": [
+                  "רואה",
+                  "השער",
+                  "החוצה",
+                  "אותן"
+                ]
+              }
+            ]
+          },
+          "vocabulary_target_ids": [
+            500,
+            501,
+            72,
+            502,
+            503,
+            480,
+            504
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -98,8 +98,8 @@ lock.
 
 ```text
 ruff check .                  -> All checks passed (E4,E7,E9,F,I,B)
-ruff format --check .         -> 45 files already formatted
-bash scripts/test.sh          -> 111 tests, OK
+ruff format --check .         -> 46 files already formatted
+bash scripts/test.sh          -> 118 tests, OK
 bash scripts/test.sh --fast   -> 47 tests, OK
 ```
 

@@ -10,6 +10,8 @@
 
 @for $i from 0 through 100 {
   .progress-width-#{$i} {
-    width: #{$i}%;
+    // Multiplying keeps the % attached to the number. Interpolating it
+    // directly (``#{$i}%``) makes Dart Sass emit an invalid ``31 %`` value.
+    width: $i * 1%;
   }
 }

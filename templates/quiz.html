@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "./macros.html" import progress_bar %}
 
 {% block title %}
 {{ _('ui.quests.quiz') }} - {{ quest_metadata.title }}
@@ -6,7 +7,8 @@
 
 {% block main %}
 <article class="quiz-container card">
-  <form method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-close-form" aria-label="Leave quiz">
+  {% include 'global/preview_banner.html' %}
+  <form method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}{{ preview_suffix }}" class="quiz-close-form" aria-label="Leave quiz">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
     <button type="submit" name="action" value="forfeit" class="quiz-close btn btn-icon" aria-label="Close quiz" data-confirm="Leave quiz? Your progress will be lost."><span class="fa fa-solid fa-times-circle" aria-hidden="true"></span></button>
   </form>
@@ -14,7 +16,31 @@
   {% if quiz_state.finished %}
     <section class="quiz-summary card-accent" dir="{{ language_dir() }}">
       <h3>Quiz complete</h3>
-      <p>{{ quiz_state.score }} / {{ quiz_state.total_steps }} points</p>
+      {% if quiz_state.passed %}
+        <p class="quiz-result is-correct"><strong>Passed</strong></p>
+      {% else %}
+        <p class="quiz-result is-incorrect"><strong>Quiz not passed</strong></p>
+      {% endif %}
+      <p>{{ quiz_state.score }} / {{ quiz_state.total_steps }} points ({{ quiz_state.percent }}%)</p>
+      <p class="quiz-threshold">Pass threshold: {{ quiz_state.pass_threshold_percent }}%</p>
+      {% if quiz_state.passed %}
+        {% if xp_awarded > 0 %}
+          <p class="quiz-xp-reward">
+            {% if is_practice_run %}
+              Practice run complete: +{{ xp_awarded }} XP
+            {% else %}
+              +{{ xp_awarded }} XP earned
+            {% endif %}
+          </p>
+        {% else %}
+          <p class="quiz-xp-reward">No XP earned this attempt.</p>
+        {% endif %}
+      {% else %}
+        <p class="quiz-xp-reward">
+          You need {{ quiz_state.pass_threshold_percent }}% to complete this episode.
+          Try again when you are ready.
+        </p>
+      {% endif %}
       <div class="quiz-summary-list">
         {% for item in quiz_results %}
           <article class="quiz-summary-item {{ 'is-correct' if item.earned_point else 'is-incorrect' }}">
@@ -22,20 +48,41 @@
               <span class="quiz-summary-icon" aria-hidden="true">{{ '✓' if item.earned_point else '✕' }}</span>
               <strong>{{ item.status_text }}</strong>
             </div>
-            <p>{{ item.prompt }}</p>
-            <p><strong>Submitted:</strong> {{ item.submitted_answer or '—' }}</p>
-            <p><strong>Correct:</strong> {{ item.correct_answer or '—' }}</p>
+            <p dir="auto">{{ item.prompt }}</p>
+            <p dir="auto"><strong>Submitted:</strong> {{ item.submitted_answer or '—' }}</p>
+            <p dir="auto"><strong>Correct:</strong> {{ item.correct_answer or '—' }}</p>
           </article>
         {% endfor %}
       </div>
       <div class="quiz-actions">
-        {% if next_episode_url %}
-          <a class="btn btn-primary btn-lg" href="{{ next_episode_url }}">{{ _('ui.quests.next_episode_continue') }}</a>
+        {% if quiz_state.passed %}
+          <form method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}{{ preview_suffix }}" class="quiz-finish-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" name="action" value="finish" class="btn btn-primary btn-lg">
+              {% if next_episode_url %}{{ _('ui.quests.next_episode_continue') }}{% else %}Finish Quiz{% endif %}
+            </button>
+          </form>
+        {% else %}
+          <form method="get" action="{{ url_for('quiz_episode', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-restart-form">
+            {% if preview_mode %}
+              <input type="hidden" name="preview" value="1" />
+              {% if preview_locale %}<input type="hidden" name="preview_locale" value="{{ preview_locale }}" />{% endif %}
+            {% endif %}
+            <input type="hidden" name="restart" value="1" />
+            <button role="button" type="submit" class="btn btn-primary btn-lg">Try again</button>
+          </form>
         {% endif %}
-        <form method="get" action="{{ url_for('quiz_episode', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-restart-form">
-          <input type="hidden" name="restart" value="1" />
-          <button role="button" type="submit" class="btn btn-secondary">Restart quiz</button>
-        </form>
+        {% if quiz_state.passed %}
+          <form method="get" action="{{ url_for('quiz_episode', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}" class="quiz-restart-form">
+            {% if preview_mode %}
+              <input type="hidden" name="preview" value="1" />
+              {% if preview_locale %}<input type="hidden" name="preview_locale" value="{{ preview_locale }}" />{% endif %}
+            {% endif %}
+            <input type="hidden" name="restart" value="1" />
+            <button role="button" type="submit" class="btn btn-secondary">Restart quiz</button>
+          </form>
+        {% endif %}
+        <a class="btn btn-tertiary" href="{% if preview_mode %}{{ preview_back_url }}{% else %}/quests{% endif %}">{% if preview_mode %}Back to publish screen{% else %}{{ _('ui.quests.back_to_board') }}{% endif %}</a>
       </div>
     </section>
   {% else %}
@@ -49,19 +96,17 @@
           {% else %}<span class="fad fa-ballot-check" aria-hidden="false" aria-label="Quiz question" title="Quiz question"></span> Select the right answer{% endif %}
        </h3> 
       </div>
-      <div class="quiz-progress-track" role="progressbar" aria-valuenow="{{ quiz_step.step_number }}" aria-valuemin="1" aria-valuemax="{{ quiz_state.total_steps }}" aria-valuetext="Quiz progress">
-        {% set progress_width = (((quiz_step.step_number - 1) / quiz_state.total_steps * 100) | round | int) if quiz_state.total_steps else 0 %}
-        <div class="quiz-progress-fill progress-width-{{ progress_width }}"></div>
-      </div>
+      {% set progress_width = (((quiz_step.step_number - 1) / quiz_state.total_steps * 100) | round | int) if quiz_state.total_steps else 0 %}
+      {{ progress_bar(progress_width, quiz_step.step_number ~ ' of ' ~ quiz_state.total_steps) }}
     </section>
 
     <section class="quiz-step card card-slim" dir="{{ language_dir() }}">
       {% if quiz_step.completed and quiz_step.show_correct_feedback %}
         <section id="quiz-feedback" class="quiz-hint card-accent" aria-live="polite" tabindex="-1">
           <h4>Correct</h4>
-          <p class="quiz-hint-story">{{ quiz_step.correct_answer }}</p>
-          <p><strong>Translation:</strong> {{ quiz_step.correct_answer_translation or '—' }}</p>
-          <form class="quiz-actions" method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}">
+          <p class="quiz-hint-story" dir="auto">{{ quiz_step.correct_answer }}</p>
+          <p dir="auto"><strong>Translation:</strong> {{ quiz_step.correct_answer_translation or '—' }}</p>
+          <form class="quiz-actions" method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}{{ preview_suffix }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
             <button type="submit" name="action" value="next" class="btn btn-primary btn-lg">{% if quiz_step.step_number < quiz_state.total_steps %}Next question{% else %}Finish quiz{% endif %}</button>
           </form>
@@ -76,13 +121,13 @@
             <dt>Correct answer:</dt>
             <dd>{{ quiz_step.correct_answer }}</dd>
           </dl>
-          <form class="quiz-actions" method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}">
+          <form class="quiz-actions" method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}{{ preview_suffix }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
             <button type="submit" name="action" value="retry" class="btn btn-primary btn-lg">Retry</button>
           </form>
         </section>
       {% else %}
-        <form class="quiz-step-form" method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}">
+        <form class="quiz-step-form" method="post" action="{{ url_for('quiz_episode_submit', quest_id=quest_metadata.quest_id, episode_id=episode.episode_id) }}{{ preview_suffix }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 
           {% if quiz_step.kind == 'quiz' %}
@@ -97,7 +142,7 @@
                 <span class="sr-only">Answer</span>
                 <input type="text" name="answer" class="cloze-input" autocomplete="off" {% if quiz_step.awaiting_review %}disabled{% endif %} required />
               </label>
-            {% elif quiz_step.step_type == 'multiple_choice' %}
+            {% elif quiz_step.step_type in ['multiple_choice', 'definition'] %}
               <fieldset class="quiz-choice-fieldset">
                 {% if quiz_step.prompt %}
                   <legend class="sr-only">{{ quiz_step.prompt }}</legend>
@@ -108,7 +153,7 @@
                   {% for option in quiz_step.question.options or [] %}
                     <label class="quiz-choice-label">
                       <input type="radio" name="answer" value="{{ option }}" {% if quiz_step.awaiting_review %}disabled{% endif %} required />
-                      <span>{{ option }}</span>
+                      <span dir="auto">{{ option }}</span>
                     </label>
                   {% endfor %}
                 </div>
@@ -132,7 +177,7 @@
               <div class="quiz-order-builder" data-order-builder>
                 <div class="quiz-order-bank" data-order-bank>
                   {% for item in quiz_step.question.get('items') or [] %}
-                    <button type="button" class="speech-word-tag btn btn-secondary btn-sm" data-order-token data-token-index="{{ loop.index0 }}"{% if quiz_step.awaiting_review %} disabled{% endif %}>{{ item }}</button>
+                    <button type="button" class="speech-word-tag btn btn-secondary btn-sm" data-order-token data-token-index="{{ loop.index }}"{% if quiz_step.awaiting_review %} disabled{% endif %}>{{ item }}</button>
                   {% endfor %}
                 </div>
                 <div class="quiz-order-answer" data-order-sentence aria-label="Built order"></div>

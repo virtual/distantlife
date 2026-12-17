@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "quest_line_id": "counting-cerberus",
+  "pet_type_id": 26,
+  "theme": "numbers_and_counting",
+  "level": "A2",
+  "unlock_cost": 0,
+  "episode_order": [
+    "counting-cerberus-01-ep1",
+    "counting-cerberus-01-ep2"
+  ],
+  "locales": {
+    "en": {
+      "title": "Three Heads, One Number Lesson",
+      "summary": "{{pet_name}} explores the yard and street, counting objects from 1 to 10, including balls, trees, cats, houses, dogs, and bicycles."
+    },
+    "he": {
+      "title": "שלושה ראשים, שיעור אחד במספרים",
+      "summary": "{{pet_name}} יוצא לטיול, סופר חפצים שונים ומגלה שלושה ראשים - כדור, עצים וחתולים. הוא לומד לספור עד חמישה, וממשיך לחקור את הסביבה שלו."
+    }
+  },
+  "review": {
+    "summary": "approved",
+    "publish": "published"
+  },
+  "generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.790592"
+  },
+  "summary_generation": {
+    "en": {
+      "model": "aya-expanse:8b",
+      "prompt_version": "summary-v1",
+      "generated_at": "2026-12-15T23:19:09Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",
+      "source_digest": "44830825ccb581a40d1d84a08ce712b65ec3e7f99a5c817ff353a8d0c82b3027"
+    },
+    "he": {
+      "model": "aya-expanse:8b",
+      "prompt_version": "summary-v1",
+      "generated_at": "2026-12-15T23:19:11Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",
+      "source_digest": "45cf7b15ad4e3c69f687b2a0c7e3034944be616e7231c17a149eb607edffdc1b"
+    }
+  }
+}

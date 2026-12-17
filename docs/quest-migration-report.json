@@ -1,0 +1,400 @@
+{
+  "generated_at": "2026-12-11T22:13:11Z",
+  "quests_root": "quests",
+  "content_root": "content/quest-lines",
+  "lines": [
+    {
+      "legacy_line_id": "counting_cerberus",
+      "line_id": "counting-cerberus",
+      "pet_type_id": 26,
+      "source_files": [
+        "quests/en/counting_cerberus_01.json",
+        "quests/he/counting_cerberus_01.json"
+      ],
+      "episodes": [
+        {
+          "legacy_episode_id": "counting_cerberus_01_ep1",
+          "episode_id": "counting-cerberus-01-ep1",
+          "sentence_count": 2,
+          "target_ids": [
+            58,
+            60,
+            62,
+            64,
+            66,
+            475,
+            476,
+            477
+          ],
+          "unresolved_targets": [],
+          "drafted_targets": [
+            {
+              "episode_id": "counting-cerberus-01-ep1",
+              "value": "מדרגה",
+              "language": "he",
+              "sense_id": 475,
+              "state": "draft",
+              "created": false
+            },
+            {
+              "episode_id": "counting-cerberus-01-ep1",
+              "value": "לספור",
+              "language": "he",
+              "sense_id": 476,
+              "state": "draft",
+              "created": false
+            },
+            {
+              "episode_id": "counting-cerberus-01-ep1",
+              "value": "ביחד",
+              "language": "he",
+              "sense_id": 477,
+              "state": "draft",
+              "created": false
+            }
+          ],
+          "quiz_locales": [
+            "en",
+            "he"
+          ],
+          "warnings": []
+        },
+        {
+          "legacy_episode_id": "counting_cerberus_01_ep2",
+          "episode_id": "counting-cerberus-01-ep2",
+          "sentence_count": 3,
+          "target_ids": [
+            68,
+            70,
+            72,
+            74,
+            76,
+            478,
+            479,
+            480
+          ],
+          "unresolved_targets": [],
+          "drafted_targets": [
+            {
+              "episode_id": "counting-cerberus-01-ep2",
+              "value": "אבן",
+              "language": "he",
+              "sense_id": 478,
+              "state": "draft",
+              "created": false
+            },
+            {
+              "episode_id": "counting-cerberus-01-ep2",
+              "value": "שורה",
+              "language": "he",
+              "sense_id": 479,
+              "state": "draft",
+              "created": false
+            },
+            {
+              "episode_id": "counting-cerberus-01-ep2",
+              "value": "שער",
+              "language": "he",
+              "sense_id": 480,
+              "state": "draft",
+              "created": false
+            }
+          ],
+          "quiz_locales": [
+            "en",
+            "he"
+          ],
+          "warnings": []
+        }
+      ],
+      "warnings": [],
+      "written": true
+    },
+    {
+      "legacy_line_id": "hungry_faun",
+      "line_id": "hungry-faun",
+      "pet_type_id": 10,
+      "source_files": [
+        "quests/en/hungry_faun_01.json",
+        "quests/he/hungry_faun_01.json"
+      ],
+      "episodes": [
+        {
+          "legacy_episode_id": "hungry_faun_01_ep1",
+          "episode_id": "hungry-faun-01-ep1",
+          "sentence_count": 4,
+          "target_ids": [
+            481,
+            138,
+            140,
+            142,
+            482,
+            483,
+            484,
+            150
+          ],
+          "unresolved_targets": [],
+          "drafted_targets": [
+            {
+              "episode_id": "hungry-faun-01-ep1",
+              "value": "hungry",
+              "language": "en",
+              "sense_id": 481,
+              "state": "draft",
+              "created": false
+            },
+            {
+              "episode_id": "hungry-faun-01-ep1",
+              "value": "soil",
+              "language": "en",
+              "sense_id": 482,
+              "state": "draft",
+              "created": false
+            },
+            {
+              "episode_id": "hungry-faun-01-ep1",
+              "value": "plant",
+              "language": "en",
+              "sense_id": 483,
+              "state": "draft",
+              "created": false
+            },
+            {
+              "episode_id": "hungry-faun-01-ep1",
+              "value": "water",
+              "language": "en",
+              "sense_id": 484,
+              "state": "draft",
+              "created": false
+            }
+          ],
+          "quiz_locales": [
+            "en",
+            "he"
+          ],
+          "warnings": [
+            {
+              "code": "orphan_hebrew_sentences",
+              "message": "2 Hebrew sentence(s) have no English counterpart and were dropped",
+              "episode_id": "hungry-faun-01-ep1"
+            }
+          ]
+        },
+        {
+          "legacy_episode_id": "hungry_faun_01_ep2",
+          "episode_id": "hungry-faun-01-ep2",
+          "sentence_count": 3,
+          "target_ids": [
+            118,
+            122,
+            485,
+            486,
+            487,
+            130,
+            488,
+            134
+          ],
+          "unresolved_targets": [],
+          "drafted_targets": [
+            {
+              "episode_id": "hungry-faun-01-ep2",
+              "value": "pull",
+              "language": "en",
+              "sense_id": 485,
+              "state": "draft",
+              "created": false
+            },
+            {
+              "episode_id": "hungry-faun-01-ep2",
+              "value": "wash",
+              "language": "en",
+              "sense_id": 486,
+              "state": "draft",
+              "created": false
+            },
+            {
+              "episode_id": "hungry-faun-01-ep2",
+              "value": "cook",
+              "language": "en",
+              "sense_id": 487,
+              "state": "draft",
+              "created": false
+            },
+            {
+              "episode_id": "hungry-faun-01-ep2",
+              "value": "share",
+              "language": "en",
+              "sense_id": 488,
+              "state": "draft",
+              "created": false
+            }
+          ],
+          "quiz_locales": [
+            "en"
+          ],
+          "warnings": []
+        }
+      ],
+      "warnings": [],
+      "written": true
+    },
+    {
+      "legacy_line_id": "garden_adventure",
+      "line_id": "garden-adventure",
+      "pet_type_id": 10,
+      "source_files": [
+        "quests/garden_adventure/garden_adventure.json"
+      ],
+      "episodes": [
+        {
+          "legacy_episode_id": "garden_adventure_ep1",
+          "episode_id": "garden-adventure-ep1",
+          "sentence_count": 7,
+          "target_ids": [
+            136,
+            138,
+            140,
+            142,
+            150
+          ],
+          "unresolved_targets": [],
+          "drafted_targets": [],
+          "quiz_locales": [
+            "en",
+            "he"
+          ],
+          "warnings": []
+        }
+      ],
+      "warnings": [],
+      "written": true
+    }
+  ],
+  "skipped": [
+    {
+      "line_id": "hungry_carrot",
+      "path": null,
+      "reason": "incomplete notebook content; no complete runtime quest was found"
+    }
+  ],
+  "archive_candidates": [
+    "quests/en",
+    "quests/he",
+    "notebooks/quests"
+  ],
+  "unresolved_targets": [],
+  "drafted_targets": [
+    {
+      "episode_id": "counting-cerberus-01-ep1",
+      "value": "מדרגה",
+      "language": "he",
+      "sense_id": 475,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "counting-cerberus-01-ep1",
+      "value": "לספור",
+      "language": "he",
+      "sense_id": 476,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "counting-cerberus-01-ep1",
+      "value": "ביחד",
+      "language": "he",
+      "sense_id": 477,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "counting-cerberus-01-ep2",
+      "value": "אבן",
+      "language": "he",
+      "sense_id": 478,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "counting-cerberus-01-ep2",
+      "value": "שורה",
+      "language": "he",
+      "sense_id": 479,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "counting-cerberus-01-ep2",
+      "value": "שער",
+      "language": "he",
+      "sense_id": 480,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "hungry-faun-01-ep1",
+      "value": "hungry",
+      "language": "en",
+      "sense_id": 481,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "hungry-faun-01-ep1",
+      "value": "soil",
+      "language": "en",
+      "sense_id": 482,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "hungry-faun-01-ep1",
+      "value": "plant",
+      "language": "en",
+      "sense_id": 483,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "hungry-faun-01-ep1",
+      "value": "water",
+      "language": "en",
+      "sense_id": 484,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "hungry-faun-01-ep2",
+      "value": "pull",
+      "language": "en",
+      "sense_id": 485,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "hungry-faun-01-ep2",
+      "value": "wash",
+      "language": "en",
+      "sense_id": 486,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "hungry-faun-01-ep2",
+      "value": "cook",
+      "language": "en",
+      "sense_id": 487,
+      "state": "draft",
+      "created": false
+    },
+    {
+      "episode_id": "hungry-faun-01-ep2",
+      "value": "share",
+      "language": "en",
+      "sense_id": 488,
+      "state": "draft",
+      "created": false
+    }
+  ]
+}

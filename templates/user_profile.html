@@ -6,29 +6,27 @@
 {% endblock %}
 
 {% block main %}
-  <section class="card mb-4">
-    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
-      <div>
-        <p class="text-small-caps mb-2">{{ _('ui.profile.public_title') }}</p>
-        <h1 class="mb-2">{{ userinfo.full_name or userinfo.username }}</h1>
-        {% if userinfo.full_name and userinfo.full_name != userinfo.username %}
-          <p class="mb-2">@{{ userinfo.username }}</p>
-        {% endif %}
-        <p class="mb-0">{{ _('ui.profile.joined') }} {{ joined_display or userinfo.created_at }}</p>
-      </div>
-
-      {% if is_self %}
-        <div class="d-flex gap-2 flex-wrap">
-          <a class="btn btn-primary" href="/profile">{{ _('ui.profile.edit_account') }}</a>
-          <a class="btn btn-secondary" href="/pets">{{ _('ui.profile.view_pets') }}</a>
-        </div>
+<section class="card mb-4">
+    <div>
+      <p class="text-small-caps mb-2">{{ _('ui.profile.public_title') }}</p>
+      <h1 class="mb-2">{{ userinfo.full_name or userinfo.username }}</h1>
+      {% if userinfo.full_name and userinfo.full_name != userinfo.username %}
+        <p class="mb-2">@{{ userinfo.username }}</p>
       {% endif %}
+      <p class="mb-0">{{ _('ui.profile.joined') }} {{ joined_display or userinfo.created_at }}</p>
     </div>
 
     <dl class="list-inline mt-4 mb-0">
       <dt>{{ _('ui.profile.id_label') }}:</dt>
       <dd>#{{ userinfo.id }}</dd>
     </dl>
+
+      {% if is_self %}
+      <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-sm btn-primary" href="/profile">{{ _('ui.profile.edit_account') }}</a>
+        <a class="btn btn-sm btn-secondary" href="/pets">{{ _('ui.profile.view_pets') }}</a>
+      </div>
+    {% endif %}
   </section>
 
   <section class="card">

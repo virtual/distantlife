@@ -1,11 +1,11 @@
+import logging
 import math
-import os
 import random
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
-from flask import flash, redirect, render_template, session
+from flask import flash, redirect, render_template, request, session
 from flask_babel import gettext as _
 
 from connections import get_db_connection
@@ -13,6 +13,8 @@ from lexicon import get_primary_form_for_sense, get_sense_translations
 
 con = get_db_connection()
 db = con
+
+logger = logging.getLogger(__name__)
 
 
 STARTER_PET_TYPE_IDS = (1, 6, 10, 26, 16)  # Dragon, Genie, Faun, Cerberus, Cyclops
@@ -158,18 +160,6 @@ def table_exists(table_name):
     return row is not None
 
 
-def using_lemma_schema():
-    return table_exists("lemma") and table_exists("set_item")
-
-
-def canonical_vocab_enabled():
-    """Return whether canonical vocabulary writes should be used."""
-    value = os.getenv("VOCAB_CANONICAL_ENABLED")
-    if value is None:
-        return True if using_lemma_schema() else False
-    return value.strip().lower() not in {"0", "false", "no", "off"}
-
-
 def apology(message, code=400):
     """Render message as an apology to user."""
     return render_template("apology.html", message=message, code=code), code
@@ -199,6 +189,9 @@ def adopted_pet_required(f):
     @login_required
     @wraps(f)
     def decorated_function(*args, **kwargs):
+        # Admins may preview unpublished content without an active pet.
+        if request.args.get("preview") == "1" and is_admin():
+            return f(*args, **kwargs)
         user_id = session_get_int("user_id")
         active_pet = session.get("active_pet")
         if isinstance(active_pet, dict) and active_pet.get("id"):
@@ -265,7 +258,7 @@ def set_active_pet_in_session(user_id):
         (user_id,),
     ).fetchall()
     if len(active_pet_info) == 1:
-        gender = active_pet_info[0]["gender"] or "neutral"
+        gender = normalize_pet_gender(active_pet_info[0]["gender"])
         active_pet = {
             "name": active_pet_info[0]["name"],
             "type": active_pet_info[0]["pet_type"],
@@ -281,38 +274,40 @@ def set_active_pet_in_session(user_id):
 
 
 def normalize_pet_gender(gender):
-    """Normalize a pet gender value for display and personalization."""
+    """Return a valid pet gender, falling back to ``male`` for legacy data."""
     if gender in ("male", "female"):
         return gender
-    return "neutral"
+    if gender is not None:
+        logger.warning("Invalid pet gender %r; falling back to 'male'", gender)
+    return "male"
 
 
 def choose_pet_gender(default_gender=None):
     """Choose a gender for a new pet."""
-    normalized_default = normalize_pet_gender(default_gender)
-    if normalized_default in ("male", "female"):
-        return normalized_default
+    if default_gender in ("male", "female"):
+        return default_gender
     return random.choice(["male", "female"])
 
 
 def get_pet_gender_label(gender):
     """Return a translated pet gender label."""
-    normalized_gender = normalize_pet_gender(gender)
-    if normalized_gender == "male":
-        return _("ui.gender.male")
-    if normalized_gender == "female":
+    if normalize_pet_gender(gender) == "female":
         return _("ui.gender.female")
-    return _("ui.gender.unknown")
+    return _("ui.gender.male")
 
 
 def get_pet_gender_icon_class(gender):
     """Return the icon class used to render the pet gender."""
-    normalized_gender = normalize_pet_gender(gender)
-    if normalized_gender == "male":
-        return "fa fa-solid fa-mars"
-    if normalized_gender == "female":
+    if normalize_pet_gender(gender) == "female":
         return "fa fa-solid fa-venus"
-    return "fa fa-solid fa-genderless"
+    return "fa fa-solid fa-mars"
+
+
+def get_lock_icon_class(locked=True):
+    """Return the Font Awesome icon class for a locked or unlocked state."""
+    if locked:
+        return "fal fa-lock"
+    return "fal fa-unlock"
 
 
 def set_languages(user_id):
@@ -383,59 +378,11 @@ def get_learning_language_charcode(user_id=None):
     return "en"  # Default fallback
 
 
-def resolve_canonical_sense_id(word_ref):
-    """Resolve a legacy word ID, lemma ID, or sense ID to a canonical sense ID."""
-    if word_ref is None:
-        return None
-
-    try:
-        ref_id = int(word_ref)
-    except (TypeError, ValueError):
-        return None
-
-    if not using_lemma_schema():
-        return ref_id
-
-    sense_row = db.execute(
-        "SELECT id FROM sense WHERE id = ? LIMIT 1",
-        (ref_id,),
-    ).fetchone()
-    if sense_row is not None:
-        return int(sense_row["id"])
-
-    legacy_row = db.execute(
-        """
-        SELECT s.id AS sense_id
-        FROM lemma l
-        JOIN sense s ON s.lemma_id = l.id AND s.is_primary = 1
-        WHERE l.legacy_word_id = ?
-        LIMIT 1
-        """,
-        (ref_id,),
-    ).fetchone()
-    if legacy_row is not None:
-        return int(legacy_row["sense_id"])
-
-    lemma_row = db.execute(
-        """
-        SELECT s.id AS sense_id
-        FROM sense s
-        WHERE s.lemma_id = ? AND s.is_primary = 1
-        LIMIT 1
-        """,
-        (ref_id,),
-    ).fetchone()
-    if lemma_row is not None:
-        return int(lemma_row["sense_id"])
-
-    return None
-
-
-def get_word_translation(word_id, orig_lang="", trans_lang="", include_unpublished=False):
+def get_word_translation(sense_id, orig_lang="", trans_lang="", include_unpublished=False):
     """
-    Given word_id, returns translated word in original (native) language
+    Return the translated form for a canonical sense ID.
 
-      :param int word_id - word ID in translated language
+      :param int sense_id - canonical sense ID in the source language
       :param int orig_lang - the language to return the given word in
       :param int trans_lang - the language the word is in
       :param bool include_unpublished - admin view: allow draft translation targets
@@ -448,35 +395,22 @@ def get_word_translation(word_id, orig_lang="", trans_lang="", include_unpublish
     if trans_lang == "":
         trans_lang = session.get("language")["learning"]
 
-    if using_lemma_schema():
-        source_sense_id = resolve_canonical_sense_id(word_id)
-        if source_sense_id is None:
-            return ""
-
-        translated_senses = get_sense_translations(
-            db,
-            source_sense_id,
-            orig_lang,
-            published_only=not include_unpublished,
-        )
-
-        if len(translated_senses) == 0:
-            return ""
-
-        form = get_primary_form_for_sense(db, int(translated_senses[0]["sense_id"]))
-        return form["value"] if form is not None else ""
-
-    translation = db.execute(
-        "SELECT wordstr FROM words where id = (SELECT word_translation.trans_word FROM words JOIN word_translation ON word_translation.orig_word = words.id WHERE words.id = ? AND word_translation.trans_lang = ? AND word_translation.orig_lang = ?)",
-        (
-            word_id,
-            orig_lang,
-            trans_lang,
-        ),
-    ).fetchall()
-    if len(translation) == 0:
+    try:
+        source_sense_id = int(sense_id)
+    except (TypeError, ValueError):
         return ""
-    return translation[0]["wordstr"]
+
+    translated_senses = get_sense_translations(
+        db,
+        source_sense_id,
+        orig_lang,
+        published_only=not include_unpublished,
+    )
+    if not translated_senses:
+        return ""
+
+    form = get_primary_form_for_sense(db, int(translated_senses[0]["sense_id"]))
+    return form["value"] if form is not None else ""
 
 
 def get_sets(language_id="", trans_lang="", published_only=True):
@@ -498,17 +432,16 @@ def get_sets(language_id="", trans_lang="", published_only=True):
     params = [trans_lang]
     if published_only:
         # Hide sets whose name lemma is unpublished, and sets with no
-        # published items.  NULL set_name_sense_id means the name is not a
-        # canonical lemma (older rows), which we keep visible.
+        # published items.
         filters.append(
             """
-            (word_sets.set_name_sense_id IS NULL OR EXISTS (
+            EXISTS (
                 SELECT 1
                 FROM sense ns
                 JOIN lemma nl ON nl.id = ns.lemma_id
                 WHERE ns.id = word_sets.set_name_sense_id
                   AND nl.state = 'published'
-            ))
+            )
             """
         )
         filters.append(
@@ -601,12 +534,12 @@ def get_set_by_id(set_id, published_only=True):
     :returns:
         - id - word set ID
         - wordstr - name of word set
-        - setnameid - word ID of wordstr
+        - setnameid - sense ID of wordstr
         - imgsrc - image path for set cover image
     """
     state_filter = ""
     if published_only:
-        state_filter = " AND (s.id IS NULL OR l.state = 'published')"
+        state_filter = " AND l.state = 'published'"
     setsqry = db.execute(
         f"""
         SELECT word_sets.id AS id,
@@ -799,7 +732,22 @@ def get_active_pet_for_user(user_id):
         """,
         (int(user_id),),
     ).fetchone()
-    return dict(pet) if pet else None
+    if pet is None:
+        return None
+    result = dict(pet)
+    result["gender"] = normalize_pet_gender(result.get("gender"))
+    return result
+
+
+def get_pet_type_info(pet_type_id):
+    """Return ``{id, pet_type, imgsrc}`` for a pet type, or ``None``."""
+    if pet_type_id is None:
+        return None
+    row = db.execute(
+        "SELECT id, pet_type, imgsrc FROM pet_types WHERE id = ?",
+        (int(pet_type_id),),
+    ).fetchone()
+    return dict(row) if row else None
 
 
 def get_owned_pet_type_ids_for_user(user_id):
@@ -899,34 +847,22 @@ def record_set_learned(user_id, set_id, subject="", word_count=0):
     return existing["id"]
 
 
-def record_words_learned(user_id, learned_id, word_ids):
-    """Create learned-word rows for the given set completion."""
-    columns = table_columns("words_learned")
-    word_column = "sense_id" if "sense_id" in columns else "word"
-    learned_column = "learned" if "learned" in columns else None
-    timestamp_columns = [column for column in ["created_at", "updated_at"] if column in columns]
-
-    for word_id in word_ids:
+def record_words_learned(user_id, learned_id, sense_ids):
+    """Create learned-sense rows for the given set completion."""
+    for sense_id in sense_ids:
         existing = db.execute(
-            f"SELECT id FROM words_learned WHERE user_id = ? AND {word_column} = ?",
-            (user_id, word_id),
+            "SELECT id FROM words_learned WHERE user_id = ? AND sense_id = ?",
+            (user_id, sense_id),
         ).fetchone()
         if existing is not None:
             continue
 
-        insert_columns = ["user_id", word_column, "sets_learned_id"]
-        values = [user_id, word_id, learned_id]
-        if learned_column is not None:
-            insert_columns.append(learned_column)
-            values.append(True)
-        for column in timestamp_columns:
-            insert_columns.append(column)
-            values.append(current_timestamp())
-
-        placeholders = ", ".join(["?"] * len(insert_columns))
         db.execute(
-            f"INSERT INTO words_learned ({', '.join(insert_columns)}) VALUES ({placeholders})",
-            tuple(values),
+            """
+            INSERT INTO words_learned (user_id, sense_id, sets_learned_id, learned)
+            VALUES (?, ?, ?, ?)
+            """,
+            (user_id, sense_id, learned_id, True),
         )
 
     con.commit()
@@ -979,6 +915,136 @@ def record_episode_completed(user_id, quest_id, episode_id):
     )
     con.commit()
     return True
+
+
+def _ensure_quest_progress_table():
+    """Create the per-line progress table lazily for older databases."""
+    if table_exists("user_quest_progress"):
+        return
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS user_quest_progress (
+            user_id INTEGER NOT NULL,
+            quest_line_id TEXT NOT NULL,
+            last_completed_at TEXT,
+            next_unlock_at TEXT,
+            PRIMARY KEY (user_id, quest_line_id),
+            FOREIGN KEY(user_id) REFERENCES users(id)
+        )
+        """
+    )
+    db.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_user_quest_progress_unlock
+        ON user_quest_progress(user_id, next_unlock_at)
+        """
+    )
+    con.commit()
+
+
+def _quest_utc_now(now=None):
+    if now is None:
+        return datetime.now(timezone.utc)
+    if isinstance(now, str):
+        text = now.strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        value = datetime.fromisoformat(text)
+    else:
+        value = now
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _quest_timestamp(value):
+    return _quest_utc_now(value).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def get_quest_progress(user_id, quest_line_id):
+    """Return the stored per-line progress row, or ``None``."""
+    _ensure_quest_progress_table()
+    row = db.execute(
+        """
+        SELECT last_completed_at, next_unlock_at
+        FROM user_quest_progress
+        WHERE user_id = ? AND quest_line_id = ?
+        """,
+        (int(user_id), str(quest_line_id)),
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def get_quest_cooldown(user_id, quest_line_id, *, now=None):
+    """Return the line cooldown as ``{next_unlock_at, remaining_seconds}``."""
+    progress = get_quest_progress(user_id, quest_line_id)
+    if not progress or not progress.get("next_unlock_at"):
+        return {"next_unlock_at": None, "remaining_seconds": 0}
+
+    next_unlock = _quest_utc_now(progress["next_unlock_at"])
+    remaining = (next_unlock - _quest_utc_now(now)).total_seconds()
+    remaining = max(0, int(math.ceil(remaining)))
+    return {
+        "next_unlock_at": progress["next_unlock_at"],
+        "remaining_seconds": remaining,
+    }
+
+
+def record_quest_episode_completion(
+    user_id,
+    quest_id,
+    quest_line_id,
+    episode_id,
+    *,
+    cooldown_hours=24,
+    now=None,
+):
+    """Record an episode completion and start the line cooldown.
+
+    The cooldown only moves when the episode is newly completed.  Retaking an
+    already-completed episode therefore never resets or extends it.
+
+    Returns ``True`` when this was the first completion of the episode.
+    """
+    first_time = record_episode_completed(user_id, quest_id, episode_id)
+    if not first_time:
+        return False
+
+    _ensure_quest_progress_table()
+    completed_at = _quest_utc_now(now)
+    unlocks_at = completed_at + timedelta(hours=float(cooldown_hours))
+    db.execute(
+        """
+        INSERT INTO user_quest_progress
+            (user_id, quest_line_id, last_completed_at, next_unlock_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(user_id, quest_line_id) DO UPDATE SET
+            last_completed_at = excluded.last_completed_at,
+            next_unlock_at = excluded.next_unlock_at
+        """,
+        (
+            int(user_id),
+            str(quest_line_id),
+            _quest_timestamp(completed_at),
+            _quest_timestamp(unlocks_at),
+        ),
+    )
+    con.commit()
+    return True
+
+
+def format_quest_unlock_delay(seconds):
+    """Format a cooldown as a short human-readable ``23h 59m`` label."""
+    seconds = max(0, int(seconds or 0))
+    if seconds <= 0:
+        return ""
+    hours, remainder = divmod(seconds, 3600)
+    minutes, secs = divmod(remainder, 60)
+    if hours:
+        return f"{hours}h {minutes}m"
+    if minutes:
+        return f"{minutes}m"
+    return f"{secs}s"
 
 
 def get_learning_progress(user_id):

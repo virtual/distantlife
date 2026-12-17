@@ -14,7 +14,7 @@ import json
 import re
 from pathlib import Path
 
-GENDERS = ("male", "female", "neutral")
+GENDERS = ("male", "female")
 
 
 def split_sentences(text):
@@ -35,22 +35,29 @@ def build_story_sentences(story_text):
         return []
 
     per_gender = {gender: split_sentences(story_text.get(gender, "")) for gender in GENDERS}
+    neutral_sentences = split_sentences(story_text.get("neutral", ""))
 
-    max_len = max((len(values) for values in per_gender.values()), default=0)
+    max_len = max(
+        [len(values) for values in per_gender.values()] + [len(neutral_sentences)],
+        default=0,
+    )
     if max_len == 0:
         return []
 
     story_sentences = []
-    neutral_sentences = per_gender.get("neutral", [])
 
     for idx in range(max_len):
-        sentence_obj = {}
-        neutral_fallback = neutral_sentences[idx] if idx < len(neutral_sentences) else ""
-        sentence_obj["id"] = f"s{idx + 1}"
+        sentence_obj = {"id": f"s{idx + 1}"}
 
         for gender in GENDERS:
             values = per_gender.get(gender, [])
-            sentence_obj[gender] = values[idx] if idx < len(values) else neutral_fallback
+            if idx < len(values):
+                sentence_obj[gender] = values[idx]
+            else:
+                # Legacy neutral text becomes the fallback for both variants.
+                sentence_obj[gender] = (
+                    neutral_sentences[idx] if idx < len(neutral_sentences) else ""
+                )
 
         story_sentences.append(sentence_obj)
 
@@ -123,13 +130,16 @@ def migrate_file(path):
             if isinstance(sentence, dict):
                 sentence["id"] = sentence.get("id") or f"s{idx}"
 
-        # Resolve neutral sentence text list for sentence_id inference.
+        # Resolve a sentence text list for sentence_id inference.
         resolved_sentences = []
         sentence_ids = []
         for idx, sentence in enumerate(episode.get("story_sentences", []), start=1):
             if isinstance(sentence, dict):
                 resolved = (
-                    sentence.get("neutral") or sentence.get("male") or sentence.get("female") or ""
+                    sentence.get("male")
+                    or sentence.get("female")
+                    or sentence.get("neutral")
+                    or ""
                 )
                 resolved_sentences.append(str(resolved))
                 sentence_ids.append(sentence.get("id") or f"s{idx}")

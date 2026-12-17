@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "quest_line_id": "garden-adventure",
+  "pet_type_id": 10,
+  "theme": "vegetables",
+  "level": "A2",
+  "unlock_cost": 50,
+  "episode_order": [
+    "garden-adventure-ep01",
+    "garden-adventure-ep02"
+  ],
+  "locales": {
+    "en": {
+      "title": "Faun's Gardening Day",
+      "summary": "Faun loves gardening. He plants seeds and picks carrots."
+    },
+    "he": {
+      "title": "יום הגינון של פאון",
+      "summary": "פאון אוהב גינון. הוא שותל זרעים וקוטף גזר."
+    }
+  },
+  "review": {
+    "summary": "approved",
+    "publish": "draft"
+  },
+  "generation": {
+    "model": "aya-expanse:8b",
+    "prompt_version": "summary-v1",
+    "generated_at": "2026-12-07T12:00:00Z"
+  }
+}

@@ -2,7 +2,9 @@
 -- Generated from: distantlife.db
 -- Regenerate with: python scripts/db_init.py dump-schema --db <db> --out schema_current.sql
 --
--- Archived tables from the lemma cutover are intentionally excluded.
+-- Archived tables and legacy vocabulary columns from the lemma cutover are
+-- intentionally excluded. Existing databases may still carry the retired
+-- columns/tables; runtime code reads and writes the canonical columns only.
 
 CREATE TABLE `languages` (
   `id` integer,
@@ -19,7 +21,6 @@ CREATE TABLE lemma (
     pos_id INTEGER REFERENCES word_type(id),
     pronunciation TEXT,
     audiopath TEXT,
-    legacy_word_id INTEGER UNIQUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 , state TEXT NOT NULL DEFAULT 'published' CHECK (state IN ('draft', 'review', 'approved', 'published', 'archived')), archived_at TIMESTAMP);
 
@@ -55,7 +56,7 @@ CREATE TABLE `pets` (
   `type` integer,
   `name` varchar(255),
   `created` timestamp,
-  `exp` integer, gender TEXT NOT NULL DEFAULT 'neutral',
+  `exp` integer, gender TEXT NOT NULL DEFAULT 'male',
   PRIMARY KEY(id)
 );
 
@@ -105,6 +106,18 @@ CREATE TABLE user_completed_episodes (
                 UNIQUE(user_id, quest_id, episode_id)
             );
 
+CREATE TABLE user_quest_progress (
+    user_id INTEGER NOT NULL,
+    quest_line_id TEXT NOT NULL,
+    last_completed_at TEXT,
+    next_unlock_at TEXT,
+    PRIMARY KEY (user_id, quest_line_id),
+    FOREIGN KEY(user_id) REFERENCES users(id)
+);
+
+CREATE INDEX idx_user_quest_progress_unlock
+    ON user_quest_progress(user_id, next_unlock_at);
+
 CREATE TABLE user_pet_unlocks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL,
@@ -128,15 +141,9 @@ CREATE TABLE `users` (
   PRIMARY KEY(id)
 );
 
-CREATE TABLE `word_images` (
-  `id` integer,
-  `imgsrc` varchar,
-  PRIMARY KEY(id)
-);
-
 CREATE TABLE `word_sets` (
   `id` integer,
-  `imgsrc` varchar(255), language_id integer, `set_name_word_id` id, set_name_sense_id INTEGER,
+  `imgsrc` varchar(255), language_id integer, set_name_sense_id INTEGER NOT NULL,
   PRIMARY KEY(id)
 );
 
@@ -149,9 +156,8 @@ CREATE TABLE `word_type` (
 CREATE TABLE `words_learned` (
   `id` integer,
   `user_id` integer,
-  `word` integer,
   `sets_learned_id` integer,
-  `learned` boolean, sense_id INTEGER,
+  `learned` boolean, sense_id INTEGER NOT NULL,
   PRIMARY KEY(id)
 );
 
@@ -160,8 +166,6 @@ CREATE INDEX idx_lemma_form_lemma ON lemma_form(lemma_id);
 CREATE INDEX idx_lemma_form_search ON lemma_form(search_key, language_id);
 
 CREATE INDEX idx_lemma_language ON lemma(language_id);
-
-CREATE INDEX idx_lemma_legacy_word ON lemma(legacy_word_id);
 
 CREATE INDEX idx_lemma_state ON lemma(state);
 
@@ -178,3 +182,35 @@ CREATE INDEX idx_user_pet_unlocks_pet_type_id ON user_pet_unlocks(pet_type_id);
 CREATE INDEX idx_user_pet_unlocks_user_id ON user_pet_unlocks(user_id);
 
 CREATE UNIQUE INDEX username ON users (username);
+
+CREATE TABLE quest_generation_jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL CHECK (kind IN ('english', 'hebrew', 'summary', 'quiz')),
+    line_id TEXT NOT NULL,
+    episode_id TEXT,
+    locale TEXT,
+    scope_key TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'queued'
+        CHECK (state IN ('queued', 'running', 'done', 'failed', 'cancelled')),
+    progress INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
+    message TEXT NOT NULL DEFAULT '',
+    error TEXT,
+    payload TEXT NOT NULL DEFAULT '{}',
+    attempts INTEGER NOT NULL DEFAULT 0,
+    cancel_requested INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    started_at TEXT,
+    finished_at TEXT,
+    heartbeat_at TEXT
+);
+
+CREATE UNIQUE INDEX idx_quest_generation_jobs_active_scope
+    ON quest_generation_jobs(scope_key)
+    WHERE state IN ('queued', 'running');
+
+CREATE INDEX idx_quest_generation_jobs_state
+    ON quest_generation_jobs(state, id);
+
+CREATE INDEX idx_quest_generation_jobs_line
+    ON quest_generation_jobs(line_id, episode_id);

@@ -210,7 +210,7 @@ Other files:
 
 ### Database Schema
 
-The lexical data structure was migrated from a simple word/translation model to a **lemma-based linguistic model** (see `migrations/001_big_bang_lemma_cutover.sql`). This supports richer linguistic relationships and better supports different word forms across languages.
+The lexical data structure uses a **lemma-based linguistic model** defined by `schema_current.sql` (the historical cutover migration is recorded in `migrations/001_big_bang_lemma_cutover.sql`). This supports richer linguistic relationships and better supports different word forms across languages.
 
 #### Core Tables
 
@@ -398,9 +398,11 @@ filesystem session backend, and in-memory rate-limit storage. It also shows how
 to set `RATELIMIT_DEFAULT_LIMITS="5/minute"` to test the limiter quickly.
 
 `schema_current.sql` is the canonical structure-only schema for new databases.
-The older `schema.sql` is retained for history. See
-`docs/phase2-db-test-ci-plan.md` and `docs/phase3-ci.md` for the database, test,
-and CI workflow details.
+The older pre-lemma `schema.sql` and retired vocabulary tooling/backups are
+archived under `docs/archive/legacy-vocabulary/`. See
+`docs/phase2-db-test-ci-plan.md`, `docs/phase3-ci.md`, and
+`docs/vocabulary-lifecycle.md` for the database, test, CI, and vocabulary
+workflow details.
 
 ## OpenCode
 
@@ -411,13 +413,19 @@ opencode
 
 ## Story generation
 
-Jupyter (llama 3.1 and dictalm2.0)
+Quest stories, Hebrew translations, summaries, and quizzes are authored through
+the admin UI and the `questgen` pipeline. The old Jupyter notebook is archived
+under `docs/archive/legacy-notebook/` and is no longer part of the workflow.
 
+```sh
+scripts/questgen doctor
+scripts/questgen worker
+flask --app application run
 ```
-cd notebooks
-conda activate jupyter-ai
-jupyter lab
-```
+
+Open `/admin/quests/` to create and review content. See
+`docs/quest-authoring-pipeline.md` for the full authoring, validation, and
+publish workflow.
 
 ## Testing
 

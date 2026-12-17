@@ -8,9 +8,9 @@ extend-exclude = [
     ".venv",
     "venv",
     "node_modules",
-    "notebooks",
     "migrations",
     "instance",
+    "docs/archive",
 ]
 
 [tool.ruff.lint]

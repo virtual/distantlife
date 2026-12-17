@@ -1,0 +1,572 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "hungry-faun-01-ep1",
+  "title": {
+    "en": "The Empty Basket",
+    "he": "הסל הריק"
+  },
+  "storyline_en": "{{pet_name}} woke up hungry. He checked his basket, but it was empty. He walked to the village garden and saw dry soil. A gardener gave him a carrot seed. He started to plant the seed and water it every day. Soon a big carrot grew.",
+  "characters": [
+    {
+      "name": "{{pet_name}}",
+      "role": "pet"
+    }
+  ],
+  "targets": [
+    {
+      "sense_id": 481
+    },
+    {
+      "sense_id": 138
+    },
+    {
+      "sense_id": 140
+    },
+    {
+      "sense_id": 142
+    },
+    {
+      "sense_id": 482
+    },
+    {
+      "sense_id": 483
+    },
+    {
+      "sense_id": 484
+    },
+    {
+      "sense_id": 150
+    }
+  ],
+  "sentences": [
+    {
+      "key": "s1",
+      "variants": {
+        "en": {
+          "male": "{{pet_name}} woke up hungry.",
+          "female": "{{pet_name}} woke up hungry."
+        },
+        "he": {
+          "male": "{{pet_name}} התעורר רעב.",
+          "female": "{{pet_name}} התעוררה רעבה."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s2",
+      "variants": {
+        "en": {
+          "male": "He checked his basket, but it was empty.",
+          "female": "She checked her basket, but it was empty."
+        },
+        "he": {
+          "male": "הוא בדק את הסל שלו, אבל הוא היה ריק.",
+          "female": "היא בדקה את הסל שלה, אבל הוא היה ריק."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s3",
+      "variants": {
+        "en": {
+          "male": "He walked to the village garden and saw dry soil.",
+          "female": "She walked to the village garden and saw dry soil."
+        },
+        "he": {
+          "male": "הוא הלך לגן הכפרי וראה אדמה יבשה.",
+          "female": "היא הלכה לגן הכפרי וראתה אדמה יבשה."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s4",
+      "variants": {
+        "en": {
+          "male": "A gardener gave him a carrot seed.",
+          "female": "A gardener gave her a carrot seed."
+        },
+        "he": {
+          "male": "גנן נתן לו זרע גזר.",
+          "female": "גנן נתן לה זרע גזר."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s5",
+      "variants": {
+        "en": {
+          "male": "He started to plant the seed in the soil.",
+          "female": "She started to plant the seed in the soil."
+        },
+        "he": {
+          "male": "הוא החל לשתול את הזרע באדמה.",
+          "female": "היא החלה לשתול את הזרע באדמה."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s6",
+      "variants": {
+        "en": {
+          "male": "He started to water the seed every day.",
+          "female": "She started to water the seed every day."
+        },
+        "he": {
+          "male": "הוא החל להשקות את הזרע כל יום.",
+          "female": "היא החלה להשקות את הזרע כל יום."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s7",
+      "variants": {
+        "en": {
+          "male": "The seed grew into a big carrot.",
+          "female": "The seed grew into a big carrot."
+        },
+        "he": {
+          "male": "הזרע גדל לגזר גדול.",
+          "female": "הזרע גדל לגזר גדול."
+        }
+      },
+      "hebrew_stale": false
+    }
+  ],
+  "quizzes": {
+    "en": {
+      "questions": [
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "{{pet_name}} woke up ____.",
+            "female": "{{pet_name}} woke up ____."
+          },
+          "answer": "hungry",
+          "accepted_answers": [
+            "hungry"
+          ],
+          "options": [
+            "hungry",
+            "happy",
+            "sad",
+            "tired"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s2",
+          "prompt": {
+            "male": "He checked his ____, but it was empty.",
+            "female": "She checked her ____, but it was empty."
+          },
+          "answer": "basket",
+          "accepted_answers": [
+            "basket"
+          ],
+          "options": [
+            "basket",
+            "bag",
+            "box",
+            "jar"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s3",
+          "prompt": {
+            "male": "He walked to the village ____ and saw dry soil.",
+            "female": "She walked to the village ____ and saw dry soil."
+          },
+          "answer": "garden",
+          "accepted_answers": [
+            "garden"
+          ],
+          "options": [
+            "garden",
+            "forest",
+            "park",
+            "field"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s4",
+          "prompt": {
+            "male": "A gardener gave him a ____ seed.",
+            "female": "A gardener gave her a ____ seed."
+          },
+          "answer": "carrot",
+          "accepted_answers": [
+            "carrot"
+          ],
+          "options": [
+            "carrot",
+            "apple",
+            "banana",
+            "orange"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s5",
+          "prompt": {
+            "male": "He started to ____ the seed in the soil.",
+            "female": "She started to ____ the seed in the soil."
+          },
+          "answer": "plant",
+          "accepted_answers": [
+            "plant"
+          ],
+          "options": [
+            "plant",
+            "water",
+            "grow",
+            "eat"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s6",
+          "prompt": {
+            "male": "He started to ____ the seed every day.",
+            "female": "She started to ____ the seed every day."
+          },
+          "answer": "water",
+          "accepted_answers": [
+            "water"
+          ],
+          "options": [
+            "water",
+            "plant",
+            "grow",
+            "eat"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s7",
+          "prompt": {
+            "male": "The ____ grew into a big carrot.",
+            "female": "The ____ grew into a big carrot."
+          },
+          "answer": "seed",
+          "accepted_answers": [
+            "seed"
+          ],
+          "options": [
+            "seed",
+            "plant",
+            "water",
+            "soil"
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "What did the gardener give the Faun?",
+          "options": [
+            "food",
+            "water",
+            "a carrot seed",
+            "soil"
+          ],
+          "answer": "a carrot seed"
+        },
+        {
+          "type": "definition",
+          "prompt": "Which word means \"seed\"?",
+          "options": [
+            "זרע",
+            "סל",
+            "גן",
+            "גזר"
+          ],
+          "answer": "זרע"
+        },
+        {
+          "type": "count_sequence",
+          "prompt": "Choose the correct order.",
+          "options": [
+            [
+              "{{pet_name}} woke up hungry.",
+              "He checked his basket, but it was empty.",
+              "He walked to the village garden and saw dry soil.",
+              "A gardener gave him a carrot seed."
+            ],
+            [
+              "He checked his basket, but it was empty.",
+              "He walked to the village garden and saw dry soil.",
+              "A gardener gave him a carrot seed.",
+              "{{pet_name}} woke up hungry."
+            ],
+            [
+              "A gardener gave him a carrot seed.",
+              "He walked to the village garden and saw dry soil.",
+              "He checked his basket, but it was empty.",
+              "{{pet_name}} woke up hungry."
+            ]
+          ],
+          "answer": [
+            "{{pet_name}} woke up hungry.",
+            "He checked his basket, but it was empty.",
+            "He walked to the village garden and saw dry soil.",
+            "A gardener gave him a carrot seed."
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "Put the words in order.",
+          "items": [
+            "hungry",
+            "up",
+            "woke",
+            "{{pet_name}}"
+          ],
+          "correct_order": [
+            4,
+            3,
+            2,
+            1
+          ]
+        }
+      ],
+      "sentence_building_steps": 4
+    },
+    "he": {
+      "questions": [
+        {
+          "type": "cloze",
+          "sentence_id": "s2",
+          "prompt": {
+            "male": "הוא בדק את הסל שלו, אבל הוא היה ____.",
+            "female": "היא בדקה את הסל שלה, אבל הוא היה ____."
+          },
+          "answer": "ריק",
+          "accepted_answers": [
+            "ריק"
+          ],
+          "options": [
+            "ריק",
+            "מלא",
+            "גדול",
+            "קטן",
+            "יפה"
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "מה {{pet_name}} מצא בגן?",
+          "options": [
+            "פרח",
+            "עץ",
+            "אדמה יבשה",
+            "חברים"
+          ],
+          "answer": "אדמה יבשה"
+        },
+        {
+          "type": "count_sequence",
+          "prompt": "בחרו את הסדר הנכון.",
+          "options": [
+            [
+              "{{pet_name}} התעורר רעב.",
+              "הוא בדק את הסל שלו, אבל הוא היה ריק.",
+              "הוא הלך לגן הכפרי וראה אדמה יבשה.",
+              "גנן נתן לו זרע גזר."
+            ],
+            [
+              "הוא בדק את הסל שלו, אבל הוא היה ריק.",
+              "הוא הלך לגן הכפרי וראה אדמה יבשה.",
+              "גנן נתן לו זרע גזר.",
+              "{{pet_name}} התעורר רעב."
+            ],
+            [
+              "גנן נתן לו זרע גזר.",
+              "הוא הלך לגן הכפרי וראה אדמה יבשה.",
+              "הוא בדק את הסל שלו, אבל הוא היה ריק.",
+              "{{pet_name}} התעורר רעב."
+            ]
+          ],
+          "answer": [
+            "{{pet_name}} התעורר רעב.",
+            "הוא בדק את הסל שלו, אבל הוא היה ריק.",
+            "הוא הלך לגן הכפרי וראה אדמה יבשה.",
+            "גנן נתן לו זרע גזר."
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "רעב",
+            "התעורר",
+            "{{pet_name}}"
+          ],
+          "correct_order": [
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "definition",
+          "prompt": "איזו מילה פירושה \"רעב\"?",
+          "options": [
+            "hungry",
+            "basket",
+            "garden",
+            "seed"
+          ],
+          "answer": "hungry"
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s3",
+          "prompt": {
+            "male": "הוא הלך ____ הכפרי וראה אדמה יבשה.",
+            "female": "היא הלכה ____ הכפרי וראתה אדמה יבשה."
+          },
+          "answer": "לגן",
+          "accepted_answers": [
+            "לגן"
+          ],
+          "options": [
+            "לגן",
+            "לכפר",
+            "לשוק",
+            "לבית"
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s4",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "גזר",
+            "זרע",
+            "לו",
+            "נתן",
+            "גנן"
+          ],
+          "correct_order": [
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s5",
+          "prompt": {
+            "male": "הוא החל ____ את הזרע באדמה.",
+            "female": "היא החלה ____ את הזרע באדמה."
+          },
+          "answer": "לשתול",
+          "accepted_answers": [
+            "לשתול"
+          ],
+          "options": [
+            "לשתול",
+            "להשקות",
+            "לבשל",
+            "לאכול"
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s6",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "כל",
+            "הזרע",
+            "את",
+            "להשקות",
+            "החל",
+            "הוא"
+          ],
+          "correct_order": [
+            6,
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s7",
+          "prompt": {
+            "male": "____ גדל לגזר גדול.",
+            "female": "____ גדל לגזר גדול."
+          },
+          "answer": "הזרע",
+          "accepted_answers": [
+            "הזרע"
+          ],
+          "options": [
+            "הזרע",
+            "הגזר",
+            "העץ",
+            "הסל"
+          ]
+        }
+      ],
+      "sentence_building_steps": 4
+    }
+  },
+  "review": {
+    "english": "approved",
+    "hebrew": "approved",
+    "quiz": {
+      "en": "approved",
+      "he": "approved"
+    }
+  },
+  "generation": {
+    "model": "qwen3:8b",
+    "prompt_version": "english-v1",
+    "generated_at": "2026-12-16T21:00:44Z",
+    "temperature": 0.2,
+    "seed": 42,
+    "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+  },
+  "hebrew_generation": {
+    "model": "aya-expanse:8b",
+    "prompt_version": "hebrew-v1",
+    "generated_at": "2026-12-16T21:02:44Z",
+    "temperature": 0.2,
+    "seed": 42,
+    "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e"
+  },
+  "quiz_generation": {
+    "en": {
+      "model": "qwen3:8b",
+      "prompt_version": "quiz-v3",
+      "generated_at": "2026-12-16T21:04:50Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "source_digest": "897f85fae5800132d98f264bb6b0d3780100fe61f2a574d4b9c76e3a6e0536e4"
+    },
+    "he": {
+      "model": "aya-expanse:8b",
+      "prompt_version": "quiz-v3",
+      "generated_at": "2026-12-16T21:05:21Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",
+      "source_digest": "cf3a0113d204d8ced7f789238a7833a28af6a598b0cebfa24d5743a4f08e75bc"
+    }
+  }
+}

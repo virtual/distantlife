@@ -21,9 +21,13 @@
 }
 button, .btn {
   @extend %button;
+
   &.btn-sm {
-    padding: ($button-padding * 1.5) ($button-padding * .75);
+    padding: ($button-padding * .75) ($button-padding * 1.5);
     font-size: 1rem;
+    min-height: 44px;
+    min-width: 44px;
+    line-height: 2;
   }  
   .btn-lg {
     padding: 1rem 2rem; 
@@ -52,7 +56,7 @@ button, .btn {
   display: inline-block;
   padding-left: $button-padding * 4;
   padding-right: $button-padding * 4;
-  font-weight: 700;
+  font-weight: $theme-body-font-weight-bold;
   color: $color-white;
   background-color: $theme-primary;
   text-transform: none;
@@ -93,7 +97,7 @@ button, .btn {
 }
 
 .btn-danger {
-  background-color: #d95a01;
+  background-color: #771e16;
 }
 
 .btn-light {
@@ -151,3 +155,24 @@ button, .btn {
 // .speech-sentence-box .speech-word-tag:hover {
 //   filter: brightness(0.97);
 // }
+
+.btn-group {
+  @include flexbox();
+
+  > .btn:first-child {
+    margin-left: 0;
+  }
+
+  // Reset rounded corners
+  > .btn:not(:last-child):not(.dropdown-toggle),
+  > .btn-group:not(:last-child) > .btn {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  > .btn:not(:first-child),
+  > .btn-group:not(:first-child) > .btn {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}

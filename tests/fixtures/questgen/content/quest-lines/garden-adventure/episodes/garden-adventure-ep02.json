@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "garden-adventure-ep02",
+  "title": {
+    "en": "A Tiny Green Sprout",
+    "he": ""
+  },
+  "storyline_en": "Faun waters the seed every morning. One day a tiny green sprout appears.",
+  "characters": [
+    {
+      "name": "{{pet_name}}",
+      "role": "pet"
+    }
+  ],
+  "targets": [],
+  "sentences": [
+    {
+      "key": "s1",
+      "variants": {
+        "en": {
+          "male": "He waters the seed every morning.",
+          "female": "She waters the seed every morning."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s2",
+      "variants": {
+        "en": {
+          "male": "One day a tiny green sprout appears.",
+          "female": "One day a tiny green sprout appears."
+        }
+      },
+      "hebrew_stale": false
+    }
+  ],
+  "quizzes": {
+    "en": {
+      "questions": []
+    },
+    "he": {
+      "questions": []
+    }
+  },
+  "review": {
+    "english": "generated",
+    "hebrew": "not_started",
+    "quiz": {
+      "en": "missing",
+      "he": "missing"
+    }
+  },
+  "generation": {
+    "model": "qwen3:8b",
+    "prompt_version": "english-v1",
+    "temperature": 0.2,
+    "seed": 42,
+    "generated_at": "2026-12-07T12:00:00Z"
+  }
+}

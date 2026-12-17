@@ -1,14 +1,10 @@
 import io
-import os
 import unittest
-from unittest.mock import patch
-
-from werkzeug.security import generate_password_hash
 
 import tests.support  # noqa: F401  (must run before application import)
 from application import app
 from connections import get_db_connection
-from helpers import canonical_vocab_enabled, get_word_translation, resolve_canonical_sense_id
+from helpers import get_word_translation, record_words_learned
 
 
 class CsvUploadTestCase(unittest.TestCase):
@@ -35,7 +31,7 @@ class CsvUploadTestCase(unittest.TestCase):
                 INSERT INTO users(username, password, created_at, preferred_lang, learning_lang, roles)
                 VALUES (?, ?, CURRENT_TIMESTAMP, ?, ?, ?)
                 """,
-                (username, generate_password_hash("ValidPassword123!"), 1, 2, 9),
+                (username, tests.support.PASSWORD_HASH, 1, 2, 9),
             )
         ).lastrowid
         self.db.commit()
@@ -131,15 +127,10 @@ class CsvUploadTestCase(unittest.TestCase):
                 self.db.execute("DELETE FROM lemma WHERE id = ?", (int(row["lemma_id"]),))
             self.db.commit()
 
-    def test_legacy_word_id_resolves_to_canonical_sense_translation(self):
-        source_legacy_word_id = (
-            int(self.db.execute("SELECT ABS(RANDOM()) % 100000000 AS value").fetchone()["value"])
-            + 500000
-        )
-
+    def test_canonical_sense_translation_lookup(self):
         source_lemma_id = self.db.execute(
-            "INSERT INTO lemma (language_id, pos_id, pronunciation, audiopath, legacy_word_id) VALUES (?, ?, ?, ?, ?)",
-            (1, 1, "", None, source_legacy_word_id),
+            "INSERT INTO lemma (language_id, pos_id, pronunciation, audiopath) VALUES (?, ?, ?, ?)",
+            (1, 1, "", None),
         ).lastrowid
         source_sense_id = self.db.execute(
             "INSERT INTO sense (lemma_id, part_of_speech, is_primary) VALUES (?, ?, ?)",
@@ -168,38 +159,61 @@ class CsvUploadTestCase(unittest.TestCase):
         )
         self.db.commit()
 
-        with app.test_request_context("/"):
-            self.assertEqual(source_sense_id, resolve_canonical_sense_id(source_legacy_word_id))
-            self.assertEqual(
-                "shim-target",
-                get_word_translation(source_legacy_word_id, orig_lang=2, trans_lang=1),
+        try:
+            with app.test_request_context("/"):
+                self.assertEqual(
+                    "shim-target",
+                    get_word_translation(source_sense_id, orig_lang=2, trans_lang=1),
+                )
+                self.assertEqual(
+                    "",
+                    get_word_translation("not-a-sense-id", orig_lang=2, trans_lang=1),
+                )
+        finally:
+            self.db.execute(
+                "DELETE FROM sense_translation WHERE source_sense_id IN (?, ?) OR target_sense_id IN (?, ?)",
+                (source_sense_id, target_sense_id, source_sense_id, target_sense_id),
             )
+            self.db.execute(
+                "DELETE FROM sense WHERE id IN (?, ?)", (source_sense_id, target_sense_id)
+            )
+            self.db.execute(
+                "DELETE FROM lemma_form WHERE lemma_id IN (?, ?)",
+                (source_lemma_id, target_lemma_id),
+            )
+            self.db.execute(
+                "DELETE FROM lemma WHERE id IN (?, ?)",
+                (source_lemma_id, target_lemma_id),
+            )
+            self.db.commit()
 
-        self.db.execute(
-            "DELETE FROM sense_translation WHERE source_sense_id = ? OR target_sense_id = ?",
-            (source_sense_id, source_sense_id),
+    def test_record_words_learned_writes_canonical_sense_ids(self):
+        sense_id = int(
+            self.db.execute("SELECT id FROM sense ORDER BY id ASC LIMIT 1").fetchone()["id"]
         )
-        self.db.execute(
-            "DELETE FROM sense_translation WHERE source_sense_id = ? OR target_sense_id = ?",
-            (target_sense_id, target_sense_id),
-        )
-        self.db.execute("DELETE FROM sense WHERE id = ?", (source_sense_id,))
-        self.db.execute("DELETE FROM sense WHERE id = ?", (target_sense_id,))
-        self.db.execute("DELETE FROM lemma_form WHERE lemma_id = ?", (source_lemma_id,))
-        self.db.execute("DELETE FROM lemma_form WHERE lemma_id = ?", (target_lemma_id,))
-        self.db.execute("DELETE FROM lemma WHERE id = ?", (source_lemma_id,))
-        self.db.execute("DELETE FROM lemma WHERE id = ?", (target_lemma_id,))
-        self.db.commit()
-
-    def test_canonical_vocab_feature_flag_defaults_to_schema_presence(self):
-        self.assertTrue(canonical_vocab_enabled())
-
-    def test_canonical_vocab_feature_flag_respects_env_override(self):
-        with patch.dict(os.environ, {"VOCAB_CANONICAL_ENABLED": "0"}, clear=False):
-            self.assertFalse(canonical_vocab_enabled())
-
-        with patch.dict(os.environ, {"VOCAB_CANONICAL_ENABLED": "true"}, clear=False):
-            self.assertTrue(canonical_vocab_enabled())
+        learned_id = self.db.execute(
+            """
+            INSERT INTO sets_learned (subject, user_id, wordsets, started, completed)
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            """,
+            ("canonical-write-test", self.user_id, self.word_set_id),
+        ).lastrowid
+        try:
+            record_words_learned(self.user_id, learned_id, [sense_id])
+            record_words_learned(self.user_id, learned_id, [sense_id])
+            rows = self.db.execute(
+                """
+                SELECT sense_id
+                FROM words_learned
+                WHERE user_id = ? AND sets_learned_id = ?
+                """,
+                (self.user_id, learned_id),
+            ).fetchall()
+            self.assertEqual([sense_id], [int(row["sense_id"]) for row in rows])
+        finally:
+            self.db.execute("DELETE FROM words_learned WHERE sets_learned_id = ?", (learned_id,))
+            self.db.execute("DELETE FROM sets_learned WHERE id = ?", (learned_id,))
+            self.db.commit()
 
 
 if __name__ == "__main__":

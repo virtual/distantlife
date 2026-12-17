@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block main %}
+{% include 'global/preview_banner.html' %}
 <article class="quest-overview card" dir="{{ language_dir(session.language.dir) }}">
       <div class="quest-overview-header">
     <p class="eyebrow">{{ _('ui.quests.quest_story') }}</p>
@@ -32,12 +33,14 @@
             {% endif %}
           </div>
           <div class="episode-actions">
-            <a class="btn btn-secondary" href="/quest/{{ quest.quest_id }}/{{ episode.episode_id }}">
+            <a class="btn btn-secondary" href="/quest/{{ quest.quest_id }}/{{ episode.episode_id }}{{ preview_suffix }}">
               {{ _('ui.quests.read_story') }}
             </a>
-            <a class="btn btn-primary" href="/quiz/{{ quest.quest_id }}/{{ episode.episode_id }}">
-              {{ _('ui.quests.take_quiz') }}
-            </a>
+            {% if episode.quiz and episode.quiz.questions %}
+              <a class="btn btn-primary" href="/quiz/{{ quest.quest_id }}/{{ episode.episode_id }}{{ preview_suffix }}">
+                {{ _('ui.quests.take_quiz') }}
+              </a>
+            {% endif %}
           </div>
         </div>
       {% endfor %}
@@ -45,7 +48,11 @@
   </section>
 
   <div class="quest-overview-actions">
-    <a class="btn btn-secondary" href="/quests">{{ _('ui.quests.back_to_board') }}</a>
+    {% if preview_mode %}
+      <a class="btn btn-secondary" href="{{ preview_back_url }}">Back to publish screen</a>
+    {% else %}
+      <a class="btn btn-secondary" href="/quests">{{ _('ui.quests.back_to_board') }}</a>
+    {% endif %}
   </div>
 </article>
 {% endblock %}

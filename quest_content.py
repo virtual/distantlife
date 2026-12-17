@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 from pathlib import Path
 
 # Vocabulary-resolution logging is opt-in.  Importing this module used to create
@@ -33,9 +34,12 @@ REQUIRED_EPISODE_KEYS = {
     "quiz",
 }
 
+DEFAULT_PASS_THRESHOLD = 0.85
+CANONICAL_QUEST_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SUPPORTED_QUESTION_TYPES = {
     "cloze",
     "multiple_choice",
+    "definition",
     "reorder",
     "count_sequence",
 }
@@ -59,15 +63,20 @@ def get_quest_file_path(quest_id, root_dir="quests"):
 
 
 def list_quest_ids(root_dir="quests"):
-    """List all quest IDs by looking for combined quest files under root_dir.
+    """List discoverable quest IDs by looking for combined quest files.
 
-    Returns stems of files matching `**/*.json` directly under per-quest paths.
+    Only canonical dash-case IDs are returned. Legacy underscore IDs are
+    ignored, so they never appear as duplicate entries on the quest board.
     """
     root = Path(root_dir)
     if not root.exists():
         return []
     # Find only canonical quest files: <quest_folder>/<quest_id>.json
-    files = [p for p in root.rglob("*.json") if p.is_file() and p.parent.name == p.stem]
+    files = [
+        p
+        for p in root.rglob("*.json")
+        if p.is_file() and p.parent.name == p.stem and CANONICAL_QUEST_ID.fullmatch(p.stem)
+    ]
     # Return unique stems
     ids = sorted({p.stem for p in files})
     return ids
@@ -110,6 +119,7 @@ def get_locale_view(quest_obj, locale):
         "unlock_cost": quest_obj.get("unlock_cost"),
         "quest_line_id": quest_obj.get("quest_line_id"),
         "allowed_pet_type_ids": quest_obj.get("allowed_pet_type_ids", []),
+        "pass_threshold": quest_obj.get("pass_threshold"),
         "title": locale_data.get("title"),
         "summary": locale_data.get("summary"),
         "locale": locale_data.get("locale", locale),
@@ -189,66 +199,47 @@ def _first_translated_sense(db, sense_id, language_id):
     return int(translations[0]["sense_id"])
 
 
-def _resolve_vocabulary_target(db, target, learning_lang_id):
-    """Resolve a quest target to ``(sense_id, surface_text)``.
+def _coerce_vocabulary_target_id(target):
+    """Return a positive canonical sense ID from an authored target, or ``None``.
 
-    Numeric targets are canonical sense IDs; legacy word IDs and lemma IDs are
-    still accepted through ``resolve_canonical_sense_id``. Text targets are
-    matched against surface forms.
+    Runtime targets are canonical positive sense IDs stored in
+    ``vocabulary_target_ids``. Legacy word IDs, lemma IDs, and surface-text
+    targets are intentionally not resolved.
     """
-    from helpers import resolve_canonical_sense_id
-
+    if isinstance(target, bool):
+        return None
     if isinstance(target, int):
-        return resolve_canonical_sense_id(target), None
-    if isinstance(target, str) and target.strip().isdigit():
-        return resolve_canonical_sense_id(int(target.strip())), None
+        sense_id = target
+    elif isinstance(target, str) and target.strip().isdigit():
+        sense_id = int(target.strip())
+    else:
+        return None
+    return sense_id if sense_id > 0 else None
 
-    text = str(target or "").strip()
-    if not text:
-        return None, None
 
-    result = db.execute(
-        """
-        SELECT lf.lemma_id
-        FROM lemma_form lf
-        WHERE lf.language_id = ? AND LOWER(lf.value) = LOWER(?)
-        ORDER BY lf.is_primary DESC, lf.id ASC
-        LIMIT 1
-        """,
-        (int(learning_lang_id), text),
+def _resolve_vocabulary_target(db, target):
+    """Return the canonical sense ID when ``target`` exists in the database."""
+    sense_id = _coerce_vocabulary_target_id(target)
+    if sense_id is None:
+        return None
+
+    row = db.execute(
+        "SELECT id FROM sense WHERE id = ? LIMIT 1",
+        (sense_id,),
     ).fetchone()
-    if result is None:
-        result = db.execute(
-            """
-            SELECT lf.lemma_id
-            FROM lemma_form lf
-            WHERE LOWER(lf.value) = LOWER(?)
-            ORDER BY lf.is_primary DESC, lf.id ASC
-            LIMIT 1
-            """,
-            (text,),
-        ).fetchone()
-    if result is None:
-        return None, text
-
-    sense = db.execute(
-        "SELECT id FROM sense WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
-        (int(result["lemma_id"]),),
-    ).fetchone()
-    return (int(sense["id"]) if sense is not None else None), text
+    return int(row["id"]) if row is not None else None
 
 
 def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, preferred_lang_id):
     """
-    Get vocabulary targets with translations using the sense-based schema.
+    Get vocabulary targets with translations using canonical sense IDs.
 
-    Targets may be sense IDs (preferred), legacy word IDs, lemma IDs, or
-    surface text. Each target resolves to a sense, then maps into the
-    learner's language through ``sense_translation``. This makes content
-    authored from either language side resolve correctly in both directions.
+    Each target is a sense ID, which maps into the learner's language through
+    ``sense_translation`` so content authored from either language resolves in
+    both directions.
 
     Args:
-        vocabulary_targets: list of sense IDs or surface forms
+        vocabulary_targets: list of canonical sense IDs
         learning_lang_id: language ID of the learning language
         preferred_lang_id: language ID of the preferred (native) language
 
@@ -269,7 +260,12 @@ def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, prefe
     vocabulary_with_translations = []
 
     for target in vocabulary_targets:
-        sense_id, surface_text = _resolve_vocabulary_target(db, target, learning_lang_id)
+        target_id = _coerce_vocabulary_target_id(target)
+        if target_id is None:
+            logger.warning("Ignoring non-canonical vocabulary target %r", target)
+            continue
+
+        sense_id = _resolve_vocabulary_target(db, target_id)
         word = None
         translation = None
 
@@ -291,10 +287,6 @@ def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, prefe
                 if preferred_sense_id is not None:
                     translation = _form_for_sense(db, preferred_sense_id, preferred_lang_id)
 
-            if word is None and surface_text:
-                # Fall back to the authored surface form before showing an ID.
-                word = surface_text
-
             if word is None:
                 # Keep bad references visible instead of silently dropping them.
                 word = f"#{int(sense_id)}"
@@ -303,15 +295,17 @@ def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, prefe
                     target,
                     learning_lang_id,
                 )
-        elif surface_text:
-            word = surface_text
-
-        if word is None:
-            word = "?"
+        else:
+            # Keep missing canonical IDs visible instead of dropping content.
+            logger.warning(
+                "Vocabulary target sense %s does not exist in the database",
+                target_id,
+            )
+            word = f"#{target_id}"
 
         vocabulary_with_translations.append(
             {
-                "word": word,
+                "word": word if word is not None else "?",
                 "translation": translation or "?",
             }
         )
@@ -326,49 +320,125 @@ def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, prefe
     return vocabulary_with_translations
 
 
-def _resolve_vocabulary_target_ids(vocabulary_targets, learning_lang_id):
+def _coerce_pass_threshold(value):
+    """Return a 0..1 quiz pass threshold, or ``None`` when invalid."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        try:
+            value = float(value.strip())
+        except (TypeError, ValueError):
+            return None
+    if not isinstance(value, (int, float)):
+        return None
+    value = float(value)
+    if value < 0 or value > 1:
+        return None
+    return value
+
+
+def resolve_pass_threshold(quest, episode, default=DEFAULT_PASS_THRESHOLD):
+    """Resolve the pass threshold from episode override, line, then default."""
+    for candidate in (episode.get("pass_threshold"), quest.get("pass_threshold")):
+        threshold = _coerce_pass_threshold(candidate)
+        if threshold is not None:
+            return threshold
+    fallback = _coerce_pass_threshold(default)
+    return DEFAULT_PASS_THRESHOLD if fallback is None else fallback
+
+
+def quiz_attempt_passed(score, total, threshold):
+    """Return True when a quiz score reaches the threshold."""
+    try:
+        score = int(score)
+        total = int(total)
+        threshold = float(threshold)
+    except (TypeError, ValueError):
+        return False
+    if total <= 0:
+        return False
+    return (score / total) >= threshold - 1e-9
+
+
+def get_episode_unlock_state(user_id, quest_metadata, episode, *, now=None):
+    """Return whether an episode is unlocked by progression and cooldown.
+
+    The first episode of a line is always available.  Later episodes require
+    the previous episode to be completed and the per-line cooldown to have
+    elapsed.  Admins bypass both progression gates.
     """
-    Resolve vocabulary target IDs from a list of targets that may include lemma IDs or surface forms.
+    from helpers import (
+        format_quest_unlock_delay,
+        get_quest_cooldown,
+        has_completed_episode,
+        is_admin,
+    )
 
-    Args:
-            vocabulary_targets: list of targets which can be integers (lemma IDs) or strings (surface forms)
-            learning_lang_id: language ID of the learning language for resolving surface forms
-    Returns:
-        list of resolved lemma IDs corresponding to the vocabulary targets
-    """
-    from connections import get_db_connection
+    quest_id = quest_metadata.get("quest_id")
+    quest_line_id = quest_metadata.get("quest_line_id") or quest_id
+    previous_id = episode.get("previous_episode_id")
 
-    db = get_db_connection()
-    resolved_ids = []
+    if is_admin():
+        return {
+            "unlocked": True,
+            "reason": "admin_bypass",
+            "previous_episode_id": previous_id,
+            "next_unlock_at": None,
+            "remaining_seconds": 0,
+            "remaining_label": "",
+            "message": "",
+        }
 
-    for target in vocabulary_targets or []:
-        if isinstance(target, int):
-            resolved_ids.append(int(target))
-            continue
+    # Completed episodes stay replayable even while the line cooldown is
+    # active, so learners can revisit a story or retake its quiz.
+    if has_completed_episode(user_id, quest_id, episode.get("episode_id")):
+        return {
+            "unlocked": True,
+            "reason": "completed",
+            "previous_episode_id": previous_id,
+            "next_unlock_at": None,
+            "remaining_seconds": 0,
+            "remaining_label": "",
+            "message": "",
+        }
 
-        if isinstance(target, str) and target.strip().isdigit():
-            resolved_ids.append(int(target.strip()))
-            continue
+    if previous_id and not has_completed_episode(user_id, quest_id, previous_id):
+        return {
+            "unlocked": False,
+            "reason": "previous_incomplete",
+            "previous_episode_id": previous_id,
+            "next_unlock_at": None,
+            "remaining_seconds": 0,
+            "remaining_label": "",
+            "message": "Complete the previous episode to unlock this one.",
+        }
 
-        if not isinstance(target, str):
-            target = str(target)
+    if previous_id:
+        cooldown = get_quest_cooldown(user_id, quest_line_id, now=now)
+        if cooldown["remaining_seconds"] > 0:
+            label = format_quest_unlock_delay(cooldown["remaining_seconds"])
+            return {
+                "unlocked": False,
+                "reason": "cooldown",
+                "previous_episode_id": previous_id,
+                "next_unlock_at": cooldown["next_unlock_at"],
+                "remaining_seconds": cooldown["remaining_seconds"],
+                "remaining_label": label,
+                "message": f"Next episode unlocks in {label}.",
+            }
 
-        result = db.execute(
-            """
-            SELECT lf.lemma_id
-            FROM lemma_form lf
-            WHERE lf.language_id = ? AND LOWER(lf.value) = LOWER(?)
-            LIMIT 1
-            """,
-            (learning_lang_id, target),
-        ).fetchone()
-        if result is not None:
-            resolved_ids.append(int(result["lemma_id"]))
-
-    return resolved_ids
+    return {
+        "unlocked": True,
+        "reason": None,
+        "previous_episode_id": previous_id,
+        "next_unlock_at": None,
+        "remaining_seconds": 0,
+        "remaining_label": "",
+        "message": "",
+    }
 
 
-def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
+def get_quest_board_entries(user_id, locale="en", root_dir="quests", *, now=None):
     """
     Get quest board entries for a user, determining availability based on their active pet and owned pets.
     Args:
@@ -378,11 +448,21 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
     Returns:
         list of dicts, each containing quest details and availability state
     """
-    from helpers import get_active_pet_for_user, get_owned_pet_type_ids_for_user
+    from helpers import (
+        format_quest_unlock_delay,
+        get_active_pet_for_user,
+        get_lock_icon_class,
+        get_owned_pet_type_ids_for_user,
+        get_pet_type_info,
+        get_quest_cooldown,
+        has_completed_episode,
+        is_admin,
+    )
 
     active_pet = get_active_pet_for_user(user_id)
     active_pet_type_id = active_pet["type_id"] if active_pet else None
     owned_pet_type_ids = set(get_owned_pet_type_ids_for_user(user_id))
+    admin_bypass = is_admin()
 
     allowed_pet_labels = {
         1: "Dragon",
@@ -401,6 +481,15 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
             # Skip quests that don't have the requested locale
             continue
         allowed_pet_type_ids = quest.get("allowed_pet_type_ids", [])
+
+        animal_id = int(allowed_pet_type_ids[0]) if allowed_pet_type_ids else None
+        pet_type = get_pet_type_info(animal_id)
+        animal_name = (
+            (pet_type or {}).get("pet_type")
+            or allowed_pet_labels.get(animal_id)
+            or ("All pets" if animal_id is None else f"Pet type {animal_id}")
+        )
+        animal_image = ((pet_type or {}).get("imgsrc") or "").lstrip("/")
 
         if not allowed_pet_type_ids:
             allowed_pet_label = "All pets"
@@ -425,7 +514,7 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
                 if not switchable
                 else f"Available if you switch to {allowed_pet_label}"
             )
-        elif not allowed_pet_type_ids or active_pet_type_id in allowed_pet_type_ids:
+        elif admin_bypass or not allowed_pet_type_ids or active_pet_type_id in allowed_pet_type_ids:
             state = "available"
             switchable = False
             lock_reason_label = ""
@@ -436,6 +525,43 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
             else:
                 lock_reason_label = f"Requires {allowed_pet_label}"
 
+        episodes = [
+            episode
+            for episode in quest.get("episodes", [])
+            if isinstance(episode, dict) and episode.get("episode_id")
+        ]
+        completed_count = sum(
+            1
+            for episode in episodes
+            if has_completed_episode(user_id, quest_id, episode["episode_id"])
+        )
+        next_episode = next(
+            (
+                episode
+                for episode in episodes
+                if not has_completed_episode(user_id, quest_id, episode["episode_id"])
+            ),
+            None,
+        )
+        next_index = episodes.index(next_episode) if next_episode is not None else None
+        quest_line_id = quest.get("quest_line_id") or quest_id
+        cooldown = get_quest_cooldown(user_id, quest_line_id, now=now)
+        cooldown_seconds = int(cooldown["remaining_seconds"] or 0)
+        cooldown_label = format_quest_unlock_delay(cooldown_seconds)
+
+        if state != "available":
+            availability = "locked"
+        elif next_episode is None:
+            availability = "complete"
+        elif next_index == 0 or admin_bypass or cooldown_seconds <= 0:
+            availability = "available"
+        else:
+            availability = "cooldown"
+
+        episode_count = len(episodes)
+        progress_percent = round(completed_count * 100 / episode_count) if episode_count else 0
+        locked = availability in ("locked", "cooldown")
+
         # Add the quest entry with all relevant details and computed state
         entries.append(
             {
@@ -445,7 +571,20 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
                 "quest_line_id": quest.get("quest_line_id"),
                 "allowed_pet_type_ids": allowed_pet_type_ids,
                 "allowed_pet_label": allowed_pet_label,
-                "episode_count": len(quest.get("episodes", [])),
+                "animal_id": animal_id,
+                "animal_name": animal_name,
+                "animal_image": animal_image,
+                "episode_count": episode_count,
+                "completed_count": completed_count,
+                "progress_percent": progress_percent,
+                "next_episode_id": (next_episode.get("episode_id") if next_episode else None),
+                "next_episode_title": (next_episode.get("title") if next_episode else None),
+                "cooldown_remaining_seconds": cooldown_seconds,
+                "cooldown_label": cooldown_label,
+                "next_unlock_at": cooldown["next_unlock_at"],
+                "availability": availability,
+                "locked": locked,
+                "lock_icon_class": get_lock_icon_class(locked),
                 "state": state,
                 "switchable": switchable,
                 "lock_reason_label": lock_reason_label,
@@ -455,15 +594,36 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests"):
     return [entry for entry in entries if entry.get("episode_count", 0) > 0]
 
 
-def _has_neutral_variant(value):
+def _has_gender_variants(value):
     """
-    Check if a value is a dict with a 'neutral' key that has a string value.
+    Check that a story sentence has both usable gender variants.
+
+    Published pipeline content stores both ``male`` and ``female``.  Legacy
+    content may still contain a ``neutral`` key, but it is ignored: a sentence
+    is valid only when both gender variants are present and non-empty.
+
     Args:
-        value: the value to check, which can be a string or a dict with gender
+        value: the value to check, which must be a dict with gender variants
     Returns:
-        bool: True if value is a dict with a 'neutral' key that is a string, False otherwise
+        bool: True if the value has non-empty male and female variants
     """
-    return isinstance(value, dict) and "neutral" in value and isinstance(value["neutral"], str)
+    if not isinstance(value, dict):
+        return False
+    return all(
+        isinstance(value.get(gender), str) and bool(value[gender].strip())
+        for gender in ("male", "female")
+    )
+
+
+def _validate_optional_threshold(value, location):
+    """Return an error message for an invalid optional pass threshold."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return f"pass_threshold must be a number between 0 and 1 in {location}"
+    if value < 0 or value > 1:
+        return f"pass_threshold must be between 0 and 1 in {location}"
+    return None
 
 
 def _validate_question_shape(question, episode_id, question_index):
@@ -497,17 +657,13 @@ def _validate_question_shape(question, episode_id, question_index):
             errors.append(f"Missing or invalid cloze answer in {location}")
 
     # Additional validation for other question types can be added here as needed.
-    elif q_type == "multiple_choice":
+    elif q_type in ("multiple_choice", "definition"):
         options = question.get("options")
         answer = question.get("answer")
         if not isinstance(options, list) or len(options) < 2:
-            errors.append(
-                f"multiple_choice options must be a list with at least 2 entries in {location}"
-            )
+            errors.append(f"{q_type} options must be a list with at least 2 entries in {location}")
         if answer not in options:
-            errors.append(
-                f"multiple_choice answer must be one of the provided options in {location}"
-            )
+            errors.append(f"{q_type} answer must be one of the provided options in {location}")
 
     # Additional question types like reorder and count_sequence
     # can be validated here as needed.
@@ -531,14 +687,22 @@ def _validate_question_shape(question, episode_id, question_index):
         options = question.get("options")
         answer = question.get("answer")
 
-        if not isinstance(options, list) or len(options) < 2:
+        if (
+            not isinstance(options, list)
+            or len(options) < 2
+            or any(not isinstance(option, list) or len(option) < 2 for option in options)
+        ):
             errors.append(
-                f"count_sequence options must be a list with at least 2 entries in {location}"
+                f"count_sequence options must be a list of at least 2 ordered lists in {location}"
             )
 
         if not isinstance(answer, list) or len(answer) < 2:
             errors.append(
                 f"count_sequence answer must be a list with at least 2 entries in {location}"
+            )
+        elif isinstance(options, list) and answer not in options:
+            errors.append(
+                f"count_sequence answer must match one of the ordered options in {location}"
             )
 
     return errors
@@ -571,6 +735,10 @@ def validate_quest_content(quest):
 
     if "quest_id" not in quest or not isinstance(quest.get("quest_id"), str):
         errors.append("quest_id must be a non-empty string")
+
+    threshold_error = _validate_optional_threshold(quest.get("pass_threshold"), "quest")
+    if threshold_error:
+        errors.append(threshold_error)
 
     locales = quest.get("locales")
     if not isinstance(locales, dict) or not locales:
@@ -609,6 +777,13 @@ def validate_quest_content(quest):
             else:
                 seen_episode_ids.add(episode_id)
 
+            threshold_error = _validate_optional_threshold(
+                episode.get("pass_threshold"),
+                f"episode '{episode_id}' (locale '{locale_code}')",
+            )
+            if threshold_error:
+                errors.append(threshold_error)
+
             # story_sentences validation
             story_sentences = episode.get("story_sentences")
             if not isinstance(story_sentences, list) or not story_sentences:
@@ -619,9 +794,9 @@ def validate_quest_content(quest):
 
             story_sentence_ids = set()
             for i, sentence in enumerate(story_sentences, start=1):
-                if not _has_neutral_variant(sentence):
+                if not _has_gender_variants(sentence):
                     errors.append(
-                        f"story_sentences[{i}] must include neutral variant in episode '{episode_id}' (locale '{locale_code}')"
+                        f"story_sentences[{i}] must include male and female variants in episode '{episode_id}' (locale '{locale_code}')"
                     )
                     continue
 
@@ -638,6 +813,21 @@ def validate_quest_content(quest):
                     )
                 else:
                     story_sentence_ids.add(sentence_id)
+
+            if "vocabulary_targets" in episode:
+                errors.append(
+                    f"vocabulary_targets is no longer supported in episode '{episode_id}' (locale '{locale_code}'); use canonical sense IDs in vocabulary_target_ids"
+                )
+
+            # Validate vocabulary_target_ids if provided: positive canonical sense IDs
+            vocab_ids = episode.get("vocabulary_target_ids")
+            if vocab_ids is not None:
+                if not isinstance(vocab_ids, list) or not all(
+                    isinstance(v, int) and not isinstance(v, bool) and v > 0 for v in vocab_ids
+                ):
+                    errors.append(
+                        f"vocabulary_target_ids must be a list of positive integers in episode '{episode_id}' (locale '{locale_code}')"
+                    )
 
             # quiz validation
             quiz = episode.get("quiz")
@@ -673,16 +863,6 @@ def validate_quest_content(quest):
                                 f"cloze sentence_id not found in episode '{episode_id}', question {q_index}: {sentence_id} (locale '{locale_code}')"
                             )
 
-            # Validate vocabulary_target_ids if provided: must be a list of integers
-            vocab_ids = episode.get("vocabulary_target_ids")
-            if vocab_ids is not None:
-                if not isinstance(vocab_ids, list) or not all(
-                    isinstance(v, int) for v in vocab_ids
-                ):
-                    errors.append(
-                        f"vocabulary_target_ids must be a list of integers in episode '{episode_id}' (locale '{locale_code}')"
-                    )
-
     return errors
 
 
@@ -705,19 +885,18 @@ def validate_quest_file(file_path):
 # ============================================================================
 
 
-def resolve_gender_variant(text_obj, gender="neutral"):
+def resolve_gender_variant(text_obj, gender="male"):
     """
-    Resolve a gendered text object to a single string using fallback order.
+    Resolve a gendered text object to a single string.
 
     Args:
-        text_obj: dict with keys like {"male": "...", "female": "...", "neutral": "..."}
-                 or a plain string
-        gender: preferred gender ("male", "female", or "neutral")
+        text_obj: dict with ``male`` and/or ``female`` keys, or a plain string
+        gender: preferred gender (``male`` or ``female``)
 
     Returns:
-        str: resolved text, or empty string if no variant found
+        str: resolved text, or empty string if no variant is available
 
-    Fallback order: requested gender -> neutral -> male -> female
+    Fallback order: requested gender -> the other variant.
     """
     if isinstance(text_obj, str):
         return text_obj
@@ -725,21 +904,12 @@ def resolve_gender_variant(text_obj, gender="neutral"):
     if not isinstance(text_obj, dict):
         return ""
 
-    # Try requested gender first
-    if gender in text_obj and isinstance(text_obj[gender], str):
-        return text_obj[gender]
+    preferred = "female" if gender == "female" else "male"
+    other = "male" if preferred == "female" else "female"
 
-    # Try neutral
-    if "neutral" in text_obj and isinstance(text_obj["neutral"], str):
-        return text_obj["neutral"]
-
-    # Try male
-    if "male" in text_obj and isinstance(text_obj["male"], str):
-        return text_obj["male"]
-
-    # Try female
-    if "female" in text_obj and isinstance(text_obj["female"], str):
-        return text_obj["female"]
+    for key in (preferred, other):
+        if isinstance(text_obj.get(key), str):
+            return text_obj[key]
 
     return ""
 
@@ -774,7 +944,7 @@ def replace_tokens(text, **context):
     return result
 
 
-def apply_personalization(obj, gender="neutral", **context):
+def apply_personalization(obj, gender="male", **context):
     """
     Recursively apply gender resolution and token replacement to a quest object.
 
@@ -790,7 +960,7 @@ def apply_personalization(obj, gender="neutral", **context):
     """
     if isinstance(obj, dict):
         # Check if this dict is a gender variant object (has gender keys)
-        if any(k in obj for k in ("male", "female", "neutral")) and all(
+        if any(k in obj for k in ("male", "female")) and all(
             isinstance(v, str) or v is None for v in obj.values()
         ):
             resolved = resolve_gender_variant(obj, gender)
@@ -810,7 +980,7 @@ def apply_personalization(obj, gender="neutral", **context):
 
 
 def load_and_personalize_quest(
-    quest_id, locale="en", gender="neutral", pet_name=None, root_dir="quests"
+    quest_id, locale="en", gender="male", pet_name=None, root_dir="quests"
 ):
     """
     Load a quest and apply gender resolution and token replacement.
@@ -840,7 +1010,7 @@ def load_and_personalize_quest(
 
 
 def load_episode_from_quest(
-    quest_id, episode_id, locale="en", gender="neutral", pet_name=None, root_dir="quests"
+    quest_id, episode_id, locale="en", gender="male", pet_name=None, root_dir="quests"
 ):
     """
     Load a specific episode from a quest and apply personalization.
@@ -899,32 +1069,12 @@ def load_episode_from_quest(
     personalized_episode["story_sentence_refs"] = story_sentence_refs
     personalized_episode["story_sentences"] = [ref["text"] for ref in story_sentence_refs]
 
-    learning_lang_id = None
-    from connections import get_db_connection
-
-    db = get_db_connection()
-    locale_row = db.execute(
-        "SELECT id FROM languages WHERE charcode = ? LIMIT 1", (locale,)
-    ).fetchone()
-    if locale_row is not None:
-        learning_lang_id = int(locale_row["id"])
-
     vocabulary_target_ids = episode.get("vocabulary_target_ids")
-    if learning_lang_id is not None:
-        if vocabulary_target_ids is not None:
-            # If explicit lemma IDs are provided, use them directly
-            resolved_target_ids = [int(t) for t in vocabulary_target_ids]
-        else:
-            resolved_target_ids = _resolve_vocabulary_target_ids(
-                episode.get("vocabulary_targets"), learning_lang_id
-            )
+    if isinstance(vocabulary_target_ids, list):
+        resolved_target_ids = [int(target_id) for target_id in vocabulary_target_ids]
+        personalized_episode["vocabulary_target_ids"] = list(resolved_target_ids)
     else:
         resolved_target_ids = []
-
-    if vocabulary_target_ids is not None:
-        personalized_episode["vocabulary_target_ids"] = [
-            int(target_id) for target_id in vocabulary_target_ids
-        ]
 
     personalized_episode["resolved_vocabulary_target_ids"] = resolved_target_ids
 
@@ -935,6 +1085,7 @@ def load_episode_from_quest(
         "title": quest.get("title"),
         "allowed_pet_label": quest.get("allowed_pet_label", ""),
         "locale": quest.get("locale", locale),
+        "pass_threshold": quest.get("pass_threshold"),
         "total_episodes": len(episodes),
         "episode_number": episode_index + 1,  # 1-based index for display
         "episode_index": episode_index,  # 0-based index for navigation

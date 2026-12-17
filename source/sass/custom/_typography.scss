@@ -24,6 +24,10 @@ $headingcountmax: 4;
     $headingcount: $headingcount + 1;
 }
 
+textarea.text-code {
+  font-size: $theme-font-size-base * 0.75;
+}
+
 .lead {
   font-size: 1.2em;
 }
@@ -90,7 +94,8 @@ h1 .badge {
   color: var(--color-success);
 }
 .text-muted {
-  color: var(--color-secondary-light);
+  opacity: 0.7;
+  font-size: $theme-font-size-base * 0.875;
 }
 .text-danger {
   color: var(--color-danger);

@@ -116,8 +116,9 @@ during verification.
 
 ## Notes and caveats
 
-- `schema.sql` is the legacy pre-lemma schema and is kept for reference only.
-  New databases must use `schema_current.sql`.
+- The legacy pre-lemma `schema.sql` is archived at
+  `docs/archive/legacy-vocabulary/schema.sql` for reference only. New
+  databases must use `schema_current.sql`.
 - The seed was derived from the development vocabulary. Regenerate or extend it
   when tests need new fixture words, but never copy production user data into it.
 - The full suite takes ~48 seconds, mostly password hashing in integration

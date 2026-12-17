@@ -1,13 +1,20 @@
+{% macro progress_bar(percent, valuetext=None) %}
+{% set value = (percent or 0) | float | round | int %}
+{% if value < 0 %}{% set value = 0 %}{% endif %}
+{% if value > 100 %}{% set value = 100 %}{% endif %}
+    <div class="progressbar" role="progressbar" aria-valuenow="{{ value }}" aria-valuemin="0" aria-valuemax="100"{% if valuetext %} aria-valuetext="{{ valuetext }}"{% endif %}>
+      <span class="filled progress-width progress-width-{{ value }}"></span>
+      <span class="sr-only">{{ value }}%</span>
+    </div>
+{% endmacro %}
+
 {% macro progressbar(exp) %}
 {% set progress_data %}{{ (exp | get_level_progress) }}{% endset %}
 {% set level %}{{ exp | get_level }}{% endset %}
 {% set progress_info = (exp | get_level_progress) %}
 {% set percent %}{{ progress_info.progress_percent }}{% endset %}
     <p class="text-small-caps mb-0">{{ _('ui.level') }} {{ level }} | {{ _('ui.experience') }}: {{ progress_info.current_exp }}/{{ progress_info.exp_for_next }} </p>
-    <div class="progressbar" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100">
-      <span class="filled progress-width progress-width-{{ percent }}"></span>
-      <span class="sr-only">{{percent}}%</span>
-    </div>
+    {{ progress_bar(percent) }}
 {% endmacro %}
 
 {% macro csrf_field() %}
@@ -56,11 +63,12 @@
   {% endfor %}
 {% endmacro %}
 
-{% macro pet_summary(pet, active_pet_id=None, image_alt=None, type_text=None, show_type=true, show_gender=true, show_progress=true, show_created=false, show_image=true) %}
+{% macro pet_summary(pet, active_pet_id=None, image_alt=None, type_text=None, show_type=true, show_gender=true, show_progress=true, show_created=false, show_image=true, heading_level=3) %}
+  {% set heading_level = heading_level if heading_level in [1, 2, 3, 4, 5, 6] else 3 %}
   {% if show_image %}
     <img width="200" height="200" src="{{ url_for('static', filename=pet.imgsrc) }}" alt="{{ image_alt or pet.pet_type }}" />
   {% endif %}
-  <h3><span class="pet-name">{{ pet.name }}</span>  
+  <h{{heading_level}}><span class="pet-name">{{ pet.name }}</span>
     {% if show_gender and (pet.gender_label is defined or pet.gender_icon_class is defined) %}
       <span class="pet-gender">
         <span class="badge badge-info">
@@ -72,7 +80,7 @@
     {% if active_pet_id is not none and pet.id == active_pet_id %} 
       <span class="badge badge-success">{{ _('ui.active_pet') }}</span>
     {% endif %}
-  </h3>
+  </h{{heading_level}}>
   {% if show_type %}
     <p>{{ type_text or pet.pet_type }} <small>(#{{ pet.id }})</small></p>
   {% endif %}

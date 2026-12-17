@@ -1,3 +1,4 @@
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from quest_content import (
     apply_personalization,
     get_locale_view,
     get_vocabulary_with_translations,
+    list_quest_ids,
     load_and_personalize_quest,
     load_episode_from_quest,
     load_quest_content,
@@ -20,30 +22,31 @@ from quest_content import (
 class QuestContentSchemaTestCase(unittest.TestCase):
     """Validation tests for JSON-based quest content."""
 
-    def test_hungry_faun_file_validates(self):
-        errors = validate_quest_file(Path("quests/garden_adventure/garden_adventure.json"))
-        self.assertEqual([], errors, f"garden_adventure has schema errors: {errors}")
-
-    def test_counting_cerberus_file_validates(self):
-        # legacy counting_cerberus removed; use garden_adventure as canonical fixture
-        errors = validate_quest_file(Path("quests/garden_adventure/garden_adventure.json"))
-        self.assertEqual([], errors, f"garden_adventure has schema errors: {errors}")
-
-    def test_hungry_faun_hebrew_file_validates(self):
-        errors = validate_quest_file(Path("quests/garden_adventure/garden_adventure.json"))
-        self.assertEqual([], errors, f"garden_adventure (he) has schema errors: {errors}")
-
-    def test_counting_cerberus_hebrew_file_validates(self):
-        # counting_cerberus removed; reuse garden_adventure fixture
-        errors = validate_quest_file(Path("quests/garden_adventure/garden_adventure.json"))
-        self.assertEqual([], errors, f"garden_adventure (he) has schema errors: {errors}")
+    def test_published_quest_files_validate(self):
+        published = [
+            path for path in Path("quests").glob("*/*.json") if path.parent.name == path.stem
+        ]
+        self.assertTrue(published)
+        for path in published:
+            with self.subTest(quest=path.stem):
+                errors = validate_quest_file(path)
+                self.assertEqual([], errors, f"{path} has schema errors: {errors}")
 
     def test_pet_restrictions_are_present(self):
-        hungry_obj = load_quest_content("garden_adventure", locale="en")
-        self.assertEqual([10], hungry_obj.get("allowed_pet_type_ids"))
+        quest = load_quest_content("garden-adventure", locale="en")
+        self.assertEqual([10], quest.get("allowed_pet_type_ids"))
+
+    def test_list_quest_ids_excludes_legacy_underscore_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for quest_id in ("canonical-quest", "legacy_quest"):
+                folder = root / quest_id
+                folder.mkdir()
+                (folder / f"{quest_id}.json").write_text("{}", encoding="utf-8")
+            self.assertEqual(["canonical-quest"], list_quest_ids(root))
 
     def test_episode_ids_are_unique_within_each_quest(self):
-        for quest_id in ("garden_adventure",):
+        for quest_id in list_quest_ids():
             quest_obj = load_quest_content(quest_id, locale="en")
             quest = get_locale_view(quest_obj, "en")
             episode_ids = [episode.get("episode_id") for episode in quest.get("episodes", [])]
@@ -54,7 +57,7 @@ class QuestContentSchemaTestCase(unittest.TestCase):
             )
 
     def test_locale_parity_for_quest_and_episode_ids(self):
-        for quest_id in ("garden_adventure",):
+        for quest_id in list_quest_ids():
             quest_obj_en = load_quest_content(quest_id, locale="en")
             quest_obj_he = load_quest_content(quest_id, locale="he")
             quest_en = get_locale_view(quest_obj_en, "en")
@@ -79,20 +82,19 @@ class QuestRuntimeTestCase(unittest.TestCase):
         text_obj = {
             "male": "He planted it.",
             "female": "She planted it.",
-            "neutral": "They planted it.",
         }
         resolved = resolve_gender_variant(text_obj, gender="male")
         self.assertEqual("He planted it.", resolved)
 
-    def test_resolve_gender_variant_fallback_to_neutral(self):
-        text_obj = {"male": "He did it.", "neutral": "It was done."}
+    def test_resolve_gender_variant_falls_back_to_the_other_gender(self):
+        text_obj = {"male": "He did it."}
         resolved = resolve_gender_variant(text_obj, gender="female")
-        self.assertEqual("It was done.", resolved)
+        self.assertEqual("He did it.", resolved)
 
-    def test_resolve_gender_variant_fallback_chain(self):
+    def test_resolve_gender_variant_ignores_neutral(self):
         text_obj = {"neutral": "Done."}
         resolved = resolve_gender_variant(text_obj, gender="male")
-        self.assertEqual("Done.", resolved)
+        self.assertEqual("", resolved)
 
     def test_resolve_gender_variant_plain_string(self):
         text = "This is a plain string."
@@ -119,7 +121,6 @@ class QuestRuntimeTestCase(unittest.TestCase):
             "story": {
                 "male": "He went to {{pet_name}}'s house.",
                 "female": "She went to {{pet_name}}'s house.",
-                "neutral": "They went to {{pet_name}}'s house.",
             }
         }
         result = apply_personalization(obj, gender="male", pet_name="Dragon")
@@ -127,15 +128,15 @@ class QuestRuntimeTestCase(unittest.TestCase):
 
     def test_apply_personalization_recursive_lists(self):
         obj = [
-            {"text": {"neutral": "First: {{pet_name}}"}},
-            {"text": {"neutral": "Second: {{pet_name}}"}},
+            {"text": {"male": "First: {{pet_name}}", "female": "First: {{pet_name}}"}},
+            {"text": {"male": "Second: {{pet_name}}", "female": "Second: {{pet_name}}"}},
         ]
         result = apply_personalization(obj, pet_name="Faun")
         self.assertEqual("First: Faun", result[0]["text"])
         self.assertEqual("Second: Faun", result[1]["text"])
 
     def test_load_and_personalize_quest_replaces_tokens(self):
-        quest = load_and_personalize_quest("garden_adventure", locale="en", pet_name="MagicFaun")
+        quest = load_and_personalize_quest("garden-adventure", locale="en", pet_name="MagicFaun")
         # Check that {{pet_name}} is replaced in personalized story sentences
         first_episode_story = quest["episodes"][0]["story_sentences"][0]
         self.assertIn("MagicFaun", first_episode_story)
@@ -144,15 +145,15 @@ class QuestRuntimeTestCase(unittest.TestCase):
 
     def test_load_and_personalize_quest_gender_resolution(self):
         quest = load_and_personalize_quest(
-            "garden_adventure", locale="en", gender="female", pet_name="Cerbie"
+            "garden-adventure", locale="en", gender="female", pet_name="Cerbie"
         )
         first_sentence = quest["episodes"][0]["story_sentences"][0]
         self.assertIsInstance(first_sentence, str)
 
     def test_load_episode_exposes_resolved_vocabulary_target_ids(self):
         _, episode = load_episode_from_quest(
-            "garden_adventure",
-            "garden_adventure_ep1",
+            "garden-adventure",
+            "garden-adventure-ep1",
             locale="en",
             pet_name="Cerbie",
         )
@@ -195,6 +196,30 @@ class QuestVocabularyDirectionTestCase(unittest.TestCase):
                 self.assertNotIn("#", item["word"])
                 self.assertNotEqual("?", item["translation"])
 
+    def test_numeric_string_targets_resolve_as_sense_ids(self):
+        vocabulary = get_vocabulary_with_translations(
+            [str(target) for target in self.TARGETS],
+            learning_lang_id=1,
+            preferred_lang_id=2,
+        )
+        self.assertEqual(self.ENGLISH, [item["word"] for item in vocabulary])
+        self.assertEqual(self.HEBREW, [item["translation"] for item in vocabulary])
+
+    def test_surface_text_targets_are_not_resolved(self):
+        vocabulary = get_vocabulary_with_translations(
+            ["garden", "גן"], learning_lang_id=1, preferred_lang_id=2
+        )
+        self.assertEqual([], vocabulary)
+
+    def test_missing_sense_id_stays_visible_as_placeholder(self):
+        vocabulary = get_vocabulary_with_translations(
+            [999999, 0, -1], learning_lang_id=1, preferred_lang_id=2
+        )
+        self.assertEqual(
+            [{"word": "#999999", "translation": "?"}],
+            vocabulary,
+        )
+
 
 class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
     def _minimal_valid_quest(self):
@@ -224,7 +249,6 @@ class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
                                     "id": "s1",
                                     "male": "Story.",
                                     "female": "Story.",
-                                    "neutral": "Story.",
                                 }
                             ],
                             "quiz": {
@@ -261,6 +285,26 @@ class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
             f"Expected vocabulary_target_ids validation error, got: {errors}",
         )
 
+    def test_vocab_target_ids_rejects_non_positive_or_bool_values(self):
+        for invalid in ([0], [-5], [True]):
+            with self.subTest(invalid=invalid):
+                quest = self._minimal_valid_quest()
+                quest["episodes"][0]["vocabulary_target_ids"] = invalid
+                errors = validate_quest_content(quest)
+                self.assertTrue(
+                    any("positive integers" in err for err in errors),
+                    f"Expected positive integer validation error, got: {errors}",
+                )
+
+    def test_legacy_vocabulary_targets_field_is_rejected(self):
+        quest = self._minimal_valid_quest()
+        quest["episodes"][0]["vocabulary_targets"] = ["garden"]
+        errors = validate_quest_content(quest)
+        self.assertTrue(
+            any("vocabulary_targets is no longer supported" in err for err in errors),
+            f"Expected legacy vocabulary_targets validation error, got: {errors}",
+        )
+
     def test_cloze_requires_sentence_id(self):
         quest = self._minimal_valid_quest()
         quest["episodes"][0]["quiz"]["questions"] = [
@@ -282,6 +326,18 @@ class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
         self.assertTrue(
             any("story_sentences" in err and "id" in err for err in errors),
             f"Expected story sentence id validation error, got: {errors}",
+        )
+
+    def test_story_sentence_requires_male_and_female_variants(self):
+        quest = self._minimal_valid_quest()
+        quest["episodes"][0]["story_sentences"][0] = {
+            "id": "s1",
+            "neutral": "Story.",
+        }
+        errors = validate_quest_content(quest)
+        self.assertTrue(
+            any("male and female" in err for err in errors),
+            f"Expected gender variant validation error, got: {errors}",
         )
 
     def test_cloze_sentence_id_must_exist(self):

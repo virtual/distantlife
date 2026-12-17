@@ -1,0 +1,554 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "counting-cerberus-01-ep1",
+  "title": {
+    "en": "A trip to the gate",
+    "he": "טיול לשער"
+  },
+  "storyline_en": "One day, {{pet_name}} goes out into the yard and wants to reach the gate. On the way, he sees one ball. Then, he sees two trees. Near the trees, there are three flowers. He keeps walking and sees four cats. Near the gate, there are five balls. {{pet_name}} counts all the things he sees. Now he knows how to count from one to five! Cerberus reaches the gate and is very happy.",
+  "characters": [
+    {
+      "name": "{{pet_name}}",
+      "role": "pet"
+    },
+    {
+      "name": "cats",
+      "role": "supporting",
+      "gender": "male"
+    }
+  ],
+  "targets": [
+    {
+      "sense_id": 495
+    },
+    {
+      "sense_id": 496
+    },
+    {
+      "sense_id": 497
+    },
+    {
+      "sense_id": 498
+    },
+    {
+      "sense_id": 499
+    },
+    {
+      "sense_id": 494
+    },
+    {
+      "sense_id": 476,
+      "sentence_key": "s8"
+    },
+    {
+      "sense_id": 480
+    }
+  ],
+  "sentences": [
+    {
+      "key": "s1",
+      "variants": {
+        "en": {
+          "male": "{{pet_name}} goes out into the yard.",
+          "female": "{{pet_name}} goes out into the yard."
+        },
+        "he": {
+          "male": "{{pet_name}} יוצא לחצר.",
+          "female": "{{pet_name}} יוצאת לחצר."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s2",
+      "variants": {
+        "en": {
+          "male": "He sees one ball.",
+          "female": "She sees one ball."
+        },
+        "he": {
+          "male": "הוא רואה כדור אחד.",
+          "female": "היא רואה כדור אחד."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s3",
+      "variants": {
+        "en": {
+          "male": "Then he sees two trees.",
+          "female": "Then she sees two trees."
+        },
+        "he": {
+          "male": "אז הוא רואה שני עצים.",
+          "female": "אז היא רואה שני עצים."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s4",
+      "variants": {
+        "en": {
+          "male": "Near the trees, there are three flowers.",
+          "female": "Near the trees, there are three flowers."
+        },
+        "he": {
+          "male": "בקרבת העצים יש שלושה פרחים.",
+          "female": "בקרבת העצים יש שלושה פרחים."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s5",
+      "variants": {
+        "en": {
+          "male": "He keeps walking and sees four cats.",
+          "female": "She keeps walking and sees four cats."
+        },
+        "he": {
+          "male": "הוא ממשיך ללכת ורואה ארבעה חתולים.",
+          "female": "היא ממשיכה ללכת ורואה ארבעה חתולים."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s6",
+      "variants": {
+        "en": {
+          "male": "Near the gate, there are five balls.",
+          "female": "Near the gate, there are five balls."
+        },
+        "he": {
+          "male": "בקרבת השער יש חמישה כדורים.",
+          "female": "בקרבת השער יש חמישה כדורים."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s7",
+      "variants": {
+        "en": {
+          "male": "He counts all the things he sees.",
+          "female": "She counts all the things she sees."
+        },
+        "he": {
+          "male": "הוא סופר את כל הדברים שהוא רואה.",
+          "female": "היא סופרת את כל הדברים שהיא רואה."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s8",
+      "variants": {
+        "en": {
+          "male": "{{pet_name}} learns to count from one to five.",
+          "female": "{{pet_name}} learns to count from one to five."
+        },
+        "he": {
+          "male": "{{pet_name}} לומד לספור מאחד לחמישה.",
+          "female": "{{pet_name}} לומדת לספור מאחד לחמישה."
+        }
+      },
+      "hebrew_stale": false
+    }
+  ],
+  "quizzes": {
+    "en": {
+      "questions": [
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "{{pet_name}} goes out into the ____.",
+            "female": "{{pet_name}} goes out into the ____."
+          },
+          "answer": "yard",
+          "accepted_answers": [
+            "yard"
+          ],
+          "options": [
+            "yard",
+            "gate",
+            "tree",
+            "flower"
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "What does {{pet_name}} see in the yard?",
+          "options": [
+            "one ball",
+            "two trees",
+            "three flowers",
+            "four cats"
+          ],
+          "answer": "one ball"
+        },
+        {
+          "type": "definition",
+          "prompt": "Which word means \"one\"?",
+          "options": [
+            "אחת",
+            "שני",
+            "שלוש",
+            "ארבע"
+          ],
+          "answer": "אחת"
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "How many trees does {{pet_name}} see?",
+          "options": [
+            "one",
+            "two",
+            "three",
+            "four"
+          ],
+          "answer": "two"
+        },
+        {
+          "type": "definition",
+          "prompt": "Which word means \"two\"?",
+          "options": [
+            "אחת",
+            "שני",
+            "שלוש",
+            "ארבע"
+          ],
+          "answer": "שני"
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s4",
+          "prompt": {
+            "male": "Near the trees, there are ____ flowers.",
+            "female": "Near the trees, there are ____ flowers."
+          },
+          "answer": "three",
+          "accepted_answers": [
+            "three"
+          ],
+          "options": [
+            "three",
+            "four",
+            "five",
+            "one"
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "How many flowers are near the trees?",
+          "options": [
+            "three",
+            "four",
+            "five",
+            "one"
+          ],
+          "answer": "three"
+        },
+        {
+          "type": "definition",
+          "prompt": "Which word means \"three\"?",
+          "options": [
+            "אחת",
+            "שני",
+            "שלוש",
+            "ארבע"
+          ],
+          "answer": "שלוש"
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s5",
+          "prompt": {
+            "male": "He keeps walking and sees ____ cats.",
+            "female": "She keeps walking and sees ____ cats."
+          },
+          "answer": "four",
+          "accepted_answers": [
+            "four"
+          ],
+          "options": [
+            "four",
+            "five",
+            "three",
+            "two"
+          ]
+        },
+        {
+          "type": "count_sequence",
+          "prompt": "Choose the correct order.",
+          "options": [
+            [
+              "{{pet_name}} goes out into the yard.",
+              "He sees one ball.",
+              "Then he sees two trees.",
+              "Near the trees, there are three flowers."
+            ],
+            [
+              "He sees one ball.",
+              "Then he sees two trees.",
+              "Near the trees, there are three flowers.",
+              "{{pet_name}} goes out into the yard."
+            ],
+            [
+              "Near the trees, there are three flowers.",
+              "Then he sees two trees.",
+              "He sees one ball.",
+              "{{pet_name}} goes out into the yard."
+            ]
+          ],
+          "answer": [
+            "{{pet_name}} goes out into the yard.",
+            "He sees one ball.",
+            "Then he sees two trees.",
+            "Near the trees, there are three flowers."
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "Put the words in order.",
+          "items": [
+            "yard",
+            "the",
+            "into",
+            "out",
+            "goes",
+            "{{pet_name}}"
+          ],
+          "correct_order": [
+            6,
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        }
+      ],
+      "sentence_building_steps": 3
+    },
+    "he": {
+      "questions": [
+        {
+          "type": "cloze",
+          "sentence_id": "s2",
+          "prompt": {
+            "male": "הוא רואה ____ אחד.",
+            "female": "היא רואה ____ אחד."
+          },
+          "answer": "כדור",
+          "accepted_answers": [
+            "כדור"
+          ],
+          "options": [
+            "עץ",
+            "חתול",
+            "כדור",
+            "פרח"
+          ]
+        },
+        {
+          "type": "count_sequence",
+          "prompt": "בחרו את הסדר הנכון.",
+          "options": [
+            [
+              "{{pet_name}} יוצא לחצר.",
+              "הוא רואה כדור אחד.",
+              "אז הוא רואה שני עצים.",
+              "בקרבת העצים יש שלושה פרחים."
+            ],
+            [
+              "הוא רואה כדור אחד.",
+              "אז הוא רואה שני עצים.",
+              "בקרבת העצים יש שלושה פרחים.",
+              "{{pet_name}} יוצא לחצר."
+            ],
+            [
+              "בקרבת העצים יש שלושה פרחים.",
+              "אז הוא רואה שני עצים.",
+              "הוא רואה כדור אחד.",
+              "{{pet_name}} יוצא לחצר."
+            ]
+          ],
+          "answer": [
+            "{{pet_name}} יוצא לחצר.",
+            "הוא רואה כדור אחד.",
+            "אז הוא רואה שני עצים.",
+            "בקרבת העצים יש שלושה פרחים."
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "לחצר",
+            "יוצא",
+            "{{pet_name}}"
+          ],
+          "correct_order": [
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "definition",
+          "prompt": "איזו מילה פירושה \"אחד\"?",
+          "options": [
+            "one",
+            "two",
+            "three",
+            "four"
+          ],
+          "answer": "one"
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s3",
+          "prompt": {
+            "male": "אז הוא ____ שני עצים.",
+            "female": "אז היא ____ שני עצים."
+          },
+          "answer": "רואה",
+          "accepted_answers": [
+            "רואה"
+          ],
+          "options": [
+            "רואה",
+            "לחצר",
+            "כדור",
+            "אחד"
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s4",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "פרחים",
+            "שלושה",
+            "יש",
+            "העצים",
+            "בקרבת"
+          ],
+          "correct_order": [
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s5",
+          "prompt": {
+            "male": "הוא ממשיך ____ ורואה ארבעה חתולים.",
+            "female": "היא ממשיכה ____ ורואה ארבעה חתולים."
+          },
+          "answer": "ללכת",
+          "accepted_answers": [
+            "ללכת"
+          ],
+          "options": [
+            "ללכת",
+            "לחצר",
+            "רואה",
+            "כדור"
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s6",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "כדורים",
+            "חמישה",
+            "יש",
+            "השער",
+            "בקרבת"
+          ],
+          "correct_order": [
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s7",
+          "prompt": {
+            "male": "הוא סופר את כל ____ שהוא רואה.",
+            "female": "היא סופרת את כל ____ שהיא רואה."
+          },
+          "answer": "הדברים",
+          "accepted_answers": [
+            "הדברים"
+          ],
+          "options": [
+            "הדברים",
+            "לחצר",
+            "רואה",
+            "כדור"
+          ]
+        }
+      ],
+      "sentence_building_steps": 3
+    }
+  },
+  "review": {
+    "english": "approved",
+    "hebrew": "approved",
+    "quiz": {
+      "en": "approved",
+      "he": "approved"
+    }
+  },
+  "generation": {
+    "model": "qwen3:8b",
+    "prompt_version": "english-v1",
+    "generated_at": "2026-12-15T22:36:44Z",
+    "temperature": 0.2,
+    "seed": 42,
+    "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+  },
+  "hebrew_generation": {
+    "model": "aya-expanse:8b",
+    "prompt_version": "hebrew-v1",
+    "generated_at": "2026-12-15T22:37:51Z",
+    "temperature": 0.2,
+    "seed": 42,
+    "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e"
+  },
+  "quiz_generation": {
+    "en": {
+      "model": "qwen3:8b",
+      "prompt_version": "quiz-v3",
+      "generated_at": "2026-12-15T22:41:14Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "source_digest": "a5558aa6fc5164992e4aff5532f385ade776290cfc666ae70136ea56ec63c6a7"
+    },
+    "he": {
+      "model": "aya-expanse:8b",
+      "prompt_version": "quiz-v3",
+      "generated_at": "2026-12-15T22:41:42Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",
+      "source_digest": "95d2ecc5f44d843eb24399060fe7d0a06fc6c1f774fda7002a36846b01ab04e0"
+    }
+  }
+}

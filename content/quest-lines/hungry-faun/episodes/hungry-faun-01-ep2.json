@@ -1,0 +1,544 @@
+{
+  "schema_version": "1.0.0",
+  "episode_id": "hungry-faun-01-ep2",
+  "title": {
+    "en": "The First Harvest",
+    "he": "הקציר הראשון"
+  },
+  "storyline_en": "After a few days, {{pet_name}} returned to the garden. He saw a small green leaf and a big orange carrot. He started to pull the carrot from the soil and wash it. Then he started to cook a pot of carrot soup. He started to share the soup with his friends. The soup was hot and very good.",
+  "characters": [
+    {
+      "name": "{{pet_name}}",
+      "role": "pet"
+    }
+  ],
+  "targets": [
+    {
+      "sense_id": 118
+    },
+    {
+      "sense_id": 122
+    },
+    {
+      "sense_id": 485
+    },
+    {
+      "sense_id": 486
+    },
+    {
+      "sense_id": 487
+    },
+    {
+      "sense_id": 130
+    },
+    {
+      "sense_id": 488
+    },
+    {
+      "sense_id": 134
+    }
+  ],
+  "sentences": [
+    {
+      "key": "s1",
+      "variants": {
+        "en": {
+          "male": "After a few days, {{pet_name}} returned to the garden.",
+          "female": "After a few days, {{pet_name}} returned to the garden."
+        },
+        "he": {
+          "male": "אחרי כמה ימים, {{pet_name}} חזר לגן.",
+          "female": "אחרי כמה ימים, {{pet_name}} חזרה לגן."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s2",
+      "variants": {
+        "en": {
+          "male": "He saw a small green leaf and a big orange carrot.",
+          "female": "She saw a small green leaf and a big orange carrot."
+        },
+        "he": {
+          "male": "הוא ראה עלה ירוק קטן וגזר כתום גדול.",
+          "female": "היא ראתה עלה ירוק קטן וגזר כתום גדול."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s3",
+      "variants": {
+        "en": {
+          "male": "He started to pull the carrot from the soil and wash it.",
+          "female": "She started to pull the carrot from the soil and wash it."
+        },
+        "he": {
+          "male": "הוא החל לשלף את הגזר מהאדמה ולשטף אותו.",
+          "female": "היא החלה לשלף את הגזר מהאדמה ולשטף אותו."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s4",
+      "variants": {
+        "en": {
+          "male": "Then he started to cook a pot of carrot soup.",
+          "female": "Then she started to cook a pot of carrot soup."
+        },
+        "he": {
+          "male": "אז הוא החל לבשל סיר מרק גזר.",
+          "female": "אז היא החלה לבשל סיר מרק גזר."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s5",
+      "variants": {
+        "en": {
+          "male": "He started to share the soup with his friends.",
+          "female": "She started to share the soup with her friends."
+        },
+        "he": {
+          "male": "הוא החל לחלק את המרק עם חבריו.",
+          "female": "היא החלה לחלק את המרק עם חבריה."
+        }
+      },
+      "hebrew_stale": false
+    },
+    {
+      "key": "s6",
+      "variants": {
+        "en": {
+          "male": "The soup was hot and very good.",
+          "female": "The soup was hot and very good."
+        },
+        "he": {
+          "male": "המרק היה חם וטוב מאוד.",
+          "female": "המרק היה חם וטוב מאוד."
+        }
+      },
+      "hebrew_stale": false
+    }
+  ],
+  "quizzes": {
+    "en": {
+      "questions": [
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "After a few days, {{pet_name}} returned to the ____.",
+            "female": "After a few days, {{pet_name}} returned to the ____."
+          },
+          "answer": "garden",
+          "accepted_answers": [
+            "garden"
+          ],
+          "options": [
+            "garden",
+            "soil",
+            "carrot",
+            "soup"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s2",
+          "prompt": {
+            "male": "He saw a small green ____ and a big orange carrot.",
+            "female": "She saw a small green ____ and a big orange carrot."
+          },
+          "answer": "leaf",
+          "accepted_answers": [
+            "leaf"
+          ],
+          "options": [
+            "leaf",
+            "soil",
+            "carrot",
+            "soup"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s3",
+          "prompt": {
+            "male": "He started to ____ the carrot from the soil and wash it.",
+            "female": "She started to ____ the carrot from the soil and wash it."
+          },
+          "answer": "pull",
+          "accepted_answers": [
+            "pull"
+          ],
+          "options": [
+            "pull",
+            "wash",
+            "cook",
+            "share"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s4",
+          "prompt": {
+            "male": "Then he started to cook a pot of ____ soup.",
+            "female": "Then she started to cook a pot of ____ soup."
+          },
+          "answer": "carrot",
+          "accepted_answers": [
+            "carrot"
+          ],
+          "options": [
+            "carrot",
+            "soup",
+            "leaf",
+            "soil"
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s5",
+          "prompt": {
+            "male": "He started to ____ the soup with his friends.",
+            "female": "She started to ____ the soup with her friends."
+          },
+          "answer": "share",
+          "accepted_answers": [
+            "share"
+          ],
+          "options": [
+            "share",
+            "cook",
+            "pull",
+            "wash"
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "What did the Faun see in the garden?",
+          "options": [
+            "a leaf and a carrot",
+            "a leaf and a soup",
+            "a carrot and a friend",
+            "a soup and a leaf"
+          ],
+          "answer": "a leaf and a carrot"
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "What did the Faun do first with the carrot?",
+          "options": [
+            "he cooked it",
+            "he pulled it",
+            "he shared it",
+            "he washed it"
+          ],
+          "answer": "he pulled it"
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "What did the Faun make with the carrot?",
+          "options": [
+            "a soup",
+            "a leaf",
+            "a friend",
+            "a garden"
+          ],
+          "answer": "a soup"
+        },
+        {
+          "type": "definition",
+          "prompt": "Which word means \"leaf\"?",
+          "options": [
+            "עלה",
+            "גזר",
+            "זרע",
+            "אדמה"
+          ],
+          "answer": "עלה"
+        },
+        {
+          "type": "count_sequence",
+          "prompt": "Choose the correct order.",
+          "options": [
+            [
+              "After a few days, {{pet_name}} returned to the garden.",
+              "He saw a small green leaf and a big orange carrot.",
+              "He started to pull the carrot from the soil and wash it.",
+              "Then he started to cook a pot of carrot soup."
+            ],
+            [
+              "He saw a small green leaf and a big orange carrot.",
+              "He started to pull the carrot from the soil and wash it.",
+              "Then he started to cook a pot of carrot soup.",
+              "After a few days, {{pet_name}} returned to the garden."
+            ],
+            [
+              "Then he started to cook a pot of carrot soup.",
+              "He started to pull the carrot from the soil and wash it.",
+              "He saw a small green leaf and a big orange carrot.",
+              "After a few days, {{pet_name}} returned to the garden."
+            ]
+          ],
+          "answer": [
+            "After a few days, {{pet_name}} returned to the garden.",
+            "He saw a small green leaf and a big orange carrot.",
+            "He started to pull the carrot from the soil and wash it.",
+            "Then he started to cook a pot of carrot soup."
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "Put the words in order.",
+          "items": [
+            "returned",
+            "{{pet_name}}",
+            "days",
+            "few",
+            "a",
+            "After"
+          ],
+          "correct_order": [
+            6,
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        }
+      ],
+      "sentence_building_steps": 4
+    },
+    "he": {
+      "questions": [
+        {
+          "type": "cloze",
+          "sentence_id": "s1",
+          "prompt": {
+            "male": "אחרי ____ ימים, {{pet_name}} חזר לגן.",
+            "female": "אחרי ____ ימים, {{pet_name}} חזרה לגן."
+          },
+          "answer": "כמה",
+          "accepted_answers": [
+            "כמה"
+          ],
+          "options": [
+            "כמה",
+            "שלושה",
+            "שבעה",
+            "מעט"
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "prompt": "מה הצבע של הגזר?",
+          "options": [
+            "ירוק",
+            "כתום",
+            "אדום",
+            "צהוב"
+          ],
+          "answer": "כתום"
+        },
+        {
+          "type": "definition",
+          "prompt": "איזו מילה פירושה 'גזר'?",
+          "options": [
+            "carrot",
+            "leaf",
+            "seed",
+            "apple"
+          ],
+          "answer": "carrot"
+        },
+        {
+          "type": "count_sequence",
+          "prompt": "בחרו את הסדר הנכון.",
+          "options": [
+            [
+              "אחרי כמה ימים, {{pet_name}} חזר לגן.",
+              "הוא ראה עלה ירוק קטן וגזר כתום גדול.",
+              "הוא החל לשלף את הגזר מהאדמה ולשטף אותו.",
+              "אז הוא החל לבשל סיר מרק גזר."
+            ],
+            [
+              "הוא ראה עלה ירוק קטן וגזר כתום גדול.",
+              "הוא החל לשלף את הגזר מהאדמה ולשטף אותו.",
+              "אז הוא החל לבשל סיר מרק גזר.",
+              "אחרי כמה ימים, {{pet_name}} חזר לגן."
+            ],
+            [
+              "אז הוא החל לבשל סיר מרק גזר.",
+              "הוא החל לשלף את הגזר מהאדמה ולשטף אותו.",
+              "הוא ראה עלה ירוק קטן וגזר כתום גדול.",
+              "אחרי כמה ימים, {{pet_name}} חזר לגן."
+            ]
+          ],
+          "answer": [
+            "אחרי כמה ימים, {{pet_name}} חזר לגן.",
+            "הוא ראה עלה ירוק קטן וגזר כתום גדול.",
+            "הוא החל לשלף את הגזר מהאדמה ולשטף אותו.",
+            "אז הוא החל לבשל סיר מרק גזר."
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s1",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "לגן",
+            "חזר",
+            "{{pet_name}}",
+            "ימים",
+            "כמה",
+            "אחרי"
+          ],
+          "correct_order": [
+            6,
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s2",
+          "prompt": {
+            "male": "הוא ראה ____ ירוק קטן וגזר כתום גדול.",
+            "female": "היא ראתה ____ ירוק קטן וגזר כתום גדול."
+          },
+          "answer": "עלה",
+          "accepted_answers": [
+            "עלה"
+          ],
+          "options": [
+            "עלה",
+            "גזר",
+            "פרח",
+            "עץ"
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s3",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "מהאדמה",
+            "הגזר",
+            "את",
+            "לשלף",
+            "החל",
+            "הוא"
+          ],
+          "correct_order": [
+            6,
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s4",
+          "prompt": {
+            "male": "אז הוא החל ____ סיר מרק גזר.",
+            "female": "אז היא החלה ____ סיר מרק גזר."
+          },
+          "answer": "לבשל",
+          "accepted_answers": [
+            "לבשל"
+          ],
+          "options": [
+            "לבשל",
+            "לשלף",
+            "לשטף",
+            "לחלק"
+          ]
+        },
+        {
+          "type": "reorder",
+          "sentence_id": "s5",
+          "prompt": "שימו את המילים לפי הסדר.",
+          "items": [
+            "עם",
+            "המרק",
+            "את",
+            "לחלק",
+            "החל",
+            "הוא"
+          ],
+          "correct_order": [
+            6,
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "type": "cloze",
+          "sentence_id": "s6",
+          "prompt": {
+            "male": "____ היה חם וטוב מאוד.",
+            "female": "____ היה חם וטוב מאוד."
+          },
+          "answer": "המרק",
+          "accepted_answers": [
+            "המרק"
+          ],
+          "options": [
+            "המרק",
+            "הגזר",
+            "העלה",
+            "הסל"
+          ]
+        }
+      ],
+      "sentence_building_steps": 4
+    }
+  },
+  "review": {
+    "english": "approved",
+    "hebrew": "approved",
+    "quiz": {
+      "en": "approved",
+      "he": "approved"
+    }
+  },
+  "generation": {
+    "model": "legacy-migration",
+    "prompt_version": "legacy-migration-v1",
+    "generated_at": "2026-05-19T19:03:23.791902"
+  },
+  "quiz_generation": {
+    "en": {
+      "model": "qwen3:8b",
+      "prompt_version": "quiz-v3",
+      "generated_at": "2026-12-16T21:06:16Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "source_digest": "6cbed53dd4b70bc7258b1b7c58acbe8fa21b605ec508cb9bd2440b8c440a640d"
+    },
+    "he": {
+      "model": "aya-expanse:8b",
+      "prompt_version": "quiz-v3",
+      "generated_at": "2026-12-16T21:06:50Z",
+      "temperature": 0.2,
+      "seed": 42,
+      "model_digest": "65f986688a01b456158c57b042bc48afcb85d060646a82d491d1c0a01375b10e",
+      "source_digest": "49d4f9a680ab6defa378b7fa0351af07d2a3ec41e34a4c3809e7c409ba677167"
+    }
+  }
+}

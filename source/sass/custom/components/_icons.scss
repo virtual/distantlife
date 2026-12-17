@@ -2,6 +2,11 @@
 
 // icons
 
+
+.icon-md {
+  font-size: $theme-font-size-base;
+}
+
 .icon-xxl {
   font-size: 60px;
 }
@@ -9,7 +14,7 @@
 .badge {
   padding: 5px 6px;
   border-radius: 12px;
-  background-color: $alert-success;
+  background-color: $color-blue-lighter;
   color: $theme-primary;
   font-size: 12px;
   display: inline-block;
@@ -19,12 +24,16 @@
   margin-right: $gutter * .25;
   bottom: 1px;
   position: relative;
+  text-transform: none;
+  font-weight: $theme-body-font-weight-bold;
 }
-.badge-success {
+.badge-success,
+.badge-approved {
   background-color: $alert-success;
   color: $theme-primary;
 }
-.badge-warning {
+.badge-warning,
+.badge-stale {
   background-color: $alert-warning;
   color: $theme-primary;
 }
@@ -32,7 +41,9 @@
   background-color: $alert-danger;
   color: $theme-primary;
 }
-.badge-info {
+.badge-info,
+.badge-reviewed,
+.badge-generated {
   background-color: $alert-info;
   color: $theme-primary;
 }

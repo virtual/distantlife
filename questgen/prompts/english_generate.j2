@@ -1,0 +1,35 @@
+You are writing the English draft for one episode of a children's Hebrew-learning quest.
+
+Quest line: {{ line_title }} ({{ quest_line_id }})
+Theme: {{ theme }}
+Level: {{ level }}
+
+Storyline:
+{{ storyline }}
+
+Characters:
+{% for character in characters -%}
+- {{ character.name }} ({{ character.role }}{% if character.gender %}, {{ character.gender }}{% endif %})
+{% else -%}
+- {{ pet_token }} (pet)
+{% endfor %}
+Target vocabulary:
+{% for target in targets -%}
+- sense {{ target.sense_id }}: {{ target.english }}{% if target.hebrew %} (Hebrew: {{ target.hebrew }}){% endif %}{% if target.sentence_key %} — must appear in sentence {{ target.slot }} ({{ target.sentence_key }}){% endif %}
+{% else -%}
+- (none)
+{% endfor %}
+Rules:
+- Write {{ min_sentences }} to {{ max_sentences }} sentences that tell the storyline in order.
+- Use short A2 English: simple present or simple past, {{ max_words }} words or fewer per sentence.
+- The pet is written as the literal token {{ pet_token }} when the pet is named. Keep the token exactly as written in both variants.
+- Only the pet's pronouns, verbs, and possessives change between the male and female variant.
+- Supporting characters keep the gender shown above. Never swap pronouns for a supporting character.
+- If a sentence does not refer to the pet, the male and female variants may be identical.
+- Use every target word or a simple inflection of it.
+- Do not add a title, explanation, or markdown.
+{% if existing_keys -%}
+- Keep this sentence order and reuse these keys: {{ existing_keys|join(", ") }}. The first returned sentence is {{ existing_keys[0] }}.
+{% endif %}
+Return a JSON object with this shape:
+{"sentences": [{"male": "...", "female": "...", "targets": [sense_id]}]}

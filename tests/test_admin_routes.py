@@ -1,8 +1,6 @@
 import io
 import unittest
 
-from werkzeug.security import generate_password_hash
-
 import tests.support  # noqa: F401  (must run before application import)
 from application import app
 from connections import get_db_connection
@@ -34,7 +32,7 @@ class AdminRouteTestCase(unittest.TestCase):
                 INSERT INTO users(username, password, created_at, preferred_lang, learning_lang, roles)
                 VALUES (?, ?, CURRENT_TIMESTAMP, ?, ?, ?)
                 """,
-                (username, generate_password_hash("ValidPassword123!"), 1, 2, int(role)),
+                (username, tests.support.PASSWORD_HASH, 1, 2, int(role)),
             )
         ).lastrowid
         self.db.commit()
@@ -482,6 +480,108 @@ class AdminRouteTestCase(unittest.TestCase):
         body = response.get_data(as_text=True)
         self.assertIn("admin-duplicate-panel", body)
         self.assertIn("admin-vocabulary-duplicates.js", body)
+
+    def test_admin_vocabulary_create_prefills_translation_link(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix()
+        source_id = self._create_temp_lemma(suffix, language_id=2, value_prefix="link-src")
+        try:
+            response = self.client.get(
+                "/admin/vocabulary/create/",
+                query_string={
+                    "link_lemma_id": str(source_id),
+                    "language_id": "1",
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+            body = response.get_data(as_text=True)
+            self.assertIn('name="link_lemma_id"', body)
+            self.assertIn("linked automatically", body)
+            self.assertIn('value="1" selected="selected"', body)
+        finally:
+            self._delete_temp_lemma(source_id)
+
+    def test_admin_vocabulary_create_links_new_translation(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix().lower()
+        noun_id = self._get_word_type_id("noun")
+        source_id = self._create_temp_lemma(
+            suffix,
+            language_id=1,
+            pos_id=noun_id,
+            value_prefix="link-src",
+        )
+        new_id = None
+        try:
+            response = self.client.post(
+                "/admin/vocabulary/create/",
+                data={
+                    "lemma_value": f"linked-{suffix}",
+                    "vocalization": "",
+                    "definition": "",
+                    "language_id": "2",
+                    "pos_id": str(noun_id),
+                    "link_lemma_id": str(source_id),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+            location = response.headers.get("Location", "")
+            self.assertIn(f"/admin/vocabulary/edit/{source_id}/", location)
+
+            row = self.db.execute(
+                "SELECT lemma_id FROM lemma_form WHERE value = ? LIMIT 1",
+                (f"linked-{suffix}",),
+            ).fetchone()
+            self.assertIsNotNone(row)
+            new_id = int(row["lemma_id"])
+            self.assertEqual(
+                2,
+                self._translation_link_count(
+                    self._primary_sense_id(source_id),
+                    self._primary_sense_id(new_id),
+                ),
+            )
+        finally:
+            if new_id is not None:
+                self._delete_temp_lemma(new_id)
+            self._delete_temp_lemma(source_id)
+
+    def test_admin_vocabulary_create_link_requires_other_language(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        suffix = self._suffix().lower()
+        noun_id = self._get_word_type_id("noun")
+        source_id = self._create_temp_lemma(
+            suffix,
+            language_id=1,
+            pos_id=noun_id,
+            value_prefix="link-src",
+        )
+        try:
+            response = self.client.post(
+                "/admin/vocabulary/create/",
+                data={
+                    "lemma_value": f"same-lang-{suffix}",
+                    "vocalization": "",
+                    "definition": "",
+                    "language_id": "1",
+                    "pos_id": str(noun_id),
+                    "link_lemma_id": str(source_id),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("different language", response.get_data(as_text=True))
+            count = self.db.execute(
+                "SELECT COUNT(*) AS count FROM lemma_form WHERE value = ?",
+                (f"same-lang-{suffix}",),
+            ).fetchone()["count"]
+            self.assertEqual(0, int(count))
+        finally:
+            self._delete_temp_lemma(source_id)
 
     def test_admin_vocabulary_create_blocks_exact_duplicate(self):
         self._login_as(self.admin_id, self.admin_username)
@@ -962,6 +1062,58 @@ class AdminRouteTestCase(unittest.TestCase):
         finally:
             self._delete_temp_lemma(lemma_en)
             self._delete_temp_lemma(lemma_he)
+
+    def test_edit_word_redirects_canonical_sense_id_only(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        lemma_id = self._create_temp_lemma(
+            self._suffix(), language_id=1, value_prefix="sense-redirect"
+        )
+        try:
+            sense_id = self._primary_sense_id(lemma_id)
+
+            response = self.client.get(f"/edit/word/?sense_id={sense_id}", follow_redirects=False)
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(
+                response.headers["Location"].endswith(f"/admin/vocabulary/edit/{lemma_id}/")
+            )
+
+            legacy_param = self.client.get(
+                f"/edit/word/?word_id={sense_id}", follow_redirects=False
+            )
+            self.assertEqual(legacy_param.status_code, 302)
+            self.assertTrue(legacy_param.headers["Location"].endswith("/admin/vocabulary/"))
+        finally:
+            self._delete_temp_lemma(lemma_id)
+
+    def test_delete_word_set_word_uses_canonical_sense_id(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        lemma_id = self._create_temp_lemma(self._suffix(), language_id=1, value_prefix="set-delete")
+        try:
+            sense_id = self._primary_sense_id(lemma_id)
+            self.db.execute(
+                "INSERT INTO set_item (word_set_id, sense_id) VALUES (?, ?)",
+                (self.word_set_id, sense_id),
+            )
+            self.db.commit()
+
+            response = self.client.post(
+                "/delete/word_set_word/",
+                data={
+                    "sense_id": str(sense_id),
+                    "word_set_id": str(self.word_set_id),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+            remaining = self.db.execute(
+                "SELECT COUNT(*) AS count FROM set_item WHERE word_set_id = ? AND sense_id = ?",
+                (self.word_set_id, sense_id),
+            ).fetchone()["count"]
+            self.assertEqual(0, int(remaining))
+        finally:
+            self._delete_temp_lemma(lemma_id)
 
 
 if __name__ == "__main__":

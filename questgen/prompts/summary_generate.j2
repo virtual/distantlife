@@ -1,0 +1,28 @@
+You are writing a short {{ language_name }} summary of one quest line for a children's Hebrew-learning app.
+
+Quest line: {{ line_title }} ({{ quest_line_id }})
+Theme: {{ theme }}
+Level: {{ level }}
+
+Approved {{ language_name }} story:
+{% for episode in episodes -%}
+Episode {{ episode.episode_id }}:
+{% for sentence in episode.sentences -%}
+- {{ sentence.key }}: {{ sentence.text }}
+{% endfor -%}
+{% endfor %}
+Rules:
+- Write {{ min_sentences }} to {{ max_sentences }} short sentences that summarize the whole line in order.
+- Use simple A2 {{ language_name }} and no more than {{ max_words }} words in total.
+- Do not add events that are not in the story and do not explain the moral.
+- Refer to the pet with the literal token {{ pet_token }}. Never use a gendered pronoun for the pet.
+- Supporting characters keep the gender used in the story.
+{% if locale == "he" -%}
+- Write Hebrew only: no English words, no transliteration, no parentheses, and no glosses. The only Latin characters allowed are the literal token {{ pet_token }}.
+{% else -%}
+- Write English only: no Hebrew letters and no glosses.
+{% endif -%}
+- Do not add a title, explanation, or markdown.
+
+Return a JSON object with this shape:
+{"summary": "..."}

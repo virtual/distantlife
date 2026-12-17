@@ -16,6 +16,12 @@ label {
   text-transform: $theme-label-text-transform;
 }
 
+textarea {
+  min-height: 100px;
+  font-size: $theme-font-size-base;
+  font-family: $theme-font-family;
+}
+
 .form-group {
   position: relative;
   &.has-danger {
@@ -35,6 +41,14 @@ label {
         font-style: italic;
       }
     }
+  }
+
+  textarea.code {
+    font-family: $theme-font-family-monospace;
+  }
+
+  textarea.wide {
+    width: 100%;
   }
 }
 
@@ -117,6 +131,10 @@ form + form {
 }
 fieldset {
   width: 100%;
+
+  + fieldset {
+    margin-top: $gutter * 2;
+  }
 }
 select {
   padding: $gutter * .25;
