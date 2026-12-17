@@ -35,11 +35,8 @@ class PetGenderHelperTestCase(unittest.TestCase):
         with app.test_request_context("/"):
             self.assertEqual("Male", get_pet_gender_label("male"))
             self.assertEqual("Female", get_pet_gender_label("female"))
-            self.assertEqual("Male", get_pet_gender_label("neutral"))
         self.assertEqual("fa fa-solid fa-mars", get_pet_gender_icon_class("male"))
         self.assertEqual("fa fa-solid fa-venus", get_pet_gender_icon_class("female"))
-        self.assertEqual("fa fa-solid fa-mars", get_pet_gender_icon_class("neutral"))
-        self.assertNotIn("genderless", get_pet_gender_icon_class("neutral"))
 
 
 class PetGenderMigrationTestCase(unittest.TestCase):

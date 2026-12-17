@@ -13,6 +13,7 @@ from questgen.cli import cli
 from questgen.content import load_bundle
 from questgen.store import read_json, write_json
 from questgen.testing import FakeLLMClient
+from tests.questgen_vocab_support import create_vocabulary_db
 from tests.test_questgen_quiz import EN_QUESTIONS, HE_QUESTIONS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -30,9 +31,11 @@ class QuizCliTestCase(unittest.TestCase):
         self.content_dir = self.root / "content"
         self.line_dir = self.content_dir / "quest-lines" / "garden-adventure"
         shutil.copytree(FIXTURE_LINE, self.line_dir)
+        self.db_path = create_vocabulary_db(self.root / "vocab.db")
         self.runner = CliRunner()
         self.env = {
             "QUESTGEN_CONTENT_DIR": str(self.content_dir),
+            "QUESTGEN_DB_PATH": str(self.db_path),
             "QUESTGEN_PROMPTS_DIR": str(REPO_ROOT / "questgen" / "prompts"),
         }
 
