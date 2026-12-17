@@ -20,6 +20,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from werkzeug.security import generate_password_hash
+
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "schema_current.sql"
 SEED_PATH = ROOT / "tests" / "fixtures" / "min_seed.sql"
@@ -90,8 +92,10 @@ def _cleanup() -> None:
 
 
 DB_PATH = _resolve_db_path()
+# Hash once per test process instead of once per created test user.
+PASSWORD_HASH = generate_password_hash("ValidPassword123!")
 _configure_environment(DB_PATH)
 _ensure_database(DB_PATH)
 atexit.register(_cleanup)
 
-__all__ = ["DB_PATH"]
+__all__ = ["DB_PATH", "PASSWORD_HASH"]

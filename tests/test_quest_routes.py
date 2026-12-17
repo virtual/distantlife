@@ -2,8 +2,6 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from werkzeug.security import generate_password_hash
-
 import tests.support  # noqa: F401  (must run before application import)
 from application import (
     _create_quiz_state,
@@ -45,7 +43,7 @@ class QuestRouteTestCase(unittest.TestCase):
                 INSERT INTO users(username, password, created_at, preferred_lang, learning_lang, roles)
                 VALUES (?, ?, CURRENT_TIMESTAMP, ?, ?, ?)
                 """,
-                (username, generate_password_hash("ValidPassword123!"), 1, 2, 1),
+                (username, tests.support.PASSWORD_HASH, 1, 2, 1),
             )
         ).lastrowid
         self.db.commit()

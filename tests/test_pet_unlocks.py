@@ -2,7 +2,6 @@ import unittest
 import uuid
 
 from flask import session
-from werkzeug.security import generate_password_hash
 
 import tests.support  # noqa: F401  (must run before application import)
 from application import app
@@ -41,7 +40,7 @@ class PetUnlockTestCase(unittest.TestCase):
                 INSERT INTO users(username, password, created_at, preferred_lang, learning_lang, roles)
                 VALUES (?, ?, CURRENT_TIMESTAMP, ?, ?, ?)
                 """,
-                (username, generate_password_hash("ValidPassword123!"), 1, 2, 1),
+                (username, tests.support.PASSWORD_HASH, 1, 2, 1),
             )
         ).lastrowid
         self.db.commit()
