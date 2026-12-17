@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "./macros.html" import progress_bar %}
 
 {% block title %}
 {{ _('ui.quests.quiz') }} - {{ quest_metadata.title }}
@@ -95,10 +96,8 @@
           {% else %}<span class="fad fa-ballot-check" aria-hidden="false" aria-label="Quiz question" title="Quiz question"></span> Select the right answer{% endif %}
        </h3> 
       </div>
-      <div class="quiz-progress-track" role="progressbar" aria-valuenow="{{ quiz_step.step_number }}" aria-valuemin="1" aria-valuemax="{{ quiz_state.total_steps }}" aria-valuetext="Quiz progress">
-        {% set progress_width = (((quiz_step.step_number - 1) / quiz_state.total_steps * 100) | round | int) if quiz_state.total_steps else 0 %}
-        <div class="quiz-progress-fill progress-width-{{ progress_width }}"></div>
-      </div>
+      {% set progress_width = (((quiz_step.step_number - 1) / quiz_state.total_steps * 100) | round | int) if quiz_state.total_steps else 0 %}
+      {{ progress_bar(progress_width, quiz_step.step_number ~ ' of ' ~ quiz_state.total_steps) }}
     </section>
 
     <section class="quiz-step card card-slim" dir="{{ language_dir() }}">

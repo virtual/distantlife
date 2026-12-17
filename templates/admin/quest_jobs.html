@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "macros.html" import csrf_field with context %}
+{% from "macros.html" import csrf_field, progress_bar with context %}
 {% set secondary_wide = True %}
 {% block title %}Admin — Generation jobs{% endblock %}
 {% block main %}
@@ -21,7 +21,7 @@
       <td>{{ job.kind }}{% if job.locale %} <span class="text-muted">{{ job.locale }}</span>{% endif %}</td>
       <td class="job-state">{{ job.state }}</td>
       <td>
-        <progress class="quest-admin-progress" value="{{ job.progress }}" max="100">{{ job.progress }}%</progress>
+        {{ progress_bar(job.progress) }}
         <span class="job-progress">{{ job.progress }}%</span>
       </td>
       <td>

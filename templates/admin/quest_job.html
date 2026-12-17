@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "macros.html" import csrf_field with context %}
+{% from "macros.html" import csrf_field, progress_bar with context %}
 {% set secondary_wide = True %}
 {% block title %}Admin — Job #{{ job.id }}{% endblock %}
 {% block main %}
@@ -10,7 +10,7 @@
 <section class="quest-admin-card" data-job-poll>
   <div data-job-id="{{ job.id }}" data-job-state="{{ job.state }}">
     <p>State: <strong class="job-state">{{ job.state }}</strong></p>
-    <progress class="quest-admin-progress" value="{{ job.progress }}" max="100">{{ job.progress }}%</progress>
+    {{ progress_bar(job.progress) }}
     <p><span class="job-progress">{{ job.progress }}%</span> · <span class="job-message">{{ job.message }}</span></p>
     {% if job.error %}<pre class="quest-admin-json job-error">{{ job.error }}</pre>{% endif %}
     <dl class="quest-admin-facts">

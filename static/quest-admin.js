@@ -18,6 +18,29 @@
   });
   var reloaded = false;
 
+  function setProgressBar(bar, value) {
+    if (!bar) {
+      return;
+    }
+    var percent = Math.round(Number(value) || 0);
+    percent = Math.max(0, Math.min(100, percent));
+    bar.setAttribute("aria-valuenow", String(percent));
+    var filled = bar.querySelector(".filled");
+    if (filled) {
+      var classes = Array.prototype.slice.call(filled.classList);
+      classes.forEach(function (className) {
+        if (className.indexOf("progress-width-") === 0) {
+          filled.classList.remove(className);
+        }
+      });
+      filled.classList.add("progress-width-" + percent);
+    }
+    var hidden = bar.querySelector(".sr-only");
+    if (hidden) {
+      hidden.textContent = percent + "%";
+    }
+  }
+
   function apply(job) {
     rows.forEach(function (row) {
       if (row.getAttribute("data-job-id") !== String(job.id)) {
@@ -32,10 +55,7 @@
       if (progress) {
         progress.textContent = job.progress + "%";
       }
-      var progressBar = row.querySelector("progress.quest-admin-progress");
-      if (progressBar) {
-        progressBar.value = job.progress;
-      }
+      setProgressBar(row.querySelector(".progressbar"), job.progress);
       var message = row.querySelector(".job-message");
       if (message) {
         message.textContent = job.message || "";

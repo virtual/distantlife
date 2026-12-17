@@ -334,6 +334,30 @@ class QuestRouteTestCase(unittest.TestCase):
             "data-order-builder" in body or "cloze-input" in body or "quiz-choice-group" in body
         )
 
+    def test_quiz_progress_uses_shared_progress_bar_macro(self):
+        self._login()
+        self._create_active_pet(pet_type=10, name="Bramble")
+
+        state = self._sentence_quiz_state()
+        second_step = dict(state["steps"][0])
+        second_step["source_index"] = 1
+        second_step["sentence_id"] = "s2"
+        second_step["sentence_text"] = "three four"
+        second_step["step_number"] = 2
+        state["steps"].append(second_step)
+        state["current_step"] = 1
+        with self.client.session_transaction() as sess:
+            sess["quiz_wizard:garden-adventure:garden-adventure-ep1"] = state
+
+        response = self.client.get("/quiz/garden-adventure/garden-adventure-ep1")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn('class="progressbar"', body)
+        self.assertIn("progress-width-50", body)
+        self.assertIn('aria-valuenow="50"', body)
+        self.assertNotIn("quiz-progress-track", body)
+        self.assertNotIn("quiz-progress-fill", body)
+
     def test_sentence_builder_tokenizer_strips_punctuation(self):
         self.assertEqual(
             _tokenize_sentence_text("Hello, world! The basket."),

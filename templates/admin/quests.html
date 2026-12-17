@@ -32,7 +32,6 @@
     <thead>
       <tr>
         <th>Line</th>
-        <th>Theme / level</th>
         <th>Episodes</th>
         <th>Approved</th>
         <th>Summary</th>
@@ -47,17 +46,16 @@
           <a href="{{ url_for('quest_admin.line_editor', line_id=row.line_id) }}">{{ row.title_en }}</a>
           <div class="text-muted">{{ row.line_id }}</div>
         </td>
-        <td>{{ row.theme or '—' }}<div class="text-muted">{{ row.level }}</div></td>
         <td>{{ row.episode_count }}</td>
         <td>
           EN {{ row.english_approved }}/{{ row.episode_count }}<br>
           HE {{ row.hebrew_approved }}/{{ row.episode_count }}<br>
           Quiz {{ row.quiz_approved }}/{{ row.episode_count }}
         </td>
-        <td><span class="quest-admin-badge">{{ row.summary_status }}</span></td>
+        <td><span class="badge">{{ row.summary_status }}</span></td>
         <td>
-          <span class="quest-admin-badge">{{ row.publish_status }}</span>
-          {% if row.has_errors %}<span class="quest-admin-badge quest-admin-badge-error">errors</span>{% endif %}
+          <span class="badge">{{ row.publish_status }}</span>
+          {% if row.has_errors %}<span class="badge badge-error">errors</span>{% endif %}
         </td>
         <td>
           <a href="{{ url_for('quest_admin.publish_screen', line_id=row.line_id) }}">Publish check</a>

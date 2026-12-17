@@ -779,6 +779,31 @@ class QuestAdminRouteTestCase(unittest.TestCase):
         status = self.client.get(f"/admin/quests/jobs/{job['id']}/")
         self.assertEqual(status.status_code, 200)
 
+    def test_job_pages_use_shared_progress_bar_macro(self):
+        self._login_admin()
+        self.client.post(
+            f"/admin/quests/{LINE_ID}/episodes/{EPISODE_ONE}/generate",
+            data={"kind": "english"},
+        )
+        job_id = self.db.execute(
+            "SELECT id FROM quest_generation_jobs ORDER BY id DESC LIMIT 1"
+        ).fetchone()["id"]
+        self.db.execute(
+            "UPDATE quest_generation_jobs SET progress = 40 WHERE id = ?",
+            (job_id,),
+        )
+        self.db.commit()
+
+        for path in ("/admin/quests/jobs/", f"/admin/quests/jobs/{job_id}/"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                body = response.get_data(as_text=True)
+                self.assertIn('class="progressbar"', body)
+                self.assertIn("progress-width-40", body)
+                self.assertIn('aria-valuenow="40"', body)
+                self.assertNotIn("quest-admin-progress", body)
+
     def test_cancel_job_updates_state(self):
         self._login_admin()
         self.client.post(
