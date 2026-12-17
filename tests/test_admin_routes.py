@@ -1065,6 +1065,66 @@ class AdminRouteTestCase(unittest.TestCase):
             self._delete_temp_lemma(lemma_en)
             self._delete_temp_lemma(lemma_he)
 
+    def test_edit_word_redirects_canonical_sense_id_only(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        lemma_id = self._create_temp_lemma(
+            self._suffix(), language_id=1, value_prefix="sense-redirect"
+        )
+        try:
+            sense_id = self._primary_sense_id(lemma_id)
+
+            response = self.client.get(
+                f"/edit/word/?sense_id={sense_id}", follow_redirects=False
+            )
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(
+                response.headers["Location"].endswith(
+                    f"/admin/vocabulary/edit/{lemma_id}/"
+                )
+            )
+
+            legacy_param = self.client.get(
+                f"/edit/word/?word_id={sense_id}", follow_redirects=False
+            )
+            self.assertEqual(legacy_param.status_code, 302)
+            self.assertTrue(
+                legacy_param.headers["Location"].endswith("/admin/vocabulary/")
+            )
+        finally:
+            self._delete_temp_lemma(lemma_id)
+
+    def test_delete_word_set_word_uses_canonical_sense_id(self):
+        self._login_as(self.admin_id, self.admin_username)
+
+        lemma_id = self._create_temp_lemma(
+            self._suffix(), language_id=1, value_prefix="set-delete"
+        )
+        try:
+            sense_id = self._primary_sense_id(lemma_id)
+            self.db.execute(
+                "INSERT INTO set_item (word_set_id, sense_id) VALUES (?, ?)",
+                (self.word_set_id, sense_id),
+            )
+            self.db.commit()
+
+            response = self.client.post(
+                "/delete/word_set_word/",
+                data={
+                    "sense_id": str(sense_id),
+                    "word_set_id": str(self.word_set_id),
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 302)
+            remaining = self.db.execute(
+                "SELECT COUNT(*) AS count FROM set_item WHERE word_set_id = ? AND sense_id = ?",
+                (self.word_set_id, sense_id),
+            ).fetchone()["count"]
+            self.assertEqual(0, int(remaining))
+        finally:
+            self._delete_temp_lemma(lemma_id)
+
 
 if __name__ == "__main__":
     unittest.main()

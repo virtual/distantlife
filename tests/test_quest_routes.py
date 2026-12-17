@@ -925,7 +925,6 @@ class QuestRouteTestCase(unittest.TestCase):
             "has_previous": True,
             "title": "Episode two",
             "story_sentences": ["This story is still locked."],
-            "vocabulary_targets": [],
         }
         with patch(
             "application.load_episode_from_quest",
@@ -960,7 +959,6 @@ class QuestRouteTestCase(unittest.TestCase):
             "title": "Episode two",
             "story_sentences": ["This story is still locked."],
             "quiz": {"questions": []},
-            "vocabulary_targets": [],
         }
         with patch(
             "application.load_episode_from_quest",
@@ -998,7 +996,6 @@ class QuestRouteTestCase(unittest.TestCase):
             "has_previous": True,
             "title": "Episode two",
             "story_sentences": ["The cooldown has finished."],
-            "vocabulary_targets": [],
         }
         with patch(
             "application.load_episode_from_quest",
@@ -1031,7 +1028,6 @@ class QuestRouteTestCase(unittest.TestCase):
             "next_episode_id": "garden-adventure-ep2",
             "title": "Episode one",
             "story_sentences": ["A completed story stays open."],
-            "vocabulary_targets": [],
         }
         with patch(
             "application.load_episode_from_quest",
@@ -1066,7 +1062,6 @@ class QuestRouteTestCase(unittest.TestCase):
             "has_previous": True,
             "title": "Episode two",
             "story_sentences": ["Admins can read ahead."],
-            "vocabulary_targets": [],
         }
         with patch(
             "application.load_episode_from_quest",

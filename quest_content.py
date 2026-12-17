@@ -201,66 +201,47 @@ def _first_translated_sense(db, sense_id, language_id):
     return int(translations[0]["sense_id"])
 
 
-def _resolve_vocabulary_target(db, target, learning_lang_id):
-    """Resolve a quest target to ``(sense_id, surface_text)``.
+def _coerce_vocabulary_target_id(target):
+    """Return a positive canonical sense ID from an authored target, or ``None``.
 
-    Numeric targets are canonical sense IDs; legacy word IDs and lemma IDs are
-    still accepted through ``resolve_canonical_sense_id``. Text targets are
-    matched against surface forms.
+    Runtime targets are canonical positive sense IDs stored in
+    ``vocabulary_target_ids``. Legacy word IDs, lemma IDs, and surface-text
+    targets are intentionally not resolved.
     """
-    from helpers import resolve_canonical_sense_id
-
+    if isinstance(target, bool):
+        return None
     if isinstance(target, int):
-        return resolve_canonical_sense_id(target), None
-    if isinstance(target, str) and target.strip().isdigit():
-        return resolve_canonical_sense_id(int(target.strip())), None
+        sense_id = target
+    elif isinstance(target, str) and target.strip().isdigit():
+        sense_id = int(target.strip())
+    else:
+        return None
+    return sense_id if sense_id > 0 else None
 
-    text = str(target or "").strip()
-    if not text:
-        return None, None
 
-    result = db.execute(
-        """
-        SELECT lf.lemma_id
-        FROM lemma_form lf
-        WHERE lf.language_id = ? AND LOWER(lf.value) = LOWER(?)
-        ORDER BY lf.is_primary DESC, lf.id ASC
-        LIMIT 1
-        """,
-        (int(learning_lang_id), text),
+def _resolve_vocabulary_target(db, target):
+    """Return the canonical sense ID when ``target`` exists in the database."""
+    sense_id = _coerce_vocabulary_target_id(target)
+    if sense_id is None:
+        return None
+
+    row = db.execute(
+        "SELECT id FROM sense WHERE id = ? LIMIT 1",
+        (sense_id,),
     ).fetchone()
-    if result is None:
-        result = db.execute(
-            """
-            SELECT lf.lemma_id
-            FROM lemma_form lf
-            WHERE LOWER(lf.value) = LOWER(?)
-            ORDER BY lf.is_primary DESC, lf.id ASC
-            LIMIT 1
-            """,
-            (text,),
-        ).fetchone()
-    if result is None:
-        return None, text
-
-    sense = db.execute(
-        "SELECT id FROM sense WHERE lemma_id = ? AND is_primary = 1 LIMIT 1",
-        (int(result["lemma_id"]),),
-    ).fetchone()
-    return (int(sense["id"]) if sense is not None else None), text
+    return int(row["id"]) if row is not None else None
 
 
 def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, preferred_lang_id):
     """
-    Get vocabulary targets with translations using the sense-based schema.
+    Get vocabulary targets with translations using canonical sense IDs.
 
-    Targets may be sense IDs (preferred), legacy word IDs, lemma IDs, or
-    surface text. Each target resolves to a sense, then maps into the
-    learner's language through ``sense_translation``. This makes content
-    authored from either language side resolve correctly in both directions.
+    Each target is a sense ID, which maps into the learner's language through
+    ``sense_translation`` so content authored from either language resolves in
+    both directions.
 
     Args:
-        vocabulary_targets: list of sense IDs or surface forms
+        vocabulary_targets: list of canonical sense IDs
         learning_lang_id: language ID of the learning language
         preferred_lang_id: language ID of the preferred (native) language
 
@@ -281,7 +262,12 @@ def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, prefe
     vocabulary_with_translations = []
 
     for target in vocabulary_targets:
-        sense_id, surface_text = _resolve_vocabulary_target(db, target, learning_lang_id)
+        target_id = _coerce_vocabulary_target_id(target)
+        if target_id is None:
+            logger.warning("Ignoring non-canonical vocabulary target %r", target)
+            continue
+
+        sense_id = _resolve_vocabulary_target(db, target_id)
         word = None
         translation = None
 
@@ -303,10 +289,6 @@ def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, prefe
                 if preferred_sense_id is not None:
                     translation = _form_for_sense(db, preferred_sense_id, preferred_lang_id)
 
-            if word is None and surface_text:
-                # Fall back to the authored surface form before showing an ID.
-                word = surface_text
-
             if word is None:
                 # Keep bad references visible instead of silently dropping them.
                 word = f"#{int(sense_id)}"
@@ -315,15 +297,17 @@ def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, prefe
                     target,
                     learning_lang_id,
                 )
-        elif surface_text:
-            word = surface_text
-
-        if word is None:
-            word = "?"
+        else:
+            # Keep missing canonical IDs visible instead of dropping content.
+            logger.warning(
+                "Vocabulary target sense %s does not exist in the database",
+                target_id,
+            )
+            word = f"#{target_id}"
 
         vocabulary_with_translations.append(
             {
-                "word": word,
+                "word": word if word is not None else "?",
                 "translation": translation or "?",
             }
         )
@@ -336,48 +320,6 @@ def get_vocabulary_with_translations(vocabulary_targets, learning_lang_id, prefe
         )
 
     return vocabulary_with_translations
-
-
-def _resolve_vocabulary_target_ids(vocabulary_targets, learning_lang_id):
-    """
-    Resolve vocabulary target IDs from a list of targets that may include lemma IDs or surface forms.
-
-    Args:
-            vocabulary_targets: list of targets which can be integers (lemma IDs) or strings (surface forms)
-            learning_lang_id: language ID of the learning language for resolving surface forms
-    Returns:
-        list of resolved lemma IDs corresponding to the vocabulary targets
-    """
-    from connections import get_db_connection
-
-    db = get_db_connection()
-    resolved_ids = []
-
-    for target in vocabulary_targets or []:
-        if isinstance(target, int):
-            resolved_ids.append(int(target))
-            continue
-
-        if isinstance(target, str) and target.strip().isdigit():
-            resolved_ids.append(int(target.strip()))
-            continue
-
-        if not isinstance(target, str):
-            target = str(target)
-
-        result = db.execute(
-            """
-            SELECT lf.lemma_id
-            FROM lemma_form lf
-            WHERE lf.language_id = ? AND LOWER(lf.value) = LOWER(?)
-            LIMIT 1
-            """,
-            (learning_lang_id, target),
-        ).fetchone()
-        if result is not None:
-            resolved_ids.append(int(result["lemma_id"]))
-
-    return resolved_ids
 
 
 def _coerce_pass_threshold(value):
@@ -895,6 +837,22 @@ def validate_quest_content(quest):
                 else:
                     story_sentence_ids.add(sentence_id)
 
+            if "vocabulary_targets" in episode:
+                errors.append(
+                    f"vocabulary_targets is no longer supported in episode '{episode_id}' (locale '{locale_code}'); use canonical sense IDs in vocabulary_target_ids"
+                )
+
+            # Validate vocabulary_target_ids if provided: positive canonical sense IDs
+            vocab_ids = episode.get("vocabulary_target_ids")
+            if vocab_ids is not None:
+                if not isinstance(vocab_ids, list) or not all(
+                    isinstance(v, int) and not isinstance(v, bool) and v > 0
+                    for v in vocab_ids
+                ):
+                    errors.append(
+                        f"vocabulary_target_ids must be a list of positive integers in episode '{episode_id}' (locale '{locale_code}')"
+                    )
+
             # quiz validation
             quiz = episode.get("quiz")
             if not isinstance(quiz, dict):
@@ -928,16 +886,6 @@ def validate_quest_content(quest):
                             errors.append(
                                 f"cloze sentence_id not found in episode '{episode_id}', question {q_index}: {sentence_id} (locale '{locale_code}')"
                             )
-
-            # Validate vocabulary_target_ids if provided: must be a list of integers
-            vocab_ids = episode.get("vocabulary_target_ids")
-            if vocab_ids is not None:
-                if not isinstance(vocab_ids, list) or not all(
-                    isinstance(v, int) for v in vocab_ids
-                ):
-                    errors.append(
-                        f"vocabulary_target_ids must be a list of integers in episode '{episode_id}' (locale '{locale_code}')"
-                    )
 
     return errors
 
@@ -1145,32 +1093,12 @@ def load_episode_from_quest(
     personalized_episode["story_sentence_refs"] = story_sentence_refs
     personalized_episode["story_sentences"] = [ref["text"] for ref in story_sentence_refs]
 
-    learning_lang_id = None
-    from connections import get_db_connection
-
-    db = get_db_connection()
-    locale_row = db.execute(
-        "SELECT id FROM languages WHERE charcode = ? LIMIT 1", (locale,)
-    ).fetchone()
-    if locale_row is not None:
-        learning_lang_id = int(locale_row["id"])
-
     vocabulary_target_ids = episode.get("vocabulary_target_ids")
-    if learning_lang_id is not None:
-        if vocabulary_target_ids is not None:
-            # If explicit lemma IDs are provided, use them directly
-            resolved_target_ids = [int(t) for t in vocabulary_target_ids]
-        else:
-            resolved_target_ids = _resolve_vocabulary_target_ids(
-                episode.get("vocabulary_targets"), learning_lang_id
-            )
+    if isinstance(vocabulary_target_ids, list):
+        resolved_target_ids = [int(target_id) for target_id in vocabulary_target_ids]
+        personalized_episode["vocabulary_target_ids"] = list(resolved_target_ids)
     else:
         resolved_target_ids = []
-
-    if vocabulary_target_ids is not None:
-        personalized_episode["vocabulary_target_ids"] = [
-            int(target_id) for target_id in vocabulary_target_ids
-        ]
 
     personalized_episode["resolved_vocabulary_target_ids"] = resolved_target_ids
 

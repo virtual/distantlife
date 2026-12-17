@@ -44,8 +44,9 @@ references, independent of the set browser.
 ## Translation links
 
 The admin vocabulary edit page shows every sense of the lemma with its linked
-senses, including the language, target state, and an edit link. Links are read
-in both directions, so a legacy one-sided row still appears.
+senses, including the language, target state, and an edit link. The runtime
+reads canonical links attached to the source sense; it does not infer links
+from legacy one-sided rows.
 
 New links are chosen with a type-ahead search over the opposite language
 (`GET /admin/vocabulary/search/?q=...&language_id=...`). The visible text input

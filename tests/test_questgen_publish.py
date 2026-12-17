@@ -215,7 +215,7 @@ class PublishTestCase(unittest.TestCase):
         payload = build_runtime_quest(self._bundle())
         episode = payload["locales"]["en"]["episodes"][0]
         self.assertEqual([136, 140], episode["vocabulary_target_ids"])
-        self.assertEqual([], episode["vocabulary_targets"])
+        self.assertNotIn("vocabulary_targets", episode)
 
     def test_pass_thresholds_are_omitted_by_default(self):
         payload = build_runtime_quest(self._bundle())

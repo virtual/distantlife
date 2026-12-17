@@ -57,7 +57,6 @@ from helpers import (
     record_quest_episode_completion,
     record_set_learned,
     record_words_learned,
-    resolve_canonical_sense_id,
     session_get_int,
     set_active_pet_in_session,
     set_languages,
@@ -718,7 +717,6 @@ def quest_episode(quest_id, episode_id):
     episode_targets = (
         episode.get("resolved_vocabulary_target_ids")
         or episode.get("vocabulary_target_ids")
-        or episode.get("vocabulary_targets")
     )
     if episode_targets:
         learning_lang_id = session.get("language", {}).get("learning")
@@ -1304,7 +1302,6 @@ def quiz_episode(quest_id, episode_id):
     episode_targets = (
         episode.get("resolved_vocabulary_target_ids")
         or episode.get("vocabulary_target_ids")
-        or episode.get("vocabulary_targets")
     )
     if episode_targets:
         learning_lang_id = session.get("language", {}).get("learning")
@@ -1722,22 +1719,26 @@ def edit_set():
 @login_required
 @admin_required
 def edit_word():
-    """Admin: Backward-compatible redirect to canonical admin vocabulary edit."""
-    word_id = request.values.get("word_id")
-    if not word_id:
-        flash("Missing word id")
+    """Admin: Redirect from a canonical sense ID to its lemma editor."""
+    raw_sense_id = request.values.get("sense_id")
+    if not raw_sense_id:
+        flash("Missing sense id")
         return redirect("/admin/vocabulary/")
 
-    canonical_sense_id = resolve_canonical_sense_id(word_id)
-    if canonical_sense_id is not None:
+    try:
+        sense_id = int(raw_sense_id)
+    except (TypeError, ValueError):
+        sense_id = None
+
+    if sense_id is not None and sense_id > 0:
         lemma_row = db.execute(
             "SELECT lemma_id FROM sense WHERE id = ? LIMIT 1",
-            (int(canonical_sense_id),),
+            (sense_id,),
         ).fetchone()
         if lemma_row is not None:
             return redirect(f"/admin/vocabulary/edit/{int(lemma_row['lemma_id'])}/")
 
-    flash("Word not found in canonical vocabulary.")
+    flash("Sense not found in canonical vocabulary.")
     return redirect("/admin/vocabulary/")
 
 
@@ -1903,12 +1904,12 @@ def createset():
 
             # TODO: Default image for sets, or allow upload during set creation
             insert_word_set = db.execute(
-                "INSERT INTO word_sets (imgsrc, set_name_word_id, language_id, set_name_sense_id) VALUES (?, ?, ?, ?)",
-                ("/sets/fruits.png", None, learning_lang, learning_sense_id),
+                "INSERT INTO word_sets (imgsrc, language_id, set_name_sense_id) VALUES (?, ?, ?)",
+                ("/sets/fruits.png", learning_lang, learning_sense_id),
             ).lastrowid
             insert_word_set_orig = db.execute(
-                "INSERT INTO word_sets (imgsrc, set_name_word_id, language_id, set_name_sense_id) VALUES (?, ?, ?, ?)",
-                ("/sets/fruits.png", None, preferred_lang, preferred_sense_id),
+                "INSERT INTO word_sets (imgsrc, language_id, set_name_sense_id) VALUES (?, ?, ?)",
+                ("/sets/fruits.png", preferred_lang, preferred_sense_id),
             ).lastrowid
             con.commit()
 
@@ -1939,17 +1940,22 @@ def delete_word():
     """Admin: Deletes word from word set only"""
 
     if request.method == "POST":
-        if request.form.get("word_id") is not None:
-            if request.form.get("word_set_id") is not None:
-                canonical_sense_id = resolve_canonical_sense_id(request.form.get("word_id"))
-                deleteqry = None
-                if canonical_sense_id is not None:
-                    deleteqry = db.execute(
-                        "DELETE FROM set_item WHERE sense_id = ? and word_set_id = ?",
-                        (canonical_sense_id, request.form.get("word_set_id")),
-                    )
+        raw_sense_id = request.form.get("sense_id")
+        word_set_id = request.form.get("word_set_id")
+        if raw_sense_id is not None and word_set_id is not None:
+            try:
+                sense_id = int(raw_sense_id)
+                set_id = int(word_set_id)
+            except (TypeError, ValueError):
+                sense_id = None
+                set_id = None
+            if sense_id is not None and sense_id > 0 and set_id is not None:
+                deleteqry = db.execute(
+                    "DELETE FROM set_item WHERE sense_id = ? AND word_set_id = ?",
+                    (sense_id, set_id),
+                )
                 con.commit()
-                if deleteqry is not None and (deleteqry.rowcount > 0):
+                if deleteqry.rowcount > 0:
                     flash("delete successful")
     return redirect("/edit/set")
 

@@ -56,29 +56,25 @@
     </section>
 
     <!-- Vocabulary Targets -->
-    {% if vocabulary_with_translations or episode.vocabulary_targets %}
+    {% if vocabulary_with_translations %}
       <section class="quest-section card">
         <h4>{{ _('ui.quests.vocabulary_targets') }}</h4>
-        {% if vocabulary_with_translations %}
-          <table class="vocabulary-table">
-            <thead>
+        <table class="vocabulary-table">
+          <thead>
+            <tr>
+              <th dir="{{ language_dir() }}">{{ quest_metadata.locale.upper() }}</th>
+              <th>{{ session.language.charcode.upper() if session.language else 'EN' }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for vocab in vocabulary_with_translations %}
               <tr>
-                <th dir="{{ language_dir() }}">{{ quest_metadata.locale.upper() }}</th>
-                <th>{{ session.language.charcode.upper() if session.language else 'EN' }}</th>
+                <td class="vocab-word" dir="{{ language_dir() }}">{{ vocab.word }}</td>
+                <td class="vocab-translation">{{ vocab.translation }}</td>
               </tr>
-            </thead>
-            <tbody>
-              {% for vocab in vocabulary_with_translations %}
-                <tr>
-                  <td class="vocab-word" dir="{{ language_dir() }}">{{ vocab.word }}</td>
-                  <td class="vocab-translation">{{ vocab.translation }}</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        {% else %}
-          <p>{{ episode.vocabulary_targets | join(', ') }}</p>
-        {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
       </section>
     {% endif %}
 

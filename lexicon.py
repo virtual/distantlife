@@ -83,11 +83,7 @@ def get_sense_translations(db, source_sense_id, target_language_id=None, publish
 
 
 def get_lemma_translation_links(db, lemma_id):
-    """Return each sense of a lemma with its linked senses.
-
-    Links are read in both directions and deduplicated so legacy rows that
-    only have one side still appear in the admin editor.
-    """
+    """Return each sense of a lemma with its canonical translation links."""
     senses = _query_all(
         db,
         """
@@ -122,12 +118,6 @@ def get_lemma_translation_links(db, lemma_id):
                    relation_type
             FROM sense_translation
             WHERE source_sense_id IN ({placeholders})
-            UNION
-            SELECT target_sense_id AS own_sense_id,
-                   source_sense_id AS other_sense_id,
-                   relation_type
-            FROM sense_translation
-            WHERE target_sense_id IN ({placeholders})
         ) AS own
         JOIN sense other ON other.id = own.other_sense_id
         JOIN lemma target_lemma ON target_lemma.id = other.lemma_id
@@ -137,7 +127,7 @@ def get_lemma_translation_links(db, lemma_id):
         WHERE own.other_sense_id != own.own_sense_id
         ORDER BY language.name ASC, other_form.value ASC
         """,
-        tuple(sense_ids + sense_ids),
+        tuple(sense_ids),
     )
 
     links_by_sense = {sense_id: [] for sense_id in sense_ids}

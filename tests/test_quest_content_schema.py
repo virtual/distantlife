@@ -198,6 +198,30 @@ class QuestVocabularyDirectionTestCase(unittest.TestCase):
                 self.assertNotIn("#", item["word"])
                 self.assertNotEqual("?", item["translation"])
 
+    def test_numeric_string_targets_resolve_as_sense_ids(self):
+        vocabulary = get_vocabulary_with_translations(
+            [str(target) for target in self.TARGETS],
+            learning_lang_id=1,
+            preferred_lang_id=2,
+        )
+        self.assertEqual(self.ENGLISH, [item["word"] for item in vocabulary])
+        self.assertEqual(self.HEBREW, [item["translation"] for item in vocabulary])
+
+    def test_surface_text_targets_are_not_resolved(self):
+        vocabulary = get_vocabulary_with_translations(
+            ["garden", "גן"], learning_lang_id=1, preferred_lang_id=2
+        )
+        self.assertEqual([], vocabulary)
+
+    def test_missing_sense_id_stays_visible_as_placeholder(self):
+        vocabulary = get_vocabulary_with_translations(
+            [999999, 0, -1], learning_lang_id=1, preferred_lang_id=2
+        )
+        self.assertEqual(
+            [{"word": "#999999", "translation": "?"}],
+            vocabulary,
+        )
+
 
 class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
     def _minimal_valid_quest(self):
@@ -261,6 +285,26 @@ class QuestVocabularyReferenceSchemaTestCase(unittest.TestCase):
         self.assertTrue(
             any("vocabulary_target_ids" in err for err in errors),
             f"Expected vocabulary_target_ids validation error, got: {errors}",
+        )
+
+    def test_vocab_target_ids_rejects_non_positive_or_bool_values(self):
+        for invalid in ([0], [-5], [True]):
+            with self.subTest(invalid=invalid):
+                quest = self._minimal_valid_quest()
+                quest["episodes"][0]["vocabulary_target_ids"] = invalid
+                errors = validate_quest_content(quest)
+                self.assertTrue(
+                    any("positive integers" in err for err in errors),
+                    f"Expected positive integer validation error, got: {errors}",
+                )
+
+    def test_legacy_vocabulary_targets_field_is_rejected(self):
+        quest = self._minimal_valid_quest()
+        quest["episodes"][0]["vocabulary_targets"] = ["garden"]
+        errors = validate_quest_content(quest)
+        self.assertTrue(
+            any("vocabulary_targets is no longer supported" in err for err in errors),
+            f"Expected legacy vocabulary_targets validation error, got: {errors}",
         )
 
     def test_cloze_requires_sentence_id(self):

@@ -37,7 +37,7 @@ REPORT_QUERIES = {
     "words_learned_without_sense": """
         SELECT COUNT(*) AS words_learned_without_sense
         FROM words_learned
-        WHERE word IS NOT NULL AND sense_id IS NULL
+        WHERE sense_id IS NULL
     """,
     "duplicate_primary_search_keys": """
         SELECT lf.language_id, lf.search_key, COUNT(*) AS duplicate_count

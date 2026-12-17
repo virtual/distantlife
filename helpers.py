@@ -1,6 +1,5 @@
 import logging
 import math
-import os
 import random
 import re
 from datetime import datetime, timedelta, timezone
@@ -159,18 +158,6 @@ def table_exists(table_name):
         (safe_name,),
     ).fetchone()
     return row is not None
-
-
-def using_lemma_schema():
-    return table_exists("lemma") and table_exists("set_item")
-
-
-def canonical_vocab_enabled():
-    """Return whether canonical vocabulary writes should be used."""
-    value = os.getenv("VOCAB_CANONICAL_ENABLED")
-    if value is None:
-        return True if using_lemma_schema() else False
-    return value.strip().lower() not in {"0", "false", "no", "off"}
 
 
 def apology(message, code=400):
@@ -391,59 +378,11 @@ def get_learning_language_charcode(user_id=None):
     return "en"  # Default fallback
 
 
-def resolve_canonical_sense_id(word_ref):
-    """Resolve a legacy word ID, lemma ID, or sense ID to a canonical sense ID."""
-    if word_ref is None:
-        return None
-
-    try:
-        ref_id = int(word_ref)
-    except (TypeError, ValueError):
-        return None
-
-    if not using_lemma_schema():
-        return ref_id
-
-    sense_row = db.execute(
-        "SELECT id FROM sense WHERE id = ? LIMIT 1",
-        (ref_id,),
-    ).fetchone()
-    if sense_row is not None:
-        return int(sense_row["id"])
-
-    legacy_row = db.execute(
-        """
-        SELECT s.id AS sense_id
-        FROM lemma l
-        JOIN sense s ON s.lemma_id = l.id AND s.is_primary = 1
-        WHERE l.legacy_word_id = ?
-        LIMIT 1
-        """,
-        (ref_id,),
-    ).fetchone()
-    if legacy_row is not None:
-        return int(legacy_row["sense_id"])
-
-    lemma_row = db.execute(
-        """
-        SELECT s.id AS sense_id
-        FROM sense s
-        WHERE s.lemma_id = ? AND s.is_primary = 1
-        LIMIT 1
-        """,
-        (ref_id,),
-    ).fetchone()
-    if lemma_row is not None:
-        return int(lemma_row["sense_id"])
-
-    return None
-
-
-def get_word_translation(word_id, orig_lang="", trans_lang="", include_unpublished=False):
+def get_word_translation(sense_id, orig_lang="", trans_lang="", include_unpublished=False):
     """
-    Given word_id, returns translated word in original (native) language
+    Return the translated form for a canonical sense ID.
 
-      :param int word_id - word ID in translated language
+      :param int sense_id - canonical sense ID in the source language
       :param int orig_lang - the language to return the given word in
       :param int trans_lang - the language the word is in
       :param bool include_unpublished - admin view: allow draft translation targets
@@ -456,35 +395,22 @@ def get_word_translation(word_id, orig_lang="", trans_lang="", include_unpublish
     if trans_lang == "":
         trans_lang = session.get("language")["learning"]
 
-    if using_lemma_schema():
-        source_sense_id = resolve_canonical_sense_id(word_id)
-        if source_sense_id is None:
-            return ""
-
-        translated_senses = get_sense_translations(
-            db,
-            source_sense_id,
-            orig_lang,
-            published_only=not include_unpublished,
-        )
-
-        if len(translated_senses) == 0:
-            return ""
-
-        form = get_primary_form_for_sense(db, int(translated_senses[0]["sense_id"]))
-        return form["value"] if form is not None else ""
-
-    translation = db.execute(
-        "SELECT wordstr FROM words where id = (SELECT word_translation.trans_word FROM words JOIN word_translation ON word_translation.orig_word = words.id WHERE words.id = ? AND word_translation.trans_lang = ? AND word_translation.orig_lang = ?)",
-        (
-            word_id,
-            orig_lang,
-            trans_lang,
-        ),
-    ).fetchall()
-    if len(translation) == 0:
+    try:
+        source_sense_id = int(sense_id)
+    except (TypeError, ValueError):
         return ""
-    return translation[0]["wordstr"]
+
+    translated_senses = get_sense_translations(
+        db,
+        source_sense_id,
+        orig_lang,
+        published_only=not include_unpublished,
+    )
+    if not translated_senses:
+        return ""
+
+    form = get_primary_form_for_sense(db, int(translated_senses[0]["sense_id"]))
+    return form["value"] if form is not None else ""
 
 
 def get_sets(language_id="", trans_lang="", published_only=True):
@@ -506,17 +432,16 @@ def get_sets(language_id="", trans_lang="", published_only=True):
     params = [trans_lang]
     if published_only:
         # Hide sets whose name lemma is unpublished, and sets with no
-        # published items.  NULL set_name_sense_id means the name is not a
-        # canonical lemma (older rows), which we keep visible.
+        # published items.
         filters.append(
             """
-            (word_sets.set_name_sense_id IS NULL OR EXISTS (
+            EXISTS (
                 SELECT 1
                 FROM sense ns
                 JOIN lemma nl ON nl.id = ns.lemma_id
                 WHERE ns.id = word_sets.set_name_sense_id
                   AND nl.state = 'published'
-            ))
+            )
             """
         )
         filters.append(
@@ -609,12 +534,12 @@ def get_set_by_id(set_id, published_only=True):
     :returns:
         - id - word set ID
         - wordstr - name of word set
-        - setnameid - word ID of wordstr
+        - setnameid - sense ID of wordstr
         - imgsrc - image path for set cover image
     """
     state_filter = ""
     if published_only:
-        state_filter = " AND (s.id IS NULL OR l.state = 'published')"
+        state_filter = " AND l.state = 'published'"
     setsqry = db.execute(
         f"""
         SELECT word_sets.id AS id,
@@ -922,34 +847,22 @@ def record_set_learned(user_id, set_id, subject="", word_count=0):
     return existing["id"]
 
 
-def record_words_learned(user_id, learned_id, word_ids):
-    """Create learned-word rows for the given set completion."""
-    columns = table_columns("words_learned")
-    word_column = "sense_id" if "sense_id" in columns else "word"
-    learned_column = "learned" if "learned" in columns else None
-    timestamp_columns = [column for column in ["created_at", "updated_at"] if column in columns]
-
-    for word_id in word_ids:
+def record_words_learned(user_id, learned_id, sense_ids):
+    """Create learned-sense rows for the given set completion."""
+    for sense_id in sense_ids:
         existing = db.execute(
-            f"SELECT id FROM words_learned WHERE user_id = ? AND {word_column} = ?",
-            (user_id, word_id),
+            "SELECT id FROM words_learned WHERE user_id = ? AND sense_id = ?",
+            (user_id, sense_id),
         ).fetchone()
         if existing is not None:
             continue
 
-        insert_columns = ["user_id", word_column, "sets_learned_id"]
-        values = [user_id, word_id, learned_id]
-        if learned_column is not None:
-            insert_columns.append(learned_column)
-            values.append(True)
-        for column in timestamp_columns:
-            insert_columns.append(column)
-            values.append(current_timestamp())
-
-        placeholders = ", ".join(["?"] * len(insert_columns))
         db.execute(
-            f"INSERT INTO words_learned ({', '.join(insert_columns)}) VALUES ({placeholders})",
-            tuple(values),
+            """
+            INSERT INTO words_learned (user_id, sense_id, sets_learned_id, learned)
+            VALUES (?, ?, ?, ?)
+            """,
+            (user_id, sense_id, learned_id, True),
         )
 
     con.commit()

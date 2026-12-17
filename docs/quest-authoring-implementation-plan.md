@@ -528,7 +528,7 @@ Implementation notes:
 - Combined locale files (`locales`) and per-locale files are merged into one line; nested per-episode assets are ignored.
 - Migrated episodes are written with `review.english` / `review.hebrew` set to `reviewed` (or `stale` for partial Hebrew) and `review.publish` set to `draft`; summaries are never approved automatically.
 - Legacy quiz questions are discarded. Deterministic quiz drafts are built from the migrated sentences for each locale that has story text.
-- Vocabulary targets prefer explicit `vocabulary_target_ids`, then Hebrew surface forms, then English surface forms. Unresolved forms are inserted as `draft` lemmas by default; use `--no-draft-vocabulary` to report only. The report lists every target whose sense is not published, with `state` and a `created` flag for lemmas added by that run.
+- The offline migration importer prefers explicit `vocabulary_target_ids`, then Hebrew surface forms, then English surface forms from archived legacy input. Unresolved forms are inserted as `draft` lemmas by default; use `--no-draft-vocabulary` to report only. The report lists every target whose sense is not published, with `state` and a `created` flag for lemmas added by that run. Runtime quest loading no longer accepts surface-form targets.
 - `neutral` is dropped. Sentences with only a neutral variant copy it to male and female and are flagged in the report.
 - Re-running without `--force` skips lines whose content already exists; `--force` rewrites identical content for the same inputs. Draft lemmas are reused instead of duplicated.
 - The default report path is `docs/quest-migration-report.json`. Archive candidates are listed but not deleted; archiving stays deferred until the migrated lines are reviewed and republished.

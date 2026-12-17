@@ -320,9 +320,6 @@ def _runtime_episode(
                 for question in quiz.questions
             ]
         },
-        # Targets are resolved from canonical sense IDs at runtime.  The
-        # surface-form list is a legacy field and stays empty for new content.
-        "vocabulary_targets": [],
         "vocabulary_target_ids": [
             target.sense_id for target in episode.targets
         ],

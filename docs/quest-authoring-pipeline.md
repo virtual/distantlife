@@ -88,12 +88,15 @@ The legacy notebook (archived at
 - It uses string replacement for gender variants.
 - It has no review gate between English generation and Hebrew translation.
 
-The current runtime (`quest_content.py`) already supports the combined quest shape and the quiz types, but:
+Before the authoring cutover, the runtime (`quest_content.py`) supported the combined quest shape and the quiz types, but:
 
-- It resolves gender variants through a `male`/`female` fallback.
-- It accepts sense IDs, lemma IDs, and legacy IDs for vocabulary targets.
-- It always renders quiz links even when an episode has no questions.
-- It does not know about authoring state, target coverage, or publish gates.
+- It resolved gender variants through a `male`/`female` fallback.
+- It accepted sense IDs, lemma IDs, legacy IDs, and surface text for vocabulary targets.
+- It always rendered quiz links even when an episode has no questions.
+- It did not know about authoring state, target coverage, or publish gates.
+
+Vocabulary cutover cleanup has since removed the legacy ID, surface-text, and
+compatibility paths; runtime quests now use canonical sense IDs only.
 
 The migration is complete. The legacy lines were moved to canonical dash-case
 IDs, and the old underscore runtime files have been removed:
@@ -296,7 +299,6 @@ Publishing assembles the existing runtime shape:
               }
             ]
           },
-          "vocabulary_targets": [],
           "vocabulary_target_ids": []
         }
       ]
@@ -492,8 +494,8 @@ In `application.py` and `helpers.py`:
 ## 8. Vocabulary Integration
 
 - Targets reference canonical **sense IDs** from the vocabulary database.
-- `vocabulary_target_ids` in published JSON is the resolved list of sense IDs.
-- `resolve_canonical_sense_id` remains the compatibility helper for legacy input, but new authoring stores sense IDs only.
+- `vocabulary_target_ids` in published JSON is the resolved list of positive sense IDs.
+- Runtime quest loading and rendering accept canonical sense IDs only; legacy word/lemma IDs and surface-text target matching are not supported. The offline `questgen migrate-content` importer still reads archived legacy surface targets and maps them to canonical sense IDs.
 - A target may be pinned to a sentence key (`sentence_key`) or left free for the episode.
 - Missing target vocabulary is created as a draft in the vocabulary lifecycle. Drafts are usable for generation but block publishing until published.
 - A target that only has one language form is usable when generating or approving that language; publishing still requires both forms. Missing forms are warnings during authoring and errors at the publish gate.
@@ -806,6 +808,9 @@ Because existing quiz content can be removed and user progress need not be prese
 - Mark imported lines with mixed-language Hebrew summaries as `summary_status = stale`.
 - Resolve existing vocabulary targets to canonical sense IDs; report unresolved targets and create drafts.
 - Preserve existing published `quests/` JSON until the migrated content is reviewed and republished.
+- Legacy vocabulary tooling and assets are archived under
+  `docs/archive/legacy-vocabulary/`; the app no longer reads legacy tables or
+  columns.
 - Notebook generation assets are archived under `docs/archive/legacy-notebook/`.
   The original per-locale quest files are archived under
   `docs/archive/legacy-quests/`; the runtime only reads canonical

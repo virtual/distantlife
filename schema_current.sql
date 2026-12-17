@@ -2,7 +2,9 @@
 -- Generated from: distantlife.db
 -- Regenerate with: python scripts/db_init.py dump-schema --db <db> --out schema_current.sql
 --
--- Archived tables from the lemma cutover are intentionally excluded.
+-- Archived tables and legacy vocabulary columns from the lemma cutover are
+-- intentionally excluded. Existing databases may still carry the retired
+-- columns/tables; runtime code reads and writes the canonical columns only.
 
 CREATE TABLE `languages` (
   `id` integer,
@@ -19,7 +21,6 @@ CREATE TABLE lemma (
     pos_id INTEGER REFERENCES word_type(id),
     pronunciation TEXT,
     audiopath TEXT,
-    legacy_word_id INTEGER UNIQUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 , state TEXT NOT NULL DEFAULT 'published' CHECK (state IN ('draft', 'review', 'approved', 'published', 'archived')), archived_at TIMESTAMP);
 
@@ -140,15 +141,9 @@ CREATE TABLE `users` (
   PRIMARY KEY(id)
 );
 
-CREATE TABLE `word_images` (
-  `id` integer,
-  `imgsrc` varchar,
-  PRIMARY KEY(id)
-);
-
 CREATE TABLE `word_sets` (
   `id` integer,
-  `imgsrc` varchar(255), language_id integer, `set_name_word_id` id, set_name_sense_id INTEGER,
+  `imgsrc` varchar(255), language_id integer, set_name_sense_id INTEGER NOT NULL,
   PRIMARY KEY(id)
 );
 
@@ -161,9 +156,8 @@ CREATE TABLE `word_type` (
 CREATE TABLE `words_learned` (
   `id` integer,
   `user_id` integer,
-  `word` integer,
   `sets_learned_id` integer,
-  `learned` boolean, sense_id INTEGER,
+  `learned` boolean, sense_id INTEGER NOT NULL,
   PRIMARY KEY(id)
 );
 
@@ -172,8 +166,6 @@ CREATE INDEX idx_lemma_form_lemma ON lemma_form(lemma_id);
 CREATE INDEX idx_lemma_form_search ON lemma_form(search_key, language_id);
 
 CREATE INDEX idx_lemma_language ON lemma(language_id);
-
-CREATE INDEX idx_lemma_legacy_word ON lemma(legacy_word_id);
 
 CREATE INDEX idx_lemma_state ON lemma(state);
 
