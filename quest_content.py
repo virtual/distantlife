@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 from pathlib import Path
 
 # Vocabulary-resolution logging is opt-in.  Importing this module used to create
@@ -34,6 +35,7 @@ REQUIRED_EPISODE_KEYS = {
 }
 
 DEFAULT_PASS_THRESHOLD = 0.85
+CANONICAL_QUEST_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SUPPORTED_QUESTION_TYPES = {
     "cloze",
     "multiple_choice",
@@ -61,15 +63,22 @@ def get_quest_file_path(quest_id, root_dir="quests"):
 
 
 def list_quest_ids(root_dir="quests"):
-    """List all quest IDs by looking for combined quest files under root_dir.
+    """List discoverable quest IDs by looking for combined quest files.
 
-    Returns stems of files matching `**/*.json` directly under per-quest paths.
+    Only canonical dash-case IDs are returned. Legacy underscore IDs are
+    ignored, so they never appear as duplicate entries on the quest board.
     """
     root = Path(root_dir)
     if not root.exists():
         return []
     # Find only canonical quest files: <quest_folder>/<quest_id>.json
-    files = [p for p in root.rglob("*.json") if p.is_file() and p.parent.name == p.stem]
+    files = [
+        p
+        for p in root.rglob("*.json")
+        if p.is_file()
+        and p.parent.name == p.stem
+        and CANONICAL_QUEST_ID.fullmatch(p.stem)
+    ]
     # Return unique stems
     ids = sorted({p.stem for p in files})
     return ids

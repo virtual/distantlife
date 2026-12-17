@@ -1,3 +1,4 @@
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from quest_content import (
     load_and_personalize_quest,
     load_episode_from_quest,
     load_quest_content,
+    list_quest_ids,
     replace_tokens,
     resolve_gender_variant,
     validate_quest_content,
@@ -20,30 +22,33 @@ from quest_content import (
 class QuestContentSchemaTestCase(unittest.TestCase):
     """Validation tests for JSON-based quest content."""
 
-    def test_hungry_faun_file_validates(self):
-        errors = validate_quest_file(Path("quests/garden_adventure/garden_adventure.json"))
-        self.assertEqual([], errors, f"garden_adventure has schema errors: {errors}")
-
-    def test_counting_cerberus_file_validates(self):
-        # legacy counting_cerberus removed; use garden_adventure as canonical fixture
-        errors = validate_quest_file(Path("quests/garden_adventure/garden_adventure.json"))
-        self.assertEqual([], errors, f"garden_adventure has schema errors: {errors}")
-
-    def test_hungry_faun_hebrew_file_validates(self):
-        errors = validate_quest_file(Path("quests/garden_adventure/garden_adventure.json"))
-        self.assertEqual([], errors, f"garden_adventure (he) has schema errors: {errors}")
-
-    def test_counting_cerberus_hebrew_file_validates(self):
-        # counting_cerberus removed; reuse garden_adventure fixture
-        errors = validate_quest_file(Path("quests/garden_adventure/garden_adventure.json"))
-        self.assertEqual([], errors, f"garden_adventure (he) has schema errors: {errors}")
+    def test_published_quest_files_validate(self):
+        published = [
+            path
+            for path in Path("quests").glob("*/*.json")
+            if path.parent.name == path.stem
+        ]
+        self.assertTrue(published)
+        for path in published:
+            with self.subTest(quest=path.stem):
+                errors = validate_quest_file(path)
+                self.assertEqual([], errors, f"{path} has schema errors: {errors}")
 
     def test_pet_restrictions_are_present(self):
-        hungry_obj = load_quest_content("garden_adventure", locale="en")
-        self.assertEqual([10], hungry_obj.get("allowed_pet_type_ids"))
+        quest = load_quest_content("garden-adventure", locale="en")
+        self.assertEqual([10], quest.get("allowed_pet_type_ids"))
+
+    def test_list_quest_ids_excludes_legacy_underscore_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for quest_id in ("canonical-quest", "legacy_quest"):
+                folder = root / quest_id
+                folder.mkdir()
+                (folder / f"{quest_id}.json").write_text("{}", encoding="utf-8")
+            self.assertEqual(["canonical-quest"], list_quest_ids(root))
 
     def test_episode_ids_are_unique_within_each_quest(self):
-        for quest_id in ("garden_adventure",):
+        for quest_id in list_quest_ids():
             quest_obj = load_quest_content(quest_id, locale="en")
             quest = get_locale_view(quest_obj, "en")
             episode_ids = [episode.get("episode_id") for episode in quest.get("episodes", [])]
@@ -54,7 +59,7 @@ class QuestContentSchemaTestCase(unittest.TestCase):
             )
 
     def test_locale_parity_for_quest_and_episode_ids(self):
-        for quest_id in ("garden_adventure",):
+        for quest_id in list_quest_ids():
             quest_obj_en = load_quest_content(quest_id, locale="en")
             quest_obj_he = load_quest_content(quest_id, locale="he")
             quest_en = get_locale_view(quest_obj_en, "en")
@@ -133,7 +138,7 @@ class QuestRuntimeTestCase(unittest.TestCase):
         self.assertEqual("Second: Faun", result[1]["text"])
 
     def test_load_and_personalize_quest_replaces_tokens(self):
-        quest = load_and_personalize_quest("garden_adventure", locale="en", pet_name="MagicFaun")
+        quest = load_and_personalize_quest("garden-adventure", locale="en", pet_name="MagicFaun")
         # Check that {{pet_name}} is replaced in personalized story sentences
         first_episode_story = quest["episodes"][0]["story_sentences"][0]
         self.assertIn("MagicFaun", first_episode_story)
@@ -142,15 +147,15 @@ class QuestRuntimeTestCase(unittest.TestCase):
 
     def test_load_and_personalize_quest_gender_resolution(self):
         quest = load_and_personalize_quest(
-            "garden_adventure", locale="en", gender="female", pet_name="Cerbie"
+            "garden-adventure", locale="en", gender="female", pet_name="Cerbie"
         )
         first_sentence = quest["episodes"][0]["story_sentences"][0]
         self.assertIsInstance(first_sentence, str)
 
     def test_load_episode_exposes_resolved_vocabulary_target_ids(self):
         _, episode = load_episode_from_quest(
-            "garden_adventure",
-            "garden_adventure_ep1",
+            "garden-adventure",
+            "garden-adventure-ep1",
             locale="en",
             pet_name="Cerbie",
         )

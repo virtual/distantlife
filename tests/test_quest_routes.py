@@ -126,8 +126,8 @@ class QuestRouteTestCase(unittest.TestCase):
 
     def _sentence_quiz_state(self, *, finished=False, score=0, recorded_completion=False):
         return {
-            "quest_id": "garden_adventure",
-            "episode_id": "garden_adventure_ep1",
+            "quest_id": "garden-adventure",
+            "episode_id": "garden-adventure-ep1",
             "seed": 1,
             "current_step": 1 if finished else 0,
             "score": score,
@@ -163,7 +163,7 @@ class QuestRouteTestCase(unittest.TestCase):
             ],
         }
 
-    def _complete_episode(self, episode_id="garden_adventure_ep1", quest_id="garden_adventure"):
+    def _complete_episode(self, episode_id="garden-adventure-ep1", quest_id="garden-adventure"):
         self.db.execute(
             "INSERT OR IGNORE INTO user_completed_episodes"
             "(user_id, quest_id, episode_id, completed_at) "
@@ -201,7 +201,7 @@ class QuestRouteTestCase(unittest.TestCase):
         ).fetchone()
         return dict(row) if row else None
 
-    def _completed_episode_count(self, quest_id="garden_adventure"):
+    def _completed_episode_count(self, quest_id="garden-adventure"):
         return self.db.execute(
             "SELECT COUNT(*) AS count FROM user_completed_episodes "
             "WHERE user_id = ? AND quest_id = ?",
@@ -214,7 +214,7 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn("Quest Board", body)
-        self.assertIn("יום הגינון של פאון", body)
+        self.assertIn("מסע לגן", body)
 
     def test_locked_quest_shows_available_tag_when_owned_pet_matches(self):
         self._login()
@@ -224,96 +224,80 @@ class QuestRouteTestCase(unittest.TestCase):
         response = self.client.get("/quests")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
-        self.assertIn("יום הגינון של פאון", body)
+        self.assertIn("מסע לגן", body)
         self.assertIn("Available if you switch to Faun", body)
         self.assertIn("quest-badge-available", body)
 
     def test_quest_page_redirects_without_active_pet(self):
         self._login()
-        response = self.client.get("/quest/garden_adventure", follow_redirects=False)
+        response = self.client.get("/quest/garden-adventure", follow_redirects=False)
         self.assertEqual(response.status_code, 302)
         self.assertIn("/adopt", response.headers.get("Location", ""))
 
     def test_quest_page_renders_with_active_pet(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
-        response = self.client.get("/quest/garden_adventure")
+        response = self.client.get("/quest/garden-adventure")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
-        self.assertIn("הסל הריק", body)
+        self.assertIn("זרע גזר", body)
         self.assertIn("Bramble", body)
 
     def test_quest_page_hides_quiz_link_when_episode_has_no_questions(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
-        with self.client.session_transaction() as sess:
-            sess["language"] = {
-                "charcode": "en",
-                "dir": "ltr",
-                "preferred": 2,
-                "learning": 1,
-                "learning_charcode": "en",
-                "learning_dir": "ltr",
-            }
+        from quest_content import load_and_personalize_quest as real_load
 
-        response = self.client.get("/quest/garden_adventure")
+        def without_quizzes(*args, **kwargs):
+            quest = real_load(*args, **kwargs)
+            for episode in quest.get("episodes", []):
+                episode["quiz"] = {"questions": []}
+            return quest
+
+        with patch(
+            "application.load_and_personalize_quest", side_effect=without_quizzes
+        ):
+            response = self.client.get("/quest/garden-adventure")
         self.assertEqual(response.status_code, 200)
         self.assertNotIn(
-            "/quiz/garden_adventure/garden_adventure_ep1",
+            "/quiz/garden-adventure/garden-adventure-ep1",
             response.get_data(as_text=True),
         )
 
-        with self.client.session_transaction() as sess:
-            sess["language"] = {
-                "charcode": "en",
-                "dir": "ltr",
-                "preferred": 1,
-                "learning": 2,
-                "learning_charcode": "he",
-                "learning_dir": "rtl",
-            }
-
-        response = self.client.get("/quest/garden_adventure")
+        response = self.client.get("/quest/garden-adventure")
         self.assertEqual(response.status_code, 200)
         self.assertIn(
-            "/quiz/garden_adventure/garden_adventure_ep1",
+            "/quiz/garden-adventure/garden-adventure-ep1",
             response.get_data(as_text=True),
         )
 
     def test_episode_page_hides_quiz_link_when_episode_has_no_questions(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
-        with self.client.session_transaction() as sess:
-            sess["language"] = {
-                "charcode": "en",
-                "dir": "ltr",
-                "preferred": 2,
-                "learning": 1,
-                "learning_charcode": "en",
-                "learning_dir": "ltr",
-            }
+        from quest_content import load_episode_from_quest as real_load
 
-        response = self.client.get("/quest/garden_adventure/garden_adventure_ep1")
+        def without_quiz(*args, **kwargs):
+            metadata, episode = real_load(*args, **kwargs)
+            episode = dict(episode)
+            episode["quiz"] = {"questions": []}
+            return metadata, episode
+
+        with patch(
+            "application.load_episode_from_quest", side_effect=without_quiz
+        ):
+            response = self.client.get(
+                "/quest/garden-adventure/garden-adventure-ep1"
+            )
         self.assertEqual(response.status_code, 200)
         self.assertNotIn(
-            "/quiz/garden_adventure/garden_adventure_ep1",
+            "/quiz/garden-adventure/garden-adventure-ep1",
             response.get_data(as_text=True),
         )
 
-        with self.client.session_transaction() as sess:
-            sess["language"] = {
-                "charcode": "en",
-                "dir": "ltr",
-                "preferred": 1,
-                "learning": 2,
-                "learning_charcode": "he",
-                "learning_dir": "rtl",
-            }
-
-        response = self.client.get("/quest/garden_adventure/garden_adventure_ep1")
+        response = self.client.get("/quest/garden-adventure/garden-adventure-ep1")
         self.assertEqual(response.status_code, 200)
         self.assertIn(
-            "/quiz/garden_adventure/garden_adventure_ep1",
+            "/quiz/garden-adventure/garden-adventure-ep1",
             response.get_data(as_text=True),
         )
 
@@ -332,7 +316,7 @@ class QuestRouteTestCase(unittest.TestCase):
                 "learning_dir": "ltr",
             }
 
-        response = self.client.get("/quest/garden_adventure/garden_adventure_ep1")
+        response = self.client.get("/quest/garden-adventure/garden-adventure-ep1")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn("hunger", body)
@@ -342,7 +326,7 @@ class QuestRouteTestCase(unittest.TestCase):
     def test_quiz_page_renders_step_wizard(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
-        response = self.client.get("/quiz/garden_adventure/garden_adventure_ep1")
+        response = self.client.get("/quiz/garden-adventure/garden-adventure-ep1")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn("quiz-step", body)
@@ -360,8 +344,13 @@ class QuestRouteTestCase(unittest.TestCase):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
 
+        with self.client.session_transaction() as sess:
+            sess[
+                "quiz_wizard:garden-adventure:garden-adventure-ep1"
+            ] = self._sentence_quiz_state()
+
         response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={
                 "action": "submit",
                 "answer_order": "1,0",
@@ -373,7 +362,7 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertIn("Review Context", body)
 
         hint_response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "hint"},
             follow_redirects=True,
         )
@@ -387,9 +376,9 @@ class QuestRouteTestCase(unittest.TestCase):
         self._create_active_pet(pet_type=10, name="Bramble")
 
         with self.client.session_transaction() as sess:
-            sess["quiz_wizard:garden_adventure:garden_adventure_ep1"] = {
-                "quest_id": "garden_adventure",
-                "episode_id": "garden_adventure_ep1",
+            sess["quiz_wizard:garden-adventure:garden-adventure-ep1"] = {
+                "quest_id": "garden-adventure",
+                "episode_id": "garden-adventure-ep1",
                 "seed": 1,
                 "current_step": 0,
                 "score": 0,
@@ -426,7 +415,7 @@ class QuestRouteTestCase(unittest.TestCase):
             }
 
         response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={
                 "action": "submit",
                 "answer_order": "0,1",
@@ -441,7 +430,7 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertIn("uno dos", body)
 
         next_response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "next"},
             follow_redirects=True,
         )
@@ -453,22 +442,22 @@ class QuestRouteTestCase(unittest.TestCase):
     def test_quiz_finish_awards_xp_and_shows_finish_button(self):
         self._login()
         pet_id = self._create_active_pet(pet_type=10, name="Bramble")
-        session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
+        session_key = "quiz_wizard:garden-adventure:garden-adventure-ep1"
         with self.client.session_transaction() as sess:
             sess[session_key] = self._sentence_quiz_state()
 
         self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "submit", "answer_order": "0,1"},
             follow_redirects=True,
         )
         self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "next"},
             follow_redirects=True,
         )
 
-        summary = self.client.get("/quiz/garden_adventure/garden_adventure_ep1")
+        summary = self.client.get("/quiz/garden-adventure/garden-adventure-ep1")
         body = summary.get_data(as_text=True)
         self.assertIn("Quiz complete", body)
         self.assertIn("1 / 1 points", body)
@@ -477,7 +466,7 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertIn("Restart quiz", body)
 
         finish_response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "finish"},
             follow_redirects=True,
         )
@@ -493,18 +482,18 @@ class QuestRouteTestCase(unittest.TestCase):
         self.db.execute(
             "INSERT INTO user_completed_episodes(user_id, quest_id, episode_id, completed_at) "
             "VALUES (?, ?, ?, CURRENT_TIMESTAMP)",
-            (self.user_id, "garden_adventure", "garden_adventure_ep1"),
+            (self.user_id, "garden-adventure", "garden-adventure-ep1"),
         )
         self.db.commit()
 
-        session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
+        session_key = "quiz_wizard:garden-adventure:garden-adventure-ep1"
         with self.client.session_transaction() as sess:
             sess[session_key] = self._sentence_quiz_state(
                 finished=True, score=7, recorded_completion=False
             )
 
         finish_response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "finish"},
             follow_redirects=True,
         )
@@ -515,28 +504,28 @@ class QuestRouteTestCase(unittest.TestCase):
     def test_quiz_finish_advances_to_configured_next_episode(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
-        session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
+        session_key = "quiz_wizard:garden-adventure:garden-adventure-ep1"
         with self.client.session_transaction() as sess:
             sess[session_key] = self._sentence_quiz_state(finished=True, score=1)
 
-        fake_metadata = {"quest_id": "garden_adventure", "title": "Garden", "locale": "en"}
+        fake_metadata = {"quest_id": "garden-adventure", "title": "Garden", "locale": "en"}
         fake_episode = {
-            "episode_id": "garden_adventure_ep1",
+            "episode_id": "garden-adventure-ep1",
             "has_next": True,
-            "next_episode_id": "garden_adventure_ep2",
+            "next_episode_id": "garden-adventure-ep2",
         }
         with patch(
             "application.load_episode_from_quest",
             return_value=(fake_metadata, fake_episode),
         ):
             response = self.client.post(
-                "/quiz/garden_adventure/garden_adventure_ep1/submit",
+                "/quiz/garden-adventure/garden-adventure-ep1/submit",
                 data={"action": "finish"},
                 follow_redirects=False,
             )
         self.assertEqual(302, response.status_code)
         self.assertTrue(
-            response.headers["Location"].endswith("/quest/garden_adventure/garden_adventure_ep2")
+            response.headers["Location"].endswith("/quest/garden-adventure/garden-adventure-ep2")
         )
 
     def test_quiz_answer_text_for_reorder_and_count_sequence(self):
@@ -688,9 +677,9 @@ class QuestRouteTestCase(unittest.TestCase):
         self._create_active_pet(pet_type=10, name="Bramble")
 
         with self.client.session_transaction() as sess:
-            sess["quiz_wizard:garden_adventure:garden_adventure_ep1"] = {
-                "quest_id": "garden_adventure",
-                "episode_id": "garden_adventure_ep1",
+            sess["quiz_wizard:garden-adventure:garden-adventure-ep1"] = {
+                "quest_id": "garden-adventure",
+                "episode_id": "garden-adventure-ep1",
                 "seed": 1,
                 "current_step": 0,
                 "score": 0,
@@ -725,7 +714,7 @@ class QuestRouteTestCase(unittest.TestCase):
                 ],
             }
 
-        response = self.client.get("/quiz/garden_adventure/garden_adventure_ep1")
+        response = self.client.get("/quiz/garden-adventure/garden-adventure-ep1")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn('data-token-index="1"', body)
@@ -734,26 +723,26 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertNotIn('data-token-index="0"', body)
 
         wrong_response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "submit", "answer_order": "1,2,3"},
             follow_redirects=True,
         )
         self.assertIn("Review Context", wrong_response.get_data(as_text=True))
 
         hint_response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "hint"},
             follow_redirects=True,
         )
         self.assertIn("Second \u2192 Third \u2192 First", hint_response.get_data(as_text=True))
 
         self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "retry"},
             follow_redirects=True,
         )
         correct_response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "submit", "answer_order": "2,3,1"},
             follow_redirects=True,
         )
@@ -766,9 +755,9 @@ class QuestRouteTestCase(unittest.TestCase):
         self._create_active_pet(pet_type=10, name="Bramble")
 
         with self.client.session_transaction() as sess:
-            sess["quiz_wizard:garden_adventure:garden_adventure_ep1"] = {
-                "quest_id": "garden_adventure",
-                "episode_id": "garden_adventure_ep1",
+            sess["quiz_wizard:garden-adventure:garden-adventure-ep1"] = {
+                "quest_id": "garden-adventure",
+                "episode_id": "garden-adventure-ep1",
                 "seed": 1,
                 "current_step": 0,
                 "score": 1,
@@ -804,17 +793,17 @@ class QuestRouteTestCase(unittest.TestCase):
             }
 
         response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "forfeit"},
             follow_redirects=True,
         )
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
-        self.assertIn("הסל הריק", body)
+        self.assertIn("זרע גזר", body)
         self.assertIn("Bramble", body)
 
         with self.client.session_transaction() as sess:
-            self.assertIsNone(sess.get("quiz_wizard:garden_adventure:garden_adventure_ep1"))
+            self.assertIsNone(sess.get("quiz_wizard:garden-adventure:garden-adventure-ep1"))
 
 
     def test_lock_icon_class_matches_state(self):
@@ -839,12 +828,12 @@ class QuestRouteTestCase(unittest.TestCase):
     def test_failed_quiz_does_not_complete_episode_or_start_cooldown(self):
         self._login()
         pet_id = self._create_active_pet(pet_type=10, name="Bramble")
-        session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
+        session_key = "quiz_wizard:garden-adventure:garden-adventure-ep1"
         with self.client.session_transaction() as sess:
             sess[session_key] = self._sentence_quiz_state(finished=True, score=0)
 
         response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "finish"},
             follow_redirects=True,
         )
@@ -855,7 +844,7 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertIn("Try again", body)
 
         self.assertEqual(0, self._completed_episode_count())
-        self.assertIsNone(self._progress_row("garden_adventure"))
+        self.assertIsNone(self._progress_row("garden-adventure"))
         exp = self.db.execute(
             "SELECT exp FROM pets WHERE id = ?", (pet_id,)
         ).fetchone()["exp"]
@@ -867,12 +856,12 @@ class QuestRouteTestCase(unittest.TestCase):
     def test_passing_quiz_records_completion_and_starts_cooldown(self):
         self._login()
         pet_id = self._create_active_pet(pet_type=10, name="Bramble")
-        session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
+        session_key = "quiz_wizard:garden-adventure:garden-adventure-ep1"
         with self.client.session_transaction() as sess:
             sess[session_key] = self._sentence_quiz_state(finished=True, score=1)
 
         response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "finish"},
             follow_redirects=True,
         )
@@ -880,9 +869,9 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertIn("Quiz complete! +1 XP.", response.get_data(as_text=True))
 
         self.assertEqual(1, self._completed_episode_count())
-        progress = self._progress_row("garden_adventure")
+        progress = self._progress_row("garden-adventure")
         self.assertIsNotNone(progress)
-        remaining = get_quest_cooldown(self.user_id, "garden_adventure")[
+        remaining = get_quest_cooldown(self.user_id, "garden-adventure")[
             "remaining_seconds"
         ]
         self.assertGreater(remaining, 23 * 3600)
@@ -897,15 +886,15 @@ class QuestRouteTestCase(unittest.TestCase):
         self._create_active_pet(pet_type=10, name="Bramble")
         self._complete_episode()
         original_unlock = self._set_line_cooldown(
-            "garden_adventure", remaining_seconds=7200
+            "garden-adventure", remaining_seconds=7200
         )
 
-        session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
+        session_key = "quiz_wizard:garden-adventure:garden-adventure-ep1"
         with self.client.session_transaction() as sess:
             sess[session_key] = self._sentence_quiz_state(finished=True, score=1)
 
         response = self.client.post(
-            "/quiz/garden_adventure/garden_adventure_ep1/submit",
+            "/quiz/garden-adventure/garden-adventure-ep1/submit",
             data={"action": "finish"},
             follow_redirects=True,
         )
@@ -913,24 +902,24 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertIn("Practice complete! +1 XP.", response.get_data(as_text=True))
 
         self.assertEqual(1, self._completed_episode_count())
-        self.assertEqual(original_unlock, self._progress_row("garden_adventure")["next_unlock_at"])
+        self.assertEqual(original_unlock, self._progress_row("garden-adventure")["next_unlock_at"])
 
     def test_episode_route_shows_cooldown_lock(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
-        self._complete_episode("garden_adventure_ep1")
-        self._set_line_cooldown("garden_adventure", remaining_seconds=7200)
+        self._complete_episode("garden-adventure-ep1")
+        self._set_line_cooldown("garden-adventure", remaining_seconds=7200)
 
         fake_metadata = {
-            "quest_id": "garden_adventure",
-            "quest_line_id": "garden_adventure",
+            "quest_id": "garden-adventure",
+            "quest_line_id": "garden-adventure",
             "title": "Garden",
             "locale": "en",
             "total_episodes": 2,
         }
         fake_episode = {
-            "episode_id": "garden_adventure_ep2",
-            "previous_episode_id": "garden_adventure_ep1",
+            "episode_id": "garden-adventure-ep2",
+            "previous_episode_id": "garden-adventure-ep1",
             "episode_number": 2,
             "total_episodes": 2,
             "has_previous": True,
@@ -942,7 +931,7 @@ class QuestRouteTestCase(unittest.TestCase):
             "application.load_episode_from_quest",
             return_value=(fake_metadata, fake_episode),
         ):
-            response = self.client.get("/quest/garden_adventure/garden_adventure_ep2")
+            response = self.client.get("/quest/garden-adventure/garden-adventure-ep2")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn("Episode locked", body)
@@ -952,19 +941,19 @@ class QuestRouteTestCase(unittest.TestCase):
     def test_quiz_route_redirects_while_cooldown_is_active(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
-        self._complete_episode("garden_adventure_ep1")
-        self._set_line_cooldown("garden_adventure", remaining_seconds=7200)
+        self._complete_episode("garden-adventure-ep1")
+        self._set_line_cooldown("garden-adventure", remaining_seconds=7200)
 
         fake_metadata = {
-            "quest_id": "garden_adventure",
-            "quest_line_id": "garden_adventure",
+            "quest_id": "garden-adventure",
+            "quest_line_id": "garden-adventure",
             "title": "Garden",
             "locale": "en",
             "total_episodes": 2,
         }
         fake_episode = {
-            "episode_id": "garden_adventure_ep2",
-            "previous_episode_id": "garden_adventure_ep1",
+            "episode_id": "garden-adventure-ep2",
+            "previous_episode_id": "garden-adventure-ep1",
             "episode_number": 2,
             "total_episodes": 2,
             "has_previous": True,
@@ -978,32 +967,32 @@ class QuestRouteTestCase(unittest.TestCase):
             return_value=(fake_metadata, fake_episode),
         ):
             response = self.client.get(
-                "/quiz/garden_adventure/garden_adventure_ep2",
+                "/quiz/garden-adventure/garden-adventure-ep2",
                 follow_redirects=False,
             )
         self.assertEqual(302, response.status_code)
         self.assertTrue(
             response.headers["Location"].endswith(
-                "/quest/garden_adventure/garden_adventure_ep2"
+                "/quest/garden-adventure/garden-adventure-ep2"
             )
         )
 
     def test_cooldown_boundary_unlocks_after_expiry(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
-        self._complete_episode("garden_adventure_ep1")
-        self._set_line_cooldown("garden_adventure", remaining_seconds=-5)
+        self._complete_episode("garden-adventure-ep1")
+        self._set_line_cooldown("garden-adventure", remaining_seconds=-5)
 
         fake_metadata = {
-            "quest_id": "garden_adventure",
-            "quest_line_id": "garden_adventure",
+            "quest_id": "garden-adventure",
+            "quest_line_id": "garden-adventure",
             "title": "Garden",
             "locale": "en",
             "total_episodes": 2,
         }
         fake_episode = {
-            "episode_id": "garden_adventure_ep2",
-            "previous_episode_id": "garden_adventure_ep1",
+            "episode_id": "garden-adventure-ep2",
+            "previous_episode_id": "garden-adventure-ep1",
             "episode_number": 2,
             "total_episodes": 2,
             "has_previous": True,
@@ -1015,7 +1004,7 @@ class QuestRouteTestCase(unittest.TestCase):
             "application.load_episode_from_quest",
             return_value=(fake_metadata, fake_episode),
         ):
-            response = self.client.get("/quest/garden_adventure/garden_adventure_ep2")
+            response = self.client.get("/quest/garden-adventure/garden-adventure-ep2")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn("The cooldown has finished.", body)
@@ -1024,22 +1013,22 @@ class QuestRouteTestCase(unittest.TestCase):
     def test_completed_episodes_stay_replayable_during_cooldown(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
-        self._complete_episode("garden_adventure_ep1")
-        self._set_line_cooldown("garden_adventure", remaining_seconds=7200)
+        self._complete_episode("garden-adventure-ep1")
+        self._set_line_cooldown("garden-adventure", remaining_seconds=7200)
 
         fake_metadata = {
-            "quest_id": "garden_adventure",
-            "quest_line_id": "garden_adventure",
+            "quest_id": "garden-adventure",
+            "quest_line_id": "garden-adventure",
             "title": "Garden",
             "locale": "en",
             "total_episodes": 2,
         }
         fake_episode = {
-            "episode_id": "garden_adventure_ep1",
+            "episode_id": "garden-adventure-ep1",
             "episode_number": 1,
             "total_episodes": 2,
             "has_next": True,
-            "next_episode_id": "garden_adventure_ep2",
+            "next_episode_id": "garden-adventure-ep2",
             "title": "Episode one",
             "story_sentences": ["A completed story stays open."],
             "vocabulary_targets": [],
@@ -1048,7 +1037,7 @@ class QuestRouteTestCase(unittest.TestCase):
             "application.load_episode_from_quest",
             return_value=(fake_metadata, fake_episode),
         ):
-            response = self.client.get("/quest/garden_adventure/garden_adventure_ep1")
+            response = self.client.get("/quest/garden-adventure/garden-adventure-ep1")
         self.assertEqual(response.status_code, 200)
         self.assertIn(
             "A completed story stays open.", response.get_data(as_text=True)
@@ -1063,15 +1052,15 @@ class QuestRouteTestCase(unittest.TestCase):
         self._create_active_pet(pet_type=10, name="Bramble")
 
         fake_metadata = {
-            "quest_id": "garden_adventure",
-            "quest_line_id": "garden_adventure",
+            "quest_id": "garden-adventure",
+            "quest_line_id": "garden-adventure",
             "title": "Garden",
             "locale": "en",
             "total_episodes": 2,
         }
         fake_episode = {
-            "episode_id": "garden_adventure_ep2",
-            "previous_episode_id": "garden_adventure_ep1",
+            "episode_id": "garden-adventure-ep2",
+            "previous_episode_id": "garden-adventure-ep1",
             "episode_number": 2,
             "total_episodes": 2,
             "has_previous": True,
@@ -1083,7 +1072,7 @@ class QuestRouteTestCase(unittest.TestCase):
             "application.load_episode_from_quest",
             return_value=(fake_metadata, fake_episode),
         ):
-            response = self.client.get("/quest/garden_adventure/garden_adventure_ep2")
+            response = self.client.get("/quest/garden-adventure/garden-adventure-ep2")
         self.assertEqual(response.status_code, 200)
         self.assertIn("Admins can read ahead.", response.get_data(as_text=True))
 
@@ -1099,12 +1088,11 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn('<a href="/quest/garden-adventure">', body)
-        self.assertIn('<a href="/quest/garden_adventure">', body)
 
     def test_episode_threshold_override_beats_line_threshold(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
-        session_key = "quiz_wizard:garden_adventure:garden_adventure_ep1"
+        session_key = "quiz_wizard:garden-adventure:garden-adventure-ep1"
         state = self._sentence_quiz_state(finished=True, score=1)
         state["steps"].append(dict(state["steps"][0]))
         state["current_step"] = 2
@@ -1112,14 +1100,14 @@ class QuestRouteTestCase(unittest.TestCase):
             sess[session_key] = state
 
         fake_metadata = {
-            "quest_id": "garden_adventure",
-            "quest_line_id": "garden_adventure",
+            "quest_id": "garden-adventure",
+            "quest_line_id": "garden-adventure",
             "title": "Garden",
             "locale": "en",
             "pass_threshold": 0.95,
         }
         fake_episode = {
-            "episode_id": "garden_adventure_ep1",
+            "episode_id": "garden-adventure-ep1",
             "pass_threshold": 0.5,
         }
         with patch(
@@ -1127,7 +1115,7 @@ class QuestRouteTestCase(unittest.TestCase):
             return_value=(fake_metadata, fake_episode),
         ):
             response = self.client.post(
-                "/quiz/garden_adventure/garden_adventure_ep1/submit",
+                "/quiz/garden-adventure/garden-adventure-ep1/submit",
                 data={"action": "finish"},
                 follow_redirects=False,
             )
@@ -1158,8 +1146,8 @@ class QuestRouteTestCase(unittest.TestCase):
             flask_session["user_id"] = self.user_id
             state = get_episode_unlock_state(
                 self.user_id,
-                {"quest_id": "garden_adventure", "quest_line_id": "garden_adventure"},
-                {"episode_id": "garden_adventure_ep1"},
+                {"quest_id": "garden-adventure", "quest_line_id": "garden-adventure"},
+                {"episode_id": "garden-adventure-ep1"},
             )
         self.assertTrue(state["unlocked"])
         self.assertIsNone(state["reason"])
@@ -1235,7 +1223,6 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertIn("progress-width-67", body)
         self.assertIn("progress-width-100", body)
         self.assertIn('<a href="/quest/dragon-quest">Dragon Quest</a>', body)
-        self.assertNotIn('<a href="/quest/garden-adventure">', body)
         self.assertIn("fal fa-lock", body)
         self.assertIn("fal fa-unlock", body)
 

@@ -95,14 +95,16 @@ The current runtime (`quest_content.py`) already supports the combined quest sha
 - It always renders quiz links even when an episode has no questions.
 - It does not know about authoring state, target coverage, or publish gates.
 
-The current content is small and can be migrated:
+The migration is complete. The legacy lines were moved to canonical dash-case
+IDs, and the old underscore runtime files have been removed:
 
-- `garden_adventure` (Faun)
-- `counting_cerberus` (Cerberus)
-- `hungry_faun` (Faun)
-- `hungry_carrot` is incomplete
+- `garden_adventure` → `garden-adventure` (Faun)
+- `counting_cerberus` → `counting-cerberus` (Cerberus)
+- `hungry_faun` → `hungry-faun` (Faun)
+- `hungry_carrot` was incomplete and skipped with a report
 
-The `garden_adventure` Hebrew summary is mostly English with Hebrew words in parentheses. It must be regenerated from the Hebrew story.
+The mixed-language `garden_adventure` Hebrew summary was regenerated from the
+Hebrew story.
 
 ## 5. Content Hierarchy and File Layout
 
@@ -123,7 +125,8 @@ quests/
 - `content/` is the editable authoring tree. It contains drafts, review state, targets, generation metadata, and per-language sentences.
 - `quests/` is the published runtime tree. It contains only the shape the Flask app already consumes.
 - SQLite is used only for background jobs, edit locks, and optional publish snapshots. Quest content is not stored in SQLite.
-- New paths use dash-case. Existing legacy paths may remain until migration.
+- New paths use dash-case. Legacy underscore IDs are ignored, so they never
+  appear as duplicate entries on the quest board.
 - `quest_line_id`, `episode_id`, and sentence keys are immutable after creation.
 
 ### 5.1 Line JSON

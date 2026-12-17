@@ -11,4 +11,5 @@ Use the admin UI and the `questgen` pipeline instead:
 
 The notebook and its prompt reference were moved here from `notebooks/`. Large
 generated notebook outputs were archived outside the repository under
-`.local/archive/legacy-notebook-assets/`.
+`.local/archive/legacy-notebook-assets/`. The old `garden_adventure` prompt
+example from `docs/ollama-prompts/` was moved here as `story-generation.md`.
