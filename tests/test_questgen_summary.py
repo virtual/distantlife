@@ -22,21 +22,10 @@ from questgen.testing import FakeLLMClient
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LINE = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "content"
-    / "quest-lines"
-    / "garden-adventure"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "content" / "quest-lines" / "garden-adventure"
 )
 GOLDEN_PROMPT = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "prompts"
-    / "summary_generate_golden.txt"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "prompts" / "summary_generate_golden.txt"
 )
 
 EN_SUMMARY = "{{pet_name}} finds a carrot in the garden and brings it home."
@@ -276,22 +265,15 @@ class SummaryGenerationTestCase(unittest.TestCase):
         hebrew = build_summary_prompt_context(self.line, self.episodes, "he")
 
         english_text = [
-            sentence["text"]
-            for episode in english["episodes"]
-            for sentence in episode["sentences"]
+            sentence["text"] for episode in english["episodes"] for sentence in episode["sentences"]
         ]
         hebrew_text = [
-            sentence["text"]
-            for episode in hebrew["episodes"]
-            for sentence in episode["sentences"]
+            sentence["text"] for episode in hebrew["episodes"] for sentence in episode["sentences"]
         ]
 
         self.assertTrue(all(not has_hebrew_letters(text) for text in english_text))
         self.assertTrue(
-            all(
-                not has_latin_letters(text.replace(PET_NAME_TOKEN, ""))
-                for text in hebrew_text
-            )
+            all(not has_latin_letters(text.replace(PET_NAME_TOKEN, "")) for text in hebrew_text)
         )
 
     def test_prompt_matches_golden_snapshot(self):

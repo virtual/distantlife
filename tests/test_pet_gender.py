@@ -95,9 +95,24 @@ class PetGenderMigrationTestCase(unittest.TestCase):
 
             self.assertEqual(
                 [
-                    {"pet_id": 1, "name": "From type", "old_gender": "neutral", "new_gender": "female"},
-                    {"pet_id": 2, "name": "Even id", "old_gender": "neutral", "new_gender": "female"},
-                    {"pet_id": 4, "name": "Uppercase", "old_gender": "FEMALE", "new_gender": "female"},
+                    {
+                        "pet_id": 1,
+                        "name": "From type",
+                        "old_gender": "neutral",
+                        "new_gender": "female",
+                    },
+                    {
+                        "pet_id": 2,
+                        "name": "Even id",
+                        "old_gender": "neutral",
+                        "new_gender": "female",
+                    },
+                    {
+                        "pet_id": 4,
+                        "name": "Uppercase",
+                        "old_gender": "FEMALE",
+                        "new_gender": "female",
+                    },
                 ],
                 report,
             )
@@ -119,9 +134,7 @@ class PetGenderMigrationTestCase(unittest.TestCase):
             report = migrate_pet_genders(connection, dry_run=True)
 
             self.assertEqual(1, len(report))
-            stored = connection.execute(
-                "SELECT gender FROM pets WHERE id = 1"
-            ).fetchone()["gender"]
+            stored = connection.execute("SELECT gender FROM pets WHERE id = 1").fetchone()["gender"]
             self.assertEqual("neutral", stored)
         finally:
             connection.close()

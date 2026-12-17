@@ -164,9 +164,7 @@ class Worker:
         with episode_lock(self.config, job.episode_id, blocking=True):
             bundle, episode, episode_file = self._load_episode(job)
             if episode.review.english == "approved" and not _flag(job, "force"):
-                raise JobExecutionError(
-                    "English is approved; select 'Replace' to regenerate it"
-                )
+                raise JobExecutionError("English is approved; select 'Replace' to regenerate it")
             episode_hash = file_content_hash(episode_file)
             line_hash = file_content_hash(bundle.line_path)
 
@@ -201,9 +199,7 @@ class Worker:
         with episode_lock(self.config, job.episode_id, blocking=True):
             bundle, episode, episode_file = self._load_episode(job)
             if episode.review.english != "approved":
-                raise JobExecutionError(
-                    "English must be approved before Hebrew translation"
-                )
+                raise JobExecutionError("English must be approved before Hebrew translation")
             episode_hash = file_content_hash(episode_file)
             line_hash = file_content_hash(bundle.line_path)
 
@@ -280,11 +276,7 @@ class Worker:
             locales = self._locales(job)
             episode_hash = file_content_hash(episode_file)
             for locale in locales:
-                status = (
-                    episode.review.quiz.he
-                    if locale == "he"
-                    else episode.review.quiz.en
-                )
+                status = episode.review.quiz.he if locale == "he" else episode.review.quiz.en
                 if status == "approved" and not _flag(job, "force"):
                     raise JobExecutionError(
                         f"{locale} quiz is approved; select 'Replace' to regenerate it"
@@ -294,13 +286,9 @@ class Worker:
             steps = job.payload.get("building_steps")
             if steps is None:
                 steps = min(3, len(episode.sentences))
-            if (
-                not isinstance(steps, int)
-                or not 0 <= steps <= MAX_BUILDING_STEPS
-            ):
+            if not isinstance(steps, int) or not 0 <= steps <= MAX_BUILDING_STEPS:
                 raise JobExecutionError(
-                    "building_steps must be an integer from 0 to "
-                    f"{MAX_BUILDING_STEPS}"
+                    f"building_steps must be an integer from 0 to {MAX_BUILDING_STEPS}"
                 )
 
             client = self._client()
@@ -350,9 +338,7 @@ class Worker:
     def _load_episode(self, job: Job):
         bundle = self._load_line(job.line_id)
         if not job.episode_id or job.episode_id not in bundle.episodes:
-            raise JobExecutionError(
-                f"episode not found: {job.line_id}/{job.episode_id}"
-            )
+            raise JobExecutionError(f"episode not found: {job.line_id}/{job.episode_id}")
         return (
             bundle,
             bundle.episodes[job.episode_id],
@@ -366,8 +352,7 @@ class Worker:
         if resolver is None:
             if required:
                 raise JobExecutionError(
-                    "vocabulary database not found: "
-                    f"{self.config.resolve(self.config.paths.db)}"
+                    f"vocabulary database not found: {self.config.resolve(self.config.paths.db)}"
                 )
             return []
         try:
@@ -379,9 +364,7 @@ class Worker:
             resolver.close()
         if report.errors:
             if required:
-                raise JobExecutionError(
-                    format_validation_report(report, subject="vocabulary")
-                )
+                raise JobExecutionError(format_validation_report(report, subject="vocabulary"))
             return []
         return targets
 

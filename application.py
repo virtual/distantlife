@@ -170,12 +170,8 @@ def _preview_suffix(preview):
 
 
 app.config["TEMPLATES_AUTO_RELOAD"] = True
-app.config["QUEST_PASS_THRESHOLD"] = min(
-    max(env_float("QUEST_PASS_THRESHOLD", 0.85), 0.0), 1.0
-)
-app.config["QUEST_UNLOCK_COOLDOWN_HOURS"] = max(
-    env_float("QUEST_UNLOCK_COOLDOWN_HOURS", 24.0), 0.0
-)
+app.config["QUEST_PASS_THRESHOLD"] = min(max(env_float("QUEST_PASS_THRESHOLD", 0.85), 0.0), 1.0)
+app.config["QUEST_UNLOCK_COOLDOWN_HOURS"] = max(env_float("QUEST_UNLOCK_COOLDOWN_HOURS", 24.0), 0.0)
 
 # Enforced policy. Inline scripts and event handlers live in static JS files.
 # The Font Awesome kit is loaded from its CDN and injects a <style> element at
@@ -576,9 +572,7 @@ def quests():
         if quest["state"] == "available" and quest["availability"] == "available"
     ]
     locked_quests = [quest for quest in board_entries if quest["state"] == "locked"]
-    switchable_quests = [
-        quest for quest in locked_quests if quest.get("switchable")
-    ]
+    switchable_quests = [quest for quest in locked_quests if quest.get("switchable")]
     featured_quest = available_quests[0] if available_quests else None
 
     return render_template(
@@ -690,14 +684,10 @@ def quest_episode(quest_id, episode_id):
     else:
         unlock_state = get_episode_unlock_state(user_id, quest_metadata, episode)
     if not unlock_state["unlocked"]:
-        if (
-            unlock_state["reason"] == "previous_incomplete"
-            and unlock_state["previous_episode_id"]
-        ):
+        if unlock_state["reason"] == "previous_incomplete" and unlock_state["previous_episode_id"]:
             flash(unlock_state["message"])
             return redirect(
-                f"/quest/{quest_id}/{unlock_state['previous_episode_id']}"
-                f"{_preview_suffix(preview)}"
+                f"/quest/{quest_id}/{unlock_state['previous_episode_id']}{_preview_suffix(preview)}"
             )
         return render_template(
             "quest_episode.html",
@@ -714,9 +704,8 @@ def quest_episode(quest_id, episode_id):
 
     # Get vocabulary with translations
     vocabulary_with_translations = []
-    episode_targets = (
-        episode.get("resolved_vocabulary_target_ids")
-        or episode.get("vocabulary_target_ids")
+    episode_targets = episode.get("resolved_vocabulary_target_ids") or episode.get(
+        "vocabulary_target_ids"
     )
     if episode_targets:
         learning_lang_id = session.get("language", {}).get("learning")
@@ -1299,9 +1288,8 @@ def quiz_episode(quest_id, episode_id):
         except ValueError:
             translation_episode = None
 
-    episode_targets = (
-        episode.get("resolved_vocabulary_target_ids")
-        or episode.get("vocabulary_target_ids")
+    episode_targets = episode.get("resolved_vocabulary_target_ids") or episode.get(
+        "vocabulary_target_ids"
     )
     if episode_targets:
         learning_lang_id = session.get("language", {}).get("learning")
@@ -1328,9 +1316,7 @@ def quiz_episode(quest_id, episode_id):
                 unlock_state["reason"] == "previous_incomplete"
                 and unlock_state["previous_episode_id"]
             ):
-                return redirect(
-                    f"/quest/{quest_id}/{unlock_state['previous_episode_id']}{suffix}"
-                )
+                return redirect(f"/quest/{quest_id}/{unlock_state['previous_episode_id']}{suffix}")
             return redirect(f"/quest/{quest_id}/{episode_id}{suffix}")
 
     state_key = _quiz_state_key(quest_id, episode_id, preview=preview)
@@ -1407,9 +1393,7 @@ def quiz_episode(quest_id, episode_id):
         and episode.get("has_next")
         and episode.get("next_episode_id")
     ):
-        next_episode_url = (
-            f"/quest/{quest_id}/{episode.get('next_episode_id')}{suffix}"
-        )
+        next_episode_url = f"/quest/{quest_id}/{episode.get('next_episode_id')}{suffix}"
 
     quiz_results = _build_quiz_results(state)
     quiz_step = None
@@ -1431,9 +1415,7 @@ def quiz_episode(quest_id, episode_id):
             "passed": bool(state.get("passed")),
             "percent": int(state.get("percent", 0) or 0),
             "pass_threshold": float(state.get("pass_threshold", 0) or 0),
-            "pass_threshold_percent": round(
-                float(state.get("pass_threshold", 0) or 0) * 100
-            ),
+            "pass_threshold_percent": round(float(state.get("pass_threshold", 0) or 0) * 100),
         },
         quiz_step=quiz_step,
         quiz_results=quiz_results,

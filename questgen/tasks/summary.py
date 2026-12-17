@@ -112,9 +112,7 @@ def generate_summary(
         episodes=episodes,
         locale=locale,
     )
-    attempts_allowed = (
-        max_attempts if max_attempts is not None else config.llm.max_retries + 1
-    )
+    attempts_allowed = max_attempts if max_attempts is not None else config.llm.max_retries + 1
     attempts_allowed = max(1, attempts_allowed)
     options = LLMOptions(
         temperature=config.generation.temperature,
@@ -182,9 +180,7 @@ def build_summary_prompt_context(
 ) -> dict[str, object]:
     language_name = "Hebrew" if locale == "he" else "English"
     title = (
-        line.locales.he.title
-        if locale == "he" and line.locales.he.title
-        else line.locales.en.title
+        line.locales.he.title if locale == "he" and line.locales.he.title else line.locales.en.title
     )
     return {
         "line_title": title or line.quest_line_id,
@@ -223,11 +219,7 @@ def summary_source_digest(
     for episode_id in line.episode_order:
         episode = episodes[episode_id]
         for sentence in episode.sentences:
-            variants = (
-                sentence.variants.he
-                if locale == "he"
-                else sentence.variants.en
-            )
+            variants = sentence.variants.he if locale == "he" else sentence.variants.en
             rows.append(
                 {
                     "episode_id": episode_id,
@@ -262,11 +254,7 @@ def validate_summary(
             )
         metadata = None
         if line.summary_generation is not None:
-            metadata = (
-                line.summary_generation.he
-                if locale == "he"
-                else line.summary_generation.en
-            )
+            metadata = line.summary_generation.he if locale == "he" else line.summary_generation.en
         if metadata is not None and metadata.source_digest:
             current = summary_source_digest(line, episodes, locale)
             if current != metadata.source_digest:
@@ -387,15 +375,12 @@ def _check_approved_sources(
         if locale == "he":
             status = episode.review.hebrew
             missing = [
-                sentence.key
-                for sentence in episode.sentences
-                if sentence.variants.he is None
+                sentence.key for sentence in episode.sentences if sentence.variants.he is None
             ]
             if missing:
                 report.error(
                     "missing_hebrew_variant",
-                    f"episode {episode_id} has no Hebrew text for "
-                    + ", ".join(missing),
+                    f"episode {episode_id} has no Hebrew text for " + ", ".join(missing),
                     path=f"episodes/{episode_id}.json",
                 )
             if status != "approved":

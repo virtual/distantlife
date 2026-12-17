@@ -53,9 +53,7 @@ class OllamaClientTestCase(unittest.TestCase):
         self.assertIs(False, payload["stream"])
 
     def test_generate_reports_reasoning_without_content(self):
-        session = FakeSession(
-            {"message": {"content": "", "thinking": "internal reasoning"}}
-        )
+        session = FakeSession({"message": {"content": "", "thinking": "internal reasoning"}})
         client = OllamaClient(session=session)
 
         with self.assertRaises(LLMResponseError) as caught:

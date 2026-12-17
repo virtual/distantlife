@@ -125,7 +125,7 @@ content = "file-content"
         self.assertEqual(2048, config.generation.num_ctx)
 
     def test_explicit_relative_config_path(self):
-        self.write_config("[models]\nenglish = \"relative-model\"\n")
+        self.write_config('[models]\nenglish = "relative-model"\n')
 
         config = load_config("questgen.toml", root=self.root, environ={})
 
@@ -138,7 +138,7 @@ content = "file-content"
             load_config("missing.toml", root=self.root, environ={})
 
     def test_invalid_toml_raises(self):
-        self.write_config("[models\nenglish = \"broken\"\n")
+        self.write_config('[models\nenglish = "broken"\n')
 
         with self.assertRaises(ConfigError):
             load_config(root=self.root, environ={})

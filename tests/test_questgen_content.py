@@ -33,12 +33,7 @@ from questgen.schemas import (
 from questgen.store import read_json, write_json
 
 FIXTURE_LINE = (
-    Path(__file__).parent
-    / "fixtures"
-    / "questgen"
-    / "content"
-    / "quest-lines"
-    / "garden-adventure"
+    Path(__file__).parent / "fixtures" / "questgen" / "content" / "quest-lines" / "garden-adventure"
 )
 
 
@@ -109,9 +104,7 @@ class AuthoringSchemaTestCase(unittest.TestCase):
         raw_episode = serialize_episode(bundle.episodes["garden-adventure-ep01"])
         self.assertNotIn("pass_threshold", raw_episode)
         raw_episode["pass_threshold"] = 0.5
-        self.assertEqual(
-            0.5, Episode.model_validate(raw_episode).pass_threshold
-        )
+        self.assertEqual(0.5, Episode.model_validate(raw_episode).pass_threshold)
         raw_episode["pass_threshold"] = 1.5
         with self.assertRaises(ValidationError):
             Episode.model_validate(raw_episode)

@@ -195,10 +195,7 @@ def build_prompt_context(
             }
         )
 
-    characters = [
-        {"name": c.name, "role": c.role, "gender": c.gender}
-        for c in episode.characters
-    ]
+    characters = [{"name": c.name, "role": c.role, "gender": c.gender} for c in episode.characters]
     if not characters:
         characters = [{"name": PET_NAME_TOKEN, "role": "pet", "gender": None}]
 
@@ -237,9 +234,7 @@ def draft_to_sentences(
         old = old_by_key.get(key)
         hebrew = old.variants.he if old is not None else None
         english = GenderedText(male=generated.male.strip(), female=generated.female.strip())
-        stale = bool(
-            hebrew is not None and old is not None and old.variants.en != english
-        )
+        stale = bool(hebrew is not None and old is not None and old.variants.en != english)
         if old is not None and old.hebrew_stale:
             stale = True
         sentences.append(
@@ -374,8 +369,7 @@ def _check_target_coverage(
             if sentence is None:
                 report.error(
                     "target_pin_missing",
-                    f"pinned target {target.sense_id} references missing key "
-                    f"{sentence_key}",
+                    f"pinned target {target.sense_id} references missing key {sentence_key}",
                     path=f"targets[sense_id={target.sense_id}]",
                 )
                 continue
@@ -417,12 +411,7 @@ def _check_rare_words(
     except ImportError:
         return
 
-    target_words = {
-        word
-        for target in targets
-        if target.english
-        for word in _words(target.english)
-    }
+    target_words = {word for target in targets if target.english for word in _words(target.english)}
     name_words = {
         word
         for character in episode.characters
@@ -481,11 +470,7 @@ def contains_english_target(text: str, form: str) -> bool:
             return True
         # Approximate English inflection/derivation: hunger -> hungry,
         # garden -> gardening, seed -> seeds.
-        if (
-            len(target) >= 4
-            and word.startswith(target[:4])
-            and abs(len(word) - len(target)) <= 4
-        ):
+        if len(target) >= 4 and word.startswith(target[:4]) and abs(len(word) - len(target)) <= 4:
             return True
     return False
 

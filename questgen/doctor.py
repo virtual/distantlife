@@ -154,9 +154,7 @@ def _check_paths(config: Config) -> list[CheckResult]:
                     )
                 )
             else:
-                results.append(
-                    CheckResult(label, missing_status, f"does not exist yet: {path}")
-                )
+                results.append(CheckResult(label, missing_status, f"does not exist yet: {path}"))
             continue
 
         if not path.is_dir():
@@ -184,9 +182,7 @@ def _check_database(config: Config, db_path: str | Path | None) -> CheckResult:
     connection: sqlite3.Connection | None = None
     try:
         connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-        rows = connection.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table'"
-        ).fetchall()
+        rows = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
         names = {str(row[0]) for row in rows}
     except sqlite3.Error as exc:
         return CheckResult("database", STATUS_FAIL, f"cannot open {path}: {exc}")

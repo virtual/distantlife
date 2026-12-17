@@ -17,13 +17,7 @@ from tests.questgen_vocab_support import create_vocabulary_db
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LINE = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "content"
-    / "quest-lines"
-    / "garden-adventure"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "content" / "quest-lines" / "garden-adventure"
 )
 EPISODE_ONE = "episodes/garden-adventure-ep01.json"
 EPISODE_TWO = "episodes/garden-adventure-ep02.json"

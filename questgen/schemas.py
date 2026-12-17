@@ -240,9 +240,7 @@ Question = Annotated[
 
 class Quiz(AuthoringModel):
     questions: list[Question] = Field(default_factory=list)
-    sentence_building_steps: int = Field(
-        default=0, ge=0, le=MAX_BUILDING_STEPS
-    )
+    sentence_building_steps: int = Field(default=0, ge=0, le=MAX_BUILDING_STEPS)
 
 
 class EpisodeQuizzes(AuthoringModel):

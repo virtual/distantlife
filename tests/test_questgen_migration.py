@@ -207,7 +207,6 @@ class MigrationTestCase(unittest.TestCase):
     def tearDown(self):
         self._temp.cleanup()
 
-
     def _read_json(self, path: Path):
         return json.loads(Path(path).read_text(encoding="utf-8"))
 
@@ -351,9 +350,7 @@ class MigrationTestCase(unittest.TestCase):
         unresolved = {(row["value"], row["language"]) for row in result.unresolved_targets}
         self.assertIn(("גזר", "he"), unresolved)
         with closing(sqlite3.connect(self.db_path)) as db:
-            row = db.execute(
-                "SELECT 1 FROM lemma_form WHERE value = ?", ("גזר",)
-            ).fetchone()
+            row = db.execute("SELECT 1 FROM lemma_form WHERE value = ?", ("גזר",)).fetchone()
         self.assertIsNone(row)
 
     def test_reports_incomplete_known_line(self):
@@ -442,9 +439,7 @@ class MigrationCliTestCase(unittest.TestCase):
         )
 
         self.assertEqual(0, result.exit_code, msg=result.output)
-        self.assertTrue(
-            (self.content / "quest-lines" / "garden-adventure" / "line.json").is_file()
-        )
+        self.assertTrue((self.content / "quest-lines" / "garden-adventure" / "line.json").is_file())
         report = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertEqual(2, len(report["lines"]))
         self.assertIn("unresolved_targets", report)

@@ -16,13 +16,7 @@ from questgen.testing import FakeLLMClient
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LINE = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "content"
-    / "quest-lines"
-    / "garden-adventure"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "content" / "quest-lines" / "garden-adventure"
 )
 LINE_FILE = "line.json"
 EPISODE_TWO = "episodes/garden-adventure-ep02.json"
@@ -118,9 +112,7 @@ class SummaryCliTestCase(unittest.TestCase):
     def test_generates_both_locales(self):
         self.approve_english()
         self.approve_hebrew()
-        fake = FakeLLMClient(
-            responses=[{"summary": EN_SUMMARY}, {"summary": HE_SUMMARY}]
-        )
+        fake = FakeLLMClient(responses=[{"summary": EN_SUMMARY}, {"summary": HE_SUMMARY}])
 
         with mock.patch("questgen.cli.client_from_config", return_value=fake):
             result = self.invoke(

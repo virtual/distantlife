@@ -229,9 +229,7 @@ def english_generate(
     episode = bundle.episodes[episode_id]
 
     if episode.review.english == "approved" and not force and not dry_run:
-        raise click.ClickException(
-            "English is approved; pass --force to replace the baseline"
-        )
+        raise click.ClickException("English is approved; pass --force to replace the baseline")
 
     targets, target_report = _episode_targets(config, episode, for_generation=True)
     if target_report.errors:
@@ -293,8 +291,7 @@ def english_generate(
         raise click.ClickException(str(exc)) from exc
 
     click.echo(
-        f"generated {len(generation.sentences)} sentences in "
-        f"{generation.attempts} attempt(s)"
+        f"generated {len(generation.sentences)} sentences in {generation.attempts} attempt(s)"
     )
     if target_report.warnings:
         click.echo(format_validation_report(target_report, subject="vocabulary"))
@@ -320,7 +317,9 @@ def english_validate(target: str, as_json: bool, config_path: Path | None) -> No
     if as_json:
         click.echo(jsonlib.dumps(report.to_dict(), indent=2))
     else:
-        click.echo(format_validation_report(report, subject=f"{bundle.line.quest_line_id}/{episode_id}"))
+        click.echo(
+            format_validation_report(report, subject=f"{bundle.line.quest_line_id}/{episode_id}")
+        )
 
     if not report.ok:
         raise click.exceptions.Exit(1)
@@ -360,8 +359,7 @@ def hebrew_translate(
         raise click.exceptions.Exit(1)
 
     if stale_only and not any(
-        sentence.variants.he is None or sentence.hebrew_stale
-        for sentence in episode.sentences
+        sentence.variants.he is None or sentence.hebrew_stale for sentence in episode.sentences
     ):
         click.echo("nothing to translate")
         return
@@ -490,9 +488,7 @@ def summary_generate(
     bundle = _load_line(config, target)
 
     if bundle.line.review.summary == "approved" and not force:
-        raise click.ClickException(
-            "summary is approved; pass --force to replace the baseline"
-        )
+        raise click.ClickException("summary is approved; pass --force to replace the baseline")
 
     locales = list(SUPPORTED_LOCALES) if locale == "both" else [locale]
     try:
@@ -537,9 +533,7 @@ def summary_generate(
         raise click.ClickException(str(exc)) from exc
 
     for current_locale in locales:
-        click.echo(
-            f"generated {current_locale} summary in {attempts[current_locale]} attempt(s)"
-        )
+        click.echo(f"generated {current_locale} summary in {attempts[current_locale]} attempt(s)")
     for current_locale, report in warnings:
         click.echo(format_validation_report(report, subject=f"{current_locale} summary"))
 
@@ -620,11 +614,7 @@ def quiz_generate(
         approved = [
             current_locale
             for current_locale in locales
-            if (
-                episode.review.quiz.he
-                if current_locale == "he"
-                else episode.review.quiz.en
-            )
+            if (episode.review.quiz.he if current_locale == "he" else episode.review.quiz.en)
             == "approved"
         ]
         if approved:
@@ -637,11 +627,7 @@ def quiz_generate(
         click.echo(format_validation_report(target_report, subject="vocabulary"))
         raise click.exceptions.Exit(1)
 
-    steps = (
-        building_steps
-        if building_steps is not None
-        else min(3, len(episode.sentences))
-    )
+    steps = building_steps if building_steps is not None else min(3, len(episode.sentences))
 
     try:
         client = client_from_config(config)
@@ -1010,9 +996,7 @@ def _episode_targets(config, episode, *, for_generation: bool):
     resolver = build_vocabulary_resolver(config)
     if resolver is None:
         report = ValidationReport()
-        message = (
-            f"vocabulary database not found: {config.resolve(config.paths.db)}"
-        )
+        message = f"vocabulary database not found: {config.resolve(config.paths.db)}"
         if for_generation:
             report.error("vocabulary_unavailable", message)
         else:

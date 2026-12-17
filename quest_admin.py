@@ -158,9 +158,11 @@ def _active_job(
 
 
 def _pet_types() -> list[dict[str, Any]]:
-    rows = get_db_connection().execute(
-        "SELECT id, pet_type FROM pet_types ORDER BY pet_type"
-    ).fetchall()
+    rows = (
+        get_db_connection()
+        .execute("SELECT id, pet_type FROM pet_types ORDER BY pet_type")
+        .fetchall()
+    )
     return [{"id": int(row["id"]), "name": row["pet_type"]} for row in rows]
 
 
@@ -201,9 +203,7 @@ def _target_map(
     return {target.sense_id: target for target in targets}, report
 
 
-_EPISODE_ISSUE_PATH = re.compile(
-    r"^episodes/(?P<episode_id>[^:.]+)\.json(?::(?P<field>.*))?$"
-)
+_EPISODE_ISSUE_PATH = re.compile(r"^episodes/(?P<episode_id>[^:.]+)\.json(?::(?P<field>.*))?$")
 _SENSE_ISSUE_PATH = re.compile(r"sense_id=(?P<sense_id>\d+)")
 
 
@@ -212,10 +212,14 @@ def _sense_lemma_ids(sense_ids: set[int]) -> dict[int, int]:
     if not sense_ids:
         return {}
     placeholders = ", ".join("?" for _ in sense_ids)
-    rows = get_db_connection().execute(
-        f"SELECT id, lemma_id FROM sense WHERE id IN ({placeholders})",
-        sorted(sense_ids),
-    ).fetchall()
+    rows = (
+        get_db_connection()
+        .execute(
+            f"SELECT id, lemma_id FROM sense WHERE id IN ({placeholders})",
+            sorted(sense_ids),
+        )
+        .fetchall()
+    )
     return {int(row["id"]): int(row["lemma_id"]) for row in rows}
 
 
@@ -238,9 +242,7 @@ def _episode_issue_action(
         return {"url": "#quiz", "label": "Review quiz"}
     if code.startswith("target_vocabulary"):
         return None
-    if code.startswith(
-        ("english_", "target_", "sentence_", "too_few_sentences", "missing_")
-    ):
+    if code.startswith(("english_", "target_", "sentence_", "too_few_sentences", "missing_")):
         return {"url": "#english", "label": "Review English"}
     if code == "not_approved":
         if issue.message.startswith("Hebrew"):
@@ -525,17 +527,12 @@ def _line_row(line_dir: Path, bundle: LineBundle) -> dict[str, Any]:
         "summary_status": line.review.summary,
         "publish_status": line.review.publish,
         "episode_count": len(episodes),
-        "english_approved": sum(
-            1 for episode in episodes if episode.review.english == "approved"
-        ),
-        "hebrew_approved": sum(
-            1 for episode in episodes if episode.review.hebrew == "approved"
-        ),
+        "english_approved": sum(1 for episode in episodes if episode.review.english == "approved"),
+        "hebrew_approved": sum(1 for episode in episodes if episode.review.hebrew == "approved"),
         "quiz_approved": sum(
             1
             for episode in episodes
-            if episode.review.quiz.en == "approved"
-            and episode.review.quiz.he == "approved"
+            if episode.review.quiz.en == "approved" and episode.review.quiz.he == "approved"
         ),
         "has_errors": not validate_line_bundle(bundle).ok,
         "line_dir": line_dir,
@@ -843,19 +840,15 @@ def episode_editor(line_id: str, episode_id: str):
         sense_id: url_for("admin_vocabulary_edit", lemma_id=lemma_id)
         for sense_id, lemma_id in lemma_by_sense.items()
     }
-    issue_rows = [
-        (issue, _episode_issue_action(issue, vocab_links))
-        for issue in report.issues
-    ]
+    issue_rows = [(issue, _episode_issue_action(issue, vocab_links)) for issue in report.issues]
     target_issue_rows = [
-        (issue, _episode_issue_action(issue, vocab_links))
-        for issue in target_report.issues
+        (issue, _episode_issue_action(issue, vocab_links)) for issue in target_report.issues
     ]
     quiz_json = {
         locale: json.dumps(
-            (
-                episode.quizzes.en if locale == "en" else episode.quizzes.he
-            ).model_dump(mode="json", exclude_none=True),
+            (episode.quizzes.en if locale == "en" else episode.quizzes.he).model_dump(
+                mode="json", exclude_none=True
+            ),
             ensure_ascii=False,
             indent=2,
         )
@@ -926,9 +919,7 @@ def save_storyline(line_id: str, episode_id: str):
     _mark_english_changed(candidate, changed=changed)
     if _save_episode_or_flash(candidate, bundle, _expected_hash()):
         flash("Saved the episode storyline.")
-    return redirect(
-        url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id)
-    )
+    return redirect(url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id))
 
 
 def _characters_from_form() -> list[Character]:
@@ -1063,14 +1054,16 @@ def save_english(line_id: str, episode_id: str):
     if changed:
         for sentence in candidate.sentences:
             old = old_by_key.get(sentence.key)
-            if old is not None and old.variants.he is not None and old.variants.en != sentence.variants.en:
+            if (
+                old is not None
+                and old.variants.he is not None
+                and old.variants.en != sentence.variants.en
+            ):
                 sentence.hebrew_stale = True
     _mark_english_changed(candidate, changed=changed)
     if _save_episode_or_flash(candidate, bundle, _expected_hash()):
         flash("Saved the English sentences.")
-    return redirect(
-        url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id)
-    )
+    return redirect(url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id))
 
 
 def _edited_english_sentences(episode: Episode) -> list[dict[str, Any]]:
@@ -1129,9 +1122,7 @@ def approve_english(line_id: str, episode_id: str):
         )
     if _save_episode_or_flash(candidate, bundle, _expected_hash()):
         flash("Approved the English story.")
-    return redirect(
-        url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id)
-    )
+    return redirect(url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id))
 
 
 @bp.post("/<line_id>/episodes/<episode_id>/hebrew")
@@ -1161,11 +1152,7 @@ def save_hebrew(line_id: str, episode_id: str):
         male = _text(f"he_male_{key}")
         female = _text(f"he_female_{key}")
         variants = old.variants.model_copy(
-            update={
-                "he": GenderedText(male=male, female=female)
-                if (male or female)
-                else None
-            }
+            update={"he": GenderedText(male=male, female=female) if (male or female) else None}
         )
         row = old.model_copy(update={"variants": variants, "hebrew_stale": False})
         if row.variants.he != old.variants.he:
@@ -1175,9 +1162,7 @@ def save_hebrew(line_id: str, episode_id: str):
     _mark_hebrew_changed(candidate, changed=changed)
     if _save_episode_or_flash(candidate, bundle, _expected_hash()):
         flash("Saved the Hebrew sentences.")
-    return redirect(
-        url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id)
-    )
+    return redirect(url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id))
 
 
 @bp.post("/<line_id>/episodes/<episode_id>/hebrew/approve")
@@ -1217,9 +1202,7 @@ def approve_hebrew(line_id: str, episode_id: str):
         )
     if _save_episode_or_flash(candidate, bundle, _expected_hash()):
         flash("Approved the Hebrew story.")
-    return redirect(
-        url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id)
-    )
+    return redirect(url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id))
 
 
 @bp.post("/<line_id>/episodes/<episode_id>/quiz")
@@ -1265,18 +1248,12 @@ def save_quiz(line_id: str, episode_id: str):
         else:
             candidate.review.quiz.he = "missing"
     if candidate.quiz_generation is not None:
-        metadata = (
-            candidate.quiz_generation.en
-            if locale == "en"
-            else candidate.quiz_generation.he
-        )
+        metadata = candidate.quiz_generation.en if locale == "en" else candidate.quiz_generation.he
         if metadata is not None:
             metadata.source_digest = quiz_source_digest(candidate, locale)
     if _save_episode_or_flash(candidate, bundle, _expected_hash()):
         flash(f"Saved the {locale} quiz. Validate and approve it when ready.")
-    return redirect(
-        url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id)
-    )
+    return redirect(url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id))
 
 
 @bp.post("/<line_id>/episodes/<episode_id>/quiz/approve")
@@ -1314,9 +1291,7 @@ def approve_quiz(line_id: str, episode_id: str):
         )
     if _save_episode_or_flash(candidate, bundle, _expected_hash()):
         flash(f"Approved the {locale} quiz.")
-    return redirect(
-        url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id)
-    )
+    return redirect(url_for("quest_admin.episode_editor", line_id=line_id, episode_id=episode_id))
 
 
 @bp.post("/<line_id>/episodes/<episode_id>/generate")
@@ -1348,9 +1323,7 @@ def generate_episode(line_id: str, episode_id: str):
                 except ValueError as exc:
                     raise FormError("building_steps must be a whole number") from exc
                 if not 0 <= steps <= MAX_BUILDING_STEPS:
-                    raise FormError(
-                        f"building_steps must be between 0 and {MAX_BUILDING_STEPS}"
-                    )
+                    raise FormError(f"building_steps must be between 0 and {MAX_BUILDING_STEPS}")
                 payload["building_steps"] = steps
     except FormError as exc:
         flash(str(exc))
@@ -1450,9 +1423,7 @@ def jobs_json():
             if job is not None:
                 jobs_by_id.append(job)
         return jsonify({"jobs": [_job_dict(job) for job in jobs_by_id]})
-    return jsonify(
-        {"jobs": [_job_dict(job) for job in store.list_jobs(limit=50)]}
-    )
+    return jsonify({"jobs": [_job_dict(job) for job in store.list_jobs(limit=50)]})
 
 
 @bp.get("/jobs/<int:job_id>.json")
@@ -1599,20 +1570,15 @@ def publish_screen(line_id: str):
     summary = {
         "episodes": len(bundle.line.episode_order),
         "english_approved": sum(
-            1
-            for episode in bundle.episodes.values()
-            if episode.review.english == "approved"
+            1 for episode in bundle.episodes.values() if episode.review.english == "approved"
         ),
         "hebrew_approved": sum(
-            1
-            for episode in bundle.episodes.values()
-            if episode.review.hebrew == "approved"
+            1 for episode in bundle.episodes.values() if episode.review.hebrew == "approved"
         ),
         "quizzes_approved": sum(
             1
             for episode in bundle.episodes.values()
-            if episode.review.quiz.en == "approved"
-            and episode.review.quiz.he == "approved"
+            if episode.review.quiz.en == "approved" and episode.review.quiz.he == "approved"
         ),
     }
     return render_template(

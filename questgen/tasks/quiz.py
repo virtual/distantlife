@@ -23,10 +23,10 @@ from questgen.hebrew_text import (
     has_hebrew_letters,
     has_latin_letters,
     has_parenthetical,
-    hebrew_tokens,
 )
 from questgen.prompts import render_prompt
 from questgen.schemas import (
+    MAX_BUILDING_STEPS,
     PET_NAME_TOKEN,
     AuthoringModel,
     ClozeQuestion,
@@ -38,7 +38,6 @@ from questgen.schemas import (
     GenerationMetadata,
     Line,
     LLMOptions,
-    MAX_BUILDING_STEPS,
     MultipleChoiceQuestion,
     Question,
     Quiz,
@@ -206,9 +205,7 @@ def generate_quiz(
         locale=locale,
         targets=targets,
     )
-    attempts_allowed = (
-        max_attempts if max_attempts is not None else config.llm.max_retries + 1
-    )
+    attempts_allowed = max_attempts if max_attempts is not None else config.llm.max_retries + 1
     attempts_allowed = max(1, attempts_allowed)
     options = LLMOptions(
         temperature=config.generation.temperature,
@@ -242,9 +239,7 @@ def generate_quiz(
             extended, definition_added = _add_definition_question(
                 questions, episode, locale, targets
             )
-            extended, topped = _top_up_questions(
-                extended, episode, locale, targets
-            )
+            extended, topped = _top_up_questions(extended, episode, locale, targets)
             if len(extended) >= MIN_VALID_QUESTIONS:
                 if definition_added:
                     last_report.warning(
@@ -266,9 +261,7 @@ def generate_quiz(
                 )
 
         valid = [
-            question
-            for question in questions
-            if validate_questions([question], episode, locale).ok
+            question for question in questions if validate_questions([question], episode, locale).ok
         ]
         if len(valid) > len(best_questions):
             best_questions = valid
@@ -308,18 +301,12 @@ def generate_quiz(
 
     topped = 0
     if _quiz_has_all_types(best_questions) and len(best_questions) < MIN_QUESTIONS:
-        best_questions, topped = _top_up_questions(
-            best_questions, episode, locale, targets
-        )
+        best_questions, topped = _top_up_questions(best_questions, episode, locale, targets)
 
     if best_questions:
         best_report = validate_questions(best_questions, episode, locale)
 
-    if (
-        best_report is not None
-        and best_report.ok
-        and len(best_questions) >= MIN_VALID_QUESTIONS
-    ):
+    if best_report is not None and best_report.ok and len(best_questions) >= MIN_VALID_QUESTIONS:
         dropped = max(0, best_parsed_total - (len(best_questions) - filled - topped))
         if dropped:
             best_report.warning(
@@ -335,8 +322,7 @@ def generate_quiz(
         if topped:
             best_report.warning(
                 "quiz_questions_topped_up",
-                f"added {topped} story-based question(s) to reach "
-                f"{len(best_questions)} questions",
+                f"added {topped} story-based question(s) to reach {len(best_questions)} questions",
             )
         return QuizGeneration(
             questions=best_questions,
@@ -397,20 +383,12 @@ def _top_up_questions(
             for question in result
             if question.type == "cloze"
         }
-        cloze_sentences = {
-            question.sentence_id
-            for question in result
-            if question.type == "cloze"
-        }
+        cloze_sentences = {question.sentence_id for question in result if question.type == "cloze"}
         reorder_sentences = {
-            question.sentence_id
-            for question in result
-            if question.type == "reorder"
+            question.sentence_id for question in result if question.type == "reorder"
         }
         used_sentences = {
-            question.sentence_id
-            for question in result
-            if question.sentence_id is not None
+            question.sentence_id for question in result if question.sentence_id is not None
         }
         cloze_count = sum(1 for question in result if question.type == "cloze")
         reorder_count = sum(1 for question in result if question.type == "reorder")
@@ -434,17 +412,13 @@ def _top_up_questions(
                     exclude_sentences=cloze_sentences,
                 )
         if question is None:
-            question = build_reorder_question(
-                episode, locale, exclude_sentences=used_sentences
-            )
+            question = build_reorder_question(episode, locale, exclude_sentences=used_sentences)
             if question is None:
                 question = build_reorder_question(
                     episode, locale, exclude_sentences=reorder_sentences
                 )
         if question is None:
-            question = build_cloze_question(
-                episode, locale, targets, exclude=cloze_pairs
-            )
+            question = build_cloze_question(episode, locale, targets, exclude=cloze_pairs)
         if question is None:
             break
         result.append(question)
@@ -523,9 +497,7 @@ def _parse_questions(raw: Mapping[str, Any]) -> tuple[list[Question], Validation
         try:
             questions.append(adapter.validate_python(item))
         except ValidationError as exc:
-            report.extend(
-                validation_error_issues(exc, prefix=f"questions[{index}]")
-            )
+            report.extend(validation_error_issues(exc, prefix=f"questions[{index}]"))
     return questions, report
 
 
@@ -555,12 +527,8 @@ def _repair_cloze_prompts(
         sentence = sentences.get(question.sentence_id)
         if sentence is None:
             continue
-        male = _blank_out_word(
-            _variant_text(sentence, locale, "male"), question.answer, locale
-        )
-        female = _blank_out_word(
-            _variant_text(sentence, locale, "female"), question.answer, locale
-        )
+        male = _blank_out_word(_variant_text(sentence, locale, "male"), question.answer, locale)
+        female = _blank_out_word(_variant_text(sentence, locale, "female"), question.answer, locale)
         if male and female:
             question.prompt = GenderedText(male=male, female=female)
 
@@ -587,9 +555,7 @@ def _blank_out_word(source: str, answer: str, locale: str) -> str | None:
     if not source or not answer:
         return None
     if locale == "he":
-        pattern = re.compile(
-            rf"(?<![\u0590-\u05FF]){re.escape(answer)}(?![\u0590-\u05FF])"
-        )
+        pattern = re.compile(rf"(?<![\u0590-\u05FF]){re.escape(answer)}(?![\u0590-\u05FF])")
     else:
         pattern = re.compile(
             rf"(?<![A-Za-z_]){re.escape(answer)}(?![A-Za-z_])",
@@ -621,11 +587,7 @@ def build_quiz_prompt_context(
     targets: Sequence[VocabularyTarget] = (),
 ) -> dict[str, object]:
     language_name = "Hebrew" if locale == "he" else "English"
-    title = (
-        episode.title.he
-        if locale == "he" and episode.title.he
-        else episode.title.en
-    )
+    title = episode.title.he if locale == "he" and episode.title.he else episode.title.en
     return {
         "line_title": line.locales.en.title or line.quest_line_id,
         "quest_line_id": line.quest_line_id,
@@ -677,9 +639,7 @@ def build_quiz_prompt_context(
 def cloze_candidates(episode: Episode, locale: str) -> list[dict[str, object]]:
     """List words that are unchanged between the male and female variants."""
     candidates: list[dict[str, object]] = []
-    stopwords = (
-        HEBREW_CLOZE_STOPWORDS if locale == "he" else ENGLISH_CLOZE_STOPWORDS
-    )
+    stopwords = HEBREW_CLOZE_STOPWORDS if locale == "he" else ENGLISH_CLOZE_STOPWORDS
     minimum = 2 if locale == "he" else 3
     for sentence in episode.sentences:
         male = _cloze_words(_variant_text(sentence, locale, "male"), locale)
@@ -709,11 +669,7 @@ def build_reorder_question(
     exclude_sentences: Collection[str] = (),
 ) -> ReorderQuestion | None:
     """Build a sentence-ordering question straight from a story sentence."""
-    prompt = (
-        "שימו את המילים לפי הסדר."
-        if locale == "he"
-        else "Put the words in order."
-    )
+    prompt = "שימו את המילים לפי הסדר." if locale == "he" else "Put the words in order."
     skipped = set(exclude_sentences)
     for sentence in episode.sentences:
         if sentence.key in skipped:
@@ -748,10 +704,7 @@ def build_count_sequence_question(
     locale: str,
 ) -> CountSequenceQuestion | None:
     """Order the episode sentences so the count question is always correct."""
-    steps = [
-        _variant_text(sentence, locale, "male").strip()
-        for sentence in episode.sentences
-    ]
+    steps = [_variant_text(sentence, locale, "male").strip() for sentence in episode.sentences]
     steps = [step for step in steps if step][:4]
     if len(steps) < 3:
         return None
@@ -763,11 +716,7 @@ def build_count_sequence_question(
         return None
     return CountSequenceQuestion(
         type="count_sequence",
-        prompt=(
-            "בחרו את הסדר הנכון."
-            if locale == "he"
-            else "Choose the correct order."
-        ),
+        prompt=("בחרו את הסדר הנכון." if locale == "he" else "Choose the correct order."),
         options=options,
         answer=steps,
     )
@@ -801,11 +750,7 @@ def build_definition_question(
     if len(entries) < 2:
         return None
 
-    pins = {
-        pin.sense_id: pin.sentence_key
-        for pin in episode.targets
-        if pin.sentence_key
-    }
+    pins = {pin.sense_id: pin.sentence_key for pin in episode.targets if pin.sentence_key}
     for target, learning, meaning in entries:
         distractors: list[tuple[int, str]] = []
         seen = {meaning.casefold()}
@@ -862,10 +807,7 @@ def build_cloze_question(
     the male and female variants.  Distractors come from other story words and
     the target vocabulary in the same locale.
     """
-    excluded = {
-        (str(sentence_id), str(answer).casefold())
-        for sentence_id, answer in exclude
-    }
+    excluded = {(str(sentence_id), str(answer).casefold()) for sentence_id, answer in exclude}
     skipped = set(exclude_sentences)
     sentences = {sentence.key: sentence for sentence in episode.sentences}
     candidates = cloze_candidates(episode, locale)
@@ -886,19 +828,11 @@ def build_cloze_question(
         for answer in entry["words"]:
             if (sentence.key, answer.casefold()) in excluded:
                 continue
-            male = _blank_out_word(
-                _variant_text(sentence, locale, "male"), answer, locale
-            )
-            female = _blank_out_word(
-                _variant_text(sentence, locale, "female"), answer, locale
-            )
+            male = _blank_out_word(_variant_text(sentence, locale, "male"), answer, locale)
+            female = _blank_out_word(_variant_text(sentence, locale, "female"), answer, locale)
             if not male or not female:
                 continue
-            distractors = [
-                word
-                for word in pool
-                if word.casefold() != answer.casefold()
-            ][:3]
+            distractors = [word for word in pool if word.casefold() != answer.casefold()][:3]
             if not distractors:
                 continue
             return ClozeQuestion(
@@ -958,11 +892,7 @@ def validate_quiz(
             )
         metadata = None
         if episode.quiz_generation is not None:
-            metadata = (
-                episode.quiz_generation.he
-                if locale == "he"
-                else episode.quiz_generation.en
-            )
+            metadata = episode.quiz_generation.he if locale == "he" else episode.quiz_generation.en
         if metadata is not None and metadata.source_digest:
             if quiz_source_digest(episode, locale) != metadata.source_digest:
                 report.error(
@@ -1244,8 +1174,7 @@ def _validate_definition(
 
     meaning_texts = [("answer", question.answer)]
     meaning_texts.extend(
-        (f"options[{index}]", option)
-        for index, option in enumerate(question.options)
+        (f"options[{index}]", option) for index, option in enumerate(question.options)
     )
     for label, text in meaning_texts:
         if locale == "en":
@@ -1319,9 +1248,7 @@ def _validate_reorder(
                 for token in _reorder_tokens(question.items[position - 1])
             ]
             if ordered_tokens and not any(
-                _is_subsequence(ordered_tokens, source)
-                for source in sources
-                if source
+                _is_subsequence(ordered_tokens, source) for source in sources if source
             ):
                 report.error(
                     "reorder_not_source_sentence",
@@ -1464,16 +1391,12 @@ def _language_texts(question: Question) -> list[tuple[str, str]]:
         for index, option in enumerate(question.options):
             if isinstance(option, list):
                 texts.extend(
-                    (f"options[{index}][{position}]", item)
-                    for position, item in enumerate(option)
+                    (f"options[{index}][{position}]", item) for position, item in enumerate(option)
                 )
             else:
                 texts.append((f"options[{index}]", option))
     if hasattr(question, "items"):
-        texts.extend(
-            (f"items[{index}]", item)
-            for index, item in enumerate(question.items)
-        )
+        texts.extend((f"items[{index}]", item) for index, item in enumerate(question.items))
     return [(label, text) for label, text in texts if text]
 
 

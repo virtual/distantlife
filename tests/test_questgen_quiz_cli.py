@@ -17,13 +17,7 @@ from tests.test_questgen_quiz import EN_QUESTIONS, HE_QUESTIONS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LINE = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "content"
-    / "quest-lines"
-    / "garden-adventure"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "content" / "quest-lines" / "garden-adventure"
 )
 EPISODE_ONE = "episodes/garden-adventure-ep01.json"
 EPISODE_TWO = "episodes/garden-adventure-ep02.json"
@@ -95,9 +89,7 @@ class QuizCliTestCase(unittest.TestCase):
         self.assertEqual(10, len(episode.quizzes.he.questions))
 
     def test_generates_both_locales(self):
-        fake = FakeLLMClient(
-            responses=[{"questions": EN_QUESTIONS}, {"questions": HE_QUESTIONS}]
-        )
+        fake = FakeLLMClient(responses=[{"questions": EN_QUESTIONS}, {"questions": HE_QUESTIONS}])
 
         with mock.patch("questgen.cli.client_from_config", return_value=fake):
             result = self.invoke(

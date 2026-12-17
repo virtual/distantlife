@@ -208,13 +208,10 @@ class MigrationResult:
             "generated_at": self.generated_at,
             "quests_root": _display_path(self.quests_root, self.base_dir),
             "content_root": _display_path(self.content_root, self.base_dir),
-            "lines": [
-                line.to_dict(base_dir=self.base_dir) for line in self.lines
-            ],
+            "lines": [line.to_dict(base_dir=self.base_dir) for line in self.lines],
             "skipped": self.skipped,
             "archive_candidates": [
-                _display_path(candidate, self.base_dir)
-                for candidate in self.archive_candidates
+                _display_path(candidate, self.base_dir) for candidate in self.archive_candidates
             ],
             "unresolved_targets": self.unresolved_targets,
             "drafted_targets": self.drafted_targets,
@@ -237,17 +234,14 @@ class MigrationResult:
             for episode in line.episodes:
                 for warning in episode.warnings:
                     rows.append(
-                        f"    warning {episode.episode_id} "
-                        f"[{warning.code}] {warning.message}"
+                        f"    warning {episode.episode_id} [{warning.code}] {warning.message}"
                     )
         for skipped in self.skipped:
             rows.append(f"  skipped {skipped['line_id']}: {skipped['reason']}")
         if self.unresolved_targets:
             rows.append(f"Unresolved vocabulary targets: {len(self.unresolved_targets)}")
         if self.drafted_targets:
-            rows.append(
-                f"Draft vocabulary targets blocking publish: {len(self.drafted_targets)}"
-            )
+            rows.append(f"Draft vocabulary targets blocking publish: {len(self.drafted_targets)}")
         if self.archive_candidates:
             rows.append("Archive after the new lines are republished:")
             for candidate in self.archive_candidates:
@@ -315,9 +309,7 @@ class VocabularyDatabase:
             return None
         columns = self._table_columns("lemma")
         state_guard = (
-            "AND COALESCE(l.state, 'published') != 'archived'"
-            if "state" in columns
-            else ""
+            "AND COALESCE(l.state, 'published') != 'archived'" if "state" in columns else ""
         )
         rows = self.connection.execute(
             f"""
@@ -584,9 +576,7 @@ def discover_legacy_lines(
             )
             continue
         if not isinstance(data, dict):
-            skipped.append(
-                {"line_id": path.stem, "path": str(path), "reason": "not a JSON object"}
-            )
+            skipped.append({"line_id": path.stem, "path": str(path), "reason": "not a JSON object"})
             continue
         if "episode_id" in data:
             # Nested per-episode assets are not lines of their own.
@@ -598,9 +588,7 @@ def discover_legacy_lines(
             if not isinstance(locales, dict):
                 skipped.append(
                     {
-                        "line_id": data.get("quest_line_id")
-                        or data.get("quest_id")
-                        or path.stem,
+                        "line_id": data.get("quest_line_id") or data.get("quest_id") or path.stem,
                         "path": str(path),
                         "reason": "no episodes",
                     }
@@ -684,9 +672,7 @@ def migrate_legacy_lines(
         else quest_lines_root(config)
     )
     database_path = (
-        Path(db_path).expanduser()
-        if db_path is not None
-        else config.resolve(config.paths.db)
+        Path(db_path).expanduser() if db_path is not None else config.resolve(config.paths.db)
     )
     result = MigrationResult(
         quests_root=quests_dir,
@@ -700,9 +686,7 @@ def migrate_legacy_lines(
 
     for line_id, reason in KNOWN_INCOMPLETE_LINES.items():
         if line_id not in lines:
-            result.skipped.append(
-                {"line_id": line_id, "path": None, "reason": reason}
-            )
+            result.skipped.append({"line_id": line_id, "path": None, "reason": reason})
 
     vocabulary = VocabularyDatabase(
         database_path,
@@ -884,9 +868,7 @@ def _build_line(
     en_summary = _text(en_data.get("summary"))
     he_summary = _text(he_data.get("summary"))
     theme = _text(en_data.get("theme") or he_data.get("theme") or legacy.theme)
-    unlock_cost = en_data.get(
-        "unlock_cost", he_data.get("unlock_cost", legacy.unlock_cost)
-    )
+    unlock_cost = en_data.get("unlock_cost", he_data.get("unlock_cost", legacy.unlock_cost))
     if not isinstance(unlock_cost, int) or isinstance(unlock_cost, bool):
         unlock_cost = 0
 
@@ -1002,9 +984,7 @@ def _build_episode(
             prompt_version=MIGRATION_PROMPT_VERSION,
             generated_at=generated_at,
         ),
-        hebrew_generation=_migration_metadata(generated_at)
-        if hebrew_coverage != "none"
-        else None,
+        hebrew_generation=_migration_metadata(generated_at) if hebrew_coverage != "none" else None,
         quiz_generation=quiz_generation
         if quiz_generation.en is not None or quiz_generation.he is not None
         else None,
@@ -1272,11 +1252,7 @@ def _surface_targets(episode: Mapping[str, Any]) -> list[str]:
     values = episode.get("vocabulary_targets")
     if not isinstance(values, list):
         return []
-    return [
-        value.strip()
-        for value in values
-        if isinstance(value, str) and value.strip()
-    ]
+    return [value.strip() for value in values if isinstance(value, str) and value.strip()]
 
 
 def _build_quiz(
@@ -1394,9 +1370,7 @@ def _replace_first(text: str, value: str, replacement: str) -> str:
     return pattern.sub(replacement, text, count=1)
 
 
-def _build_reorder(
-    sentences: Sequence[Sentence], locale: str
-) -> ReorderQuestion | None:
+def _build_reorder(sentences: Sequence[Sentence], locale: str) -> ReorderQuestion | None:
     for sentence in sentences:
         variants = sentence.variants.he if locale == "he" else sentence.variants.en
         if variants is None:

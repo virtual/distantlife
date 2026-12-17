@@ -109,9 +109,7 @@ class QuestRouteTestCase(unittest.TestCase):
         if self.db.execute(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user_quest_progress'"
         ).fetchone():
-            self.db.execute(
-                "DELETE FROM user_quest_progress WHERE user_id = ?", (int(user_id),)
-            )
+            self.db.execute("DELETE FROM user_quest_progress WHERE user_id = ?", (int(user_id),))
         self.db.execute("DELETE FROM users WHERE id = ?", (int(user_id),))
 
         for pet_id in pet_ids:
@@ -175,9 +173,7 @@ class QuestRouteTestCase(unittest.TestCase):
     def _set_line_cooldown(self, quest_line_id, *, remaining_seconds):
         # Ensure the lazily created progress table exists.
         get_quest_cooldown(self.user_id, quest_line_id)
-        unlocks_at = datetime.now(timezone.utc) + timedelta(
-            seconds=remaining_seconds
-        )
+        unlocks_at = datetime.now(timezone.utc) + timedelta(seconds=remaining_seconds)
         timestamp = unlocks_at.isoformat(timespec="seconds").replace("+00:00", "Z")
         self.db.execute(
             """
@@ -254,9 +250,7 @@ class QuestRouteTestCase(unittest.TestCase):
                 episode["quiz"] = {"questions": []}
             return quest
 
-        with patch(
-            "application.load_and_personalize_quest", side_effect=without_quizzes
-        ):
+        with patch("application.load_and_personalize_quest", side_effect=without_quizzes):
             response = self.client.get("/quest/garden-adventure")
         self.assertEqual(response.status_code, 200)
         self.assertNotIn(
@@ -282,12 +276,8 @@ class QuestRouteTestCase(unittest.TestCase):
             episode["quiz"] = {"questions": []}
             return metadata, episode
 
-        with patch(
-            "application.load_episode_from_quest", side_effect=without_quiz
-        ):
-            response = self.client.get(
-                "/quest/garden-adventure/garden-adventure-ep1"
-            )
+        with patch("application.load_episode_from_quest", side_effect=without_quiz):
+            response = self.client.get("/quest/garden-adventure/garden-adventure-ep1")
         self.assertEqual(response.status_code, 200)
         self.assertNotIn(
             "/quiz/garden-adventure/garden-adventure-ep1",
@@ -369,9 +359,7 @@ class QuestRouteTestCase(unittest.TestCase):
         self._create_active_pet(pet_type=10, name="Bramble")
 
         with self.client.session_transaction() as sess:
-            sess[
-                "quiz_wizard:garden-adventure:garden-adventure-ep1"
-            ] = self._sentence_quiz_state()
+            sess["quiz_wizard:garden-adventure:garden-adventure-ep1"] = self._sentence_quiz_state()
 
         response = self.client.post(
             "/quiz/garden-adventure/garden-adventure-ep1/submit",
@@ -627,10 +615,7 @@ class QuestRouteTestCase(unittest.TestCase):
             }
             for index in range(10)
         ]
-        sentences = [
-            {"id": f"s{index}", "text": f"Sentence {index}"}
-            for index in range(1, 8)
-        ]
+        sentences = [{"id": f"s{index}", "text": f"Sentence {index}"} for index in range(1, 8)]
 
         state = _create_quiz_state(
             "quest",
@@ -639,9 +624,7 @@ class QuestRouteTestCase(unittest.TestCase):
         )
 
         self.assertEqual(10, len(state["steps"]))
-        self.assertEqual(
-            10, sum(1 for step in state["steps"] if step["kind"] == "quiz")
-        )
+        self.assertEqual(10, sum(1 for step in state["steps"] if step["kind"] == "quiz"))
 
     def test_quiz_step_pool_fills_missing_questions_with_sentences(self):
         questions = [
@@ -653,10 +636,7 @@ class QuestRouteTestCase(unittest.TestCase):
             }
             for index in range(4)
         ]
-        sentences = [
-            {"id": f"s{index}", "text": f"Sentence {index}"}
-            for index in range(1, 8)
-        ]
+        sentences = [{"id": f"s{index}", "text": f"Sentence {index}"} for index in range(1, 8)]
 
         state = _create_quiz_state(
             "quest",
@@ -665,12 +645,8 @@ class QuestRouteTestCase(unittest.TestCase):
         )
 
         self.assertEqual(10, len(state["steps"]))
-        self.assertEqual(
-            4, sum(1 for step in state["steps"] if step["kind"] == "quiz")
-        )
-        self.assertEqual(
-            6, sum(1 for step in state["steps"] if step["kind"] == "sentence")
-        )
+        self.assertEqual(4, sum(1 for step in state["steps"] if step["kind"] == "quiz"))
+        self.assertEqual(6, sum(1 for step in state["steps"] if step["kind"] == "sentence"))
 
     def test_quiz_definition_grades_like_multiple_choice(self):
         state = _create_quiz_state(
@@ -829,7 +805,6 @@ class QuestRouteTestCase(unittest.TestCase):
         with self.client.session_transaction() as sess:
             self.assertIsNone(sess.get("quiz_wizard:garden-adventure:garden-adventure-ep1"))
 
-
     def test_lock_icon_class_matches_state(self):
         self.assertEqual("fal fa-lock", get_lock_icon_class(True))
         self.assertEqual("fal fa-unlock", get_lock_icon_class(False))
@@ -838,9 +813,7 @@ class QuestRouteTestCase(unittest.TestCase):
     def test_pass_threshold_resolution_and_comparison(self):
         self.assertEqual(
             0.5,
-            resolve_pass_threshold(
-                {"pass_threshold": 0.7}, {"pass_threshold": 0.5}
-            ),
+            resolve_pass_threshold({"pass_threshold": 0.7}, {"pass_threshold": 0.5}),
         )
         self.assertEqual(0.7, resolve_pass_threshold({"pass_threshold": 0.7}, {}))
         self.assertEqual(0.85, resolve_pass_threshold({}, {}))
@@ -869,9 +842,7 @@ class QuestRouteTestCase(unittest.TestCase):
 
         self.assertEqual(0, self._completed_episode_count())
         self.assertIsNone(self._progress_row("garden-adventure"))
-        exp = self.db.execute(
-            "SELECT exp FROM pets WHERE id = ?", (pet_id,)
-        ).fetchone()["exp"]
+        exp = self.db.execute("SELECT exp FROM pets WHERE id = ?", (pet_id,)).fetchone()["exp"]
         self.assertEqual(0, exp)
         with self.client.session_transaction() as sess:
             self.assertTrue(sess[session_key]["finished"])
@@ -895,23 +866,17 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertEqual(1, self._completed_episode_count())
         progress = self._progress_row("garden-adventure")
         self.assertIsNotNone(progress)
-        remaining = get_quest_cooldown(self.user_id, "garden-adventure")[
-            "remaining_seconds"
-        ]
+        remaining = get_quest_cooldown(self.user_id, "garden-adventure")["remaining_seconds"]
         self.assertGreater(remaining, 23 * 3600)
         self.assertLessEqual(remaining, 24 * 3600)
-        exp = self.db.execute(
-            "SELECT exp FROM pets WHERE id = ?", (pet_id,)
-        ).fetchone()["exp"]
+        exp = self.db.execute("SELECT exp FROM pets WHERE id = ?", (pet_id,)).fetchone()["exp"]
         self.assertEqual(1, exp)
 
     def test_retake_does_not_reset_cooldown_or_duplicate_completion(self):
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
         self._complete_episode()
-        original_unlock = self._set_line_cooldown(
-            "garden-adventure", remaining_seconds=7200
-        )
+        original_unlock = self._set_line_cooldown("garden-adventure", remaining_seconds=7200)
 
         session_key = "quiz_wizard:garden-adventure:garden-adventure-ep1"
         with self.client.session_transaction() as sess:
@@ -994,9 +959,7 @@ class QuestRouteTestCase(unittest.TestCase):
             )
         self.assertEqual(302, response.status_code)
         self.assertTrue(
-            response.headers["Location"].endswith(
-                "/quest/garden-adventure/garden-adventure-ep2"
-            )
+            response.headers["Location"].endswith("/quest/garden-adventure/garden-adventure-ep2")
         )
 
     def test_cooldown_boundary_unlocks_after_expiry(self):
@@ -1059,14 +1022,10 @@ class QuestRouteTestCase(unittest.TestCase):
         ):
             response = self.client.get("/quest/garden-adventure/garden-adventure-ep1")
         self.assertEqual(response.status_code, 200)
-        self.assertIn(
-            "A completed story stays open.", response.get_data(as_text=True)
-        )
+        self.assertIn("A completed story stays open.", response.get_data(as_text=True))
 
     def test_admin_bypasses_episode_progression_gate(self):
-        self.db.execute(
-            "UPDATE users SET roles = 9 WHERE id = ?", (self.user_id,)
-        )
+        self.db.execute("UPDATE users SET roles = 9 WHERE id = ?", (self.user_id,))
         self.db.commit()
         self._login()
         self._create_active_pet(pet_type=10, name="Bramble")
@@ -1096,9 +1055,7 @@ class QuestRouteTestCase(unittest.TestCase):
         self.assertIn("Admins can read ahead.", response.get_data(as_text=True))
 
     def test_admin_board_unlocks_quests_for_other_pet_types(self):
-        self.db.execute(
-            "UPDATE users SET roles = 9 WHERE id = ?", (self.user_id,)
-        )
+        self.db.execute("UPDATE users SET roles = 9 WHERE id = ?", (self.user_id,))
         self.db.commit()
         self._login()
         self._create_active_pet(pet_type=26, name="Cerby")
@@ -1145,16 +1102,12 @@ class QuestRouteTestCase(unittest.TestCase):
         self._login()
         self._set_line_cooldown("garden-adventure", remaining_seconds=3600)
         self.assertGreater(
-            get_quest_cooldown(self.user_id, "garden-adventure")[
-                "remaining_seconds"
-            ],
+            get_quest_cooldown(self.user_id, "garden-adventure")["remaining_seconds"],
             0,
         )
         self.assertEqual(
             0,
-            get_quest_cooldown(self.user_id, "another-adventure")[
-                "remaining_seconds"
-            ],
+            get_quest_cooldown(self.user_id, "another-adventure")["remaining_seconds"],
         )
 
     def test_unlock_state_reports_first_episode_available(self):
@@ -1225,9 +1178,7 @@ class QuestRouteTestCase(unittest.TestCase):
                 "availability": "complete",
             },
         ]
-        with patch(
-            "application.get_quest_board_entries", return_value=entries
-        ):
+        with patch("application.get_quest_board_entries", return_value=entries):
             response = self.client.get("/quests")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)

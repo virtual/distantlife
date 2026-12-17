@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
+from unittest import mock
 
 from pydantic import ValidationError
 
@@ -40,21 +40,10 @@ from questgen.vocabulary import VocabularyTarget
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LINE = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "content"
-    / "quest-lines"
-    / "garden-adventure"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "content" / "quest-lines" / "garden-adventure"
 )
 GOLDEN_PROMPT = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "prompts"
-    / "quiz_generate_golden.txt"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "prompts" / "quiz_generate_golden.txt"
 )
 
 TARGETS = [
@@ -398,9 +387,7 @@ class QuizValidationTestCase(unittest.TestCase):
 
         report = validate_questions([question], self.episode, "en")
 
-        self.assertIn(
-            "reorder_not_source_sentence", {issue.code for issue in report.errors}
-        )
+        self.assertIn("reorder_not_source_sentence", {issue.code for issue in report.errors})
 
     def test_reorder_must_reference_a_sentence(self):
         question = ReorderQuestion(
@@ -426,9 +413,7 @@ class QuizValidationTestCase(unittest.TestCase):
         report = validate_questions([question], self.episode, "en")
 
         self.assertIn("count_duplicate_options", {issue.code for issue in report.errors})
-        self.assertIn(
-            "count_not_enough_options", {issue.code for issue in report.errors}
-        )
+        self.assertIn("count_not_enough_options", {issue.code for issue in report.errors})
 
     def test_count_sequence_options_must_reorder_the_same_steps(self):
         question = CountSequenceQuestion(
@@ -440,9 +425,7 @@ class QuizValidationTestCase(unittest.TestCase):
 
         report = validate_questions([question], self.episode, "en")
 
-        self.assertIn(
-            "count_options_not_permutations", {issue.code for issue in report.errors}
-        )
+        self.assertIn("count_options_not_permutations", {issue.code for issue in report.errors})
 
     def test_invalid_reorder_order_is_rejected_by_the_schema(self):
         question = dict(EN_QUESTIONS[2])
@@ -488,9 +471,7 @@ class QuizGenerationTestCase(unittest.TestCase):
         self.assertEqual(self.config.models.quiz, client.calls[0]["model"])
         self.assertIn("questions", client.calls[0]["schema"]["properties"])
         definitions = [
-            question
-            for question in generation.questions
-            if question.type == "definition"
+            question for question in generation.questions if question.type == "definition"
         ]
         self.assertEqual(1, len(definitions))
         self.assertTrue(has_hebrew_letters(definitions[0].answer))
@@ -509,16 +490,11 @@ class QuizGenerationTestCase(unittest.TestCase):
 
         self.assertEqual(10, len(generation.questions))
         counts = [
-            question
-            for question in generation.questions
-            if question.type == "count_sequence"
+            question for question in generation.questions if question.type == "count_sequence"
         ]
         self.assertEqual(1, len(counts))
         self.assertEqual(
-            [
-                sentence.variants.he.male
-                for sentence in self.episode.sentences
-            ][:4],
+            [sentence.variants.he.male for sentence in self.episode.sentences][:4],
             counts[0].answer,
         )
         self.assertEqual(self.config.models.hebrew, client.calls[0]["model"])
@@ -547,9 +523,7 @@ class QuizGenerationTestCase(unittest.TestCase):
         bad = dict(EN_QUESTIONS[1])
         bad["answer"] = "a carrot"
         bad["options"] = ["a basket", "a seed"]
-        client = FakeLLMClient(
-            responses=[draft([*EN_QUESTIONS[:1], bad]), draft(EN_QUESTIONS)]
-        )
+        client = FakeLLMClient(responses=[draft([*EN_QUESTIONS[:1], bad]), draft(EN_QUESTIONS)])
 
         generation = generate_quiz(
             client=client,
@@ -569,9 +543,7 @@ class QuizGenerationTestCase(unittest.TestCase):
         bad["answer"] = "basket"
         bad["accepted_answers"] = ["basket"]
         bad["options"] = ["basket"]
-        client = FakeLLMClient(
-            responses=[draft([bad]), draft([bad]), draft([bad]), draft([bad])]
-        )
+        client = FakeLLMClient(responses=[draft([bad]), draft([bad]), draft([bad]), draft([bad])])
 
         with self.assertRaises(QuizGenerationError) as caught:
             generate_quiz(
@@ -615,16 +587,11 @@ class QuizGenerationTestCase(unittest.TestCase):
         )
 
         counts = [
-            question
-            for question in generation.questions
-            if question.type == "count_sequence"
+            question for question in generation.questions if question.type == "count_sequence"
         ]
         self.assertEqual(1, len(counts))
         self.assertEqual(
-            [
-                sentence.variants.en.male
-                for sentence in self.episode.sentences
-            ][:4],
+            [sentence.variants.en.male for sentence in self.episode.sentences][:4],
             counts[0].answer,
         )
 
@@ -642,9 +609,7 @@ class QuizGenerationTestCase(unittest.TestCase):
     def test_builds_definition_questions_in_both_directions(self):
         for locale in ("en", "he"):
             with self.subTest(locale=locale):
-                question = build_definition_question(
-                    self.episode, locale, TARGETS
-                )
+                question = build_definition_question(self.episode, locale, TARGETS)
 
                 self.assertIsNotNone(question)
                 self.assertEqual("definition", question.type)
@@ -717,9 +682,7 @@ class QuizGenerationTestCase(unittest.TestCase):
         )
 
         self.assertEqual("He put the ____ in the dirt.", generation.questions[0].prompt.male)
-        self.assertEqual(
-            "She put the ____ in the dirt.", generation.questions[0].prompt.female
-        )
+        self.assertEqual("She put the ____ in the dirt.", generation.questions[0].prompt.female)
 
     def test_drops_invalid_questions_when_enough_valid_ones_remain(self):
         bad = dict(EN_QUESTIONS[0])
@@ -782,12 +745,10 @@ class QuizGenerationTestCase(unittest.TestCase):
             ]
         )
 
-        with mock.patch(
-            "questgen.tasks.quiz.build_reorder_question", return_value=None
-        ), mock.patch(
-            "questgen.tasks.quiz.build_count_sequence_question", return_value=None
-        ), mock.patch(
-            "questgen.tasks.quiz._generate_focused_question", return_value=None
+        with (
+            mock.patch("questgen.tasks.quiz.build_reorder_question", return_value=None),
+            mock.patch("questgen.tasks.quiz.build_count_sequence_question", return_value=None),
+            mock.patch("questgen.tasks.quiz._generate_focused_question", return_value=None),
         ):
             with self.assertRaises(QuizGenerationError):
                 generate_quiz(
@@ -866,20 +827,14 @@ class QuizGenerationTestCase(unittest.TestCase):
         self.assertIsNone(updated.quiz_generation.he)
 
     def test_prompt_context_keeps_locales_separate(self):
-        english = build_quiz_prompt_context(
-            self.bundle.line, self.episode, "en", TARGETS
-        )
-        hebrew = build_quiz_prompt_context(
-            self.bundle.line, self.episode, "he", TARGETS
-        )
+        english = build_quiz_prompt_context(self.bundle.line, self.episode, "en", TARGETS)
+        hebrew = build_quiz_prompt_context(self.bundle.line, self.episode, "he", TARGETS)
 
         english_text = " ".join(
-            sentence["male"] + " " + sentence["female"]
-            for sentence in english["sentences"]
+            sentence["male"] + " " + sentence["female"] for sentence in english["sentences"]
         )
         hebrew_text = " ".join(
-            sentence["male"] + " " + sentence["female"]
-            for sentence in hebrew["sentences"]
+            sentence["male"] + " " + sentence["female"] for sentence in hebrew["sentences"]
         )
 
         self.assertFalse(has_hebrew_letters(english_text))

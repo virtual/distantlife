@@ -8,10 +8,10 @@ from quest_content import (
     apply_personalization,
     get_locale_view,
     get_vocabulary_with_translations,
+    list_quest_ids,
     load_and_personalize_quest,
     load_episode_from_quest,
     load_quest_content,
-    list_quest_ids,
     replace_tokens,
     resolve_gender_variant,
     validate_quest_content,
@@ -24,9 +24,7 @@ class QuestContentSchemaTestCase(unittest.TestCase):
 
     def test_published_quest_files_validate(self):
         published = [
-            path
-            for path in Path("quests").glob("*/*.json")
-            if path.parent.name == path.stem
+            path for path in Path("quests").glob("*/*.json") if path.parent.name == path.stem
         ]
         self.assertTrue(published)
         for path in published:

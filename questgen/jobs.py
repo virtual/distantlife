@@ -185,9 +185,7 @@ class JobStore:
                 )
                 job_id = cursor.lastrowid
         except sqlite3.IntegrityError as exc:
-            raise ActiveJobExists(
-                f"an active job already exists for {scope}"
-            ) from exc
+            raise ActiveJobExists(f"an active job already exists for {scope}") from exc
         job = self.get(job_id)
         assert job is not None
         return job
@@ -406,9 +404,7 @@ class JobStore:
     def count(self, *, state: str | None = None) -> int:
         with self._session() as connection:
             if state is None:
-                row = connection.execute(
-                    "SELECT COUNT(*) FROM quest_generation_jobs"
-                ).fetchone()
+                row = connection.execute("SELECT COUNT(*) FROM quest_generation_jobs").fetchone()
             else:
                 row = connection.execute(
                     "SELECT COUNT(*) FROM quest_generation_jobs WHERE state = ?",
@@ -422,9 +418,7 @@ def _scope_key(line_id: str, episode_id: str | None) -> str:
 
 
 def _timestamp(value: datetime) -> str:
-    return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace(
-        "+00:00", "Z"
-    )
+    return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def _job_from_row(row: sqlite3.Row) -> Job:

@@ -92,11 +92,7 @@ def published_episode_order(path: Path) -> list[str] | None:
         return None
     if not isinstance(episodes, list):
         return None
-    order = [
-        episode.get("episode_id")
-        for episode in episodes
-        if isinstance(episode, dict)
-    ]
+    order = [episode.get("episode_id") for episode in episodes if isinstance(episode, dict)]
     if not all(isinstance(episode_id, str) for episode_id in order):
         return None
     return order
@@ -198,9 +194,7 @@ def validate_publish(
     if not allow_reorder:
         report.extend(
             _order_lock_issues(
-                published_episode_order(
-                    quest_publish_path(config, line.quest_line_id)
-                ),
+                published_episode_order(quest_publish_path(config, line.quest_line_id)),
                 line.episode_order,
             )
         )
@@ -259,9 +253,7 @@ def validate_publish(
                 )
             )
         for locale in LOCALES:
-            report.extend(
-                _prefixed(validate_quiz(episode, locale).issues, prefix)
-            )
+            report.extend(_prefixed(validate_quiz(episode, locale).issues, prefix))
 
     return _dedupe(report)
 
@@ -280,18 +272,13 @@ def _runtime_episode(
         title = other_title
     sentences: list[dict[str, str]] = []
     for sentence in episode.sentences:
-        variants = (
-            sentence.variants.en if locale == "en" else sentence.variants.he
-        )
+        variants = sentence.variants.en if locale == "en" else sentence.variants.he
         if variants is None:
             if not allow_incomplete:
                 raise PublishError(
-                    f"episode {episode.episode_id} sentence {sentence.key} has no "
-                    f"{locale} variant"
+                    f"episode {episode.episode_id} sentence {sentence.key} has no {locale} variant"
                 )
-            variants = (
-                sentence.variants.he if locale == "en" else sentence.variants.en
-            )
+            variants = sentence.variants.he if locale == "en" else sentence.variants.en
         if variants is None:
             sentences.append(
                 {
@@ -316,13 +303,10 @@ def _runtime_episode(
         "story_sentences": sentences,
         "quiz": {
             "questions": [
-                question.model_dump(mode="json", exclude_none=True)
-                for question in quiz.questions
+                question.model_dump(mode="json", exclude_none=True) for question in quiz.questions
             ]
         },
-        "vocabulary_target_ids": [
-            target.sense_id for target in episode.targets
-        ],
+        "vocabulary_target_ids": [target.sense_id for target in episode.targets],
     }
     if episode.pass_threshold is not None:
         runtime_episode["pass_threshold"] = episode.pass_threshold
@@ -373,11 +357,7 @@ def build_runtime_quest(
         "quest_line_id": line.quest_line_id,
         "unlock_cost": line.unlock_cost,
         "allowed_pet_type_ids": [line.pet_type_id],
-        **(
-            {"pass_threshold": line.pass_threshold}
-            if line.pass_threshold is not None
-            else {}
-        ),
+        **({"pass_threshold": line.pass_threshold} if line.pass_threshold is not None else {}),
         "locales": locales,
     }
 

@@ -23,13 +23,7 @@ from questgen.content import file_content_hash, load_bundle
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LINE = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "content"
-    / "quest-lines"
-    / "garden-adventure"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "content" / "quest-lines" / "garden-adventure"
 )
 LINE_ID = "garden-adventure"
 EPISODE_ONE = "garden-adventure-ep01"
@@ -65,9 +59,7 @@ class QuestAdminRouteTestCase(unittest.TestCase):
         self.line_path = self.line_dir / "line.json"
         self.episode_one_path = self.line_dir / "episodes" / f"{EPISODE_ONE}.json"
 
-        self._saved_config = {
-            key: app.config.get(key) for key in _FIXTURE_KEYS
-        }
+        self._saved_config = {key: app.config.get(key) for key in _FIXTURE_KEYS}
         app.config.update(
             {
                 "QUESTGEN_CONTENT_DIR": str(self.content_dir),
@@ -304,15 +296,11 @@ class QuestAdminRouteTestCase(unittest.TestCase):
     def test_admin_preview_episode_and_quiz_pages(self):
         self._login_admin()
         self._make_two_clean_episodes()
-        story = self.client.get(
-            f"/quest/{LINE_ID}/{EPISODE_ONE}?preview=1&preview_locale=en"
-        )
+        story = self.client.get(f"/quest/{LINE_ID}/{EPISODE_ONE}?preview=1&preview_locale=en")
         self.assertEqual(story.status_code, 200)
         self.assertIn("The Empty Basket", story.get_data(as_text=True))
 
-        quiz = self.client.get(
-            f"/quiz/{LINE_ID}/{EPISODE_ONE}?preview=1&preview_locale=en"
-        )
+        quiz = self.client.get(f"/quiz/{LINE_ID}/{EPISODE_ONE}?preview=1&preview_locale=en")
         self.assertEqual(quiz.status_code, 200)
         body = quiz.get_data(as_text=True)
         self.assertIn("you are viewing unpublished authoring content", body)
@@ -495,9 +483,7 @@ class QuestAdminRouteTestCase(unittest.TestCase):
         self.assertEqual(
             stored["episode_order"], [EPISODE_ONE, EPISODE_TWO, "garden-adventure-ep03"]
         )
-        self.assertTrue(
-            (self.line_dir / "episodes" / "garden-adventure-ep03.json").is_file()
-        )
+        self.assertTrue((self.line_dir / "episodes" / "garden-adventure-ep03.json").is_file())
 
     def test_add_episode_rejects_bad_id(self):
         self._login_admin()
@@ -533,9 +519,7 @@ class QuestAdminRouteTestCase(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 302)
         stored = self._episode_payload()
-        self.assertEqual(
-            stored["storyline_en"], "A revised storyline about a very hungry pet."
-        )
+        self.assertEqual(stored["storyline_en"], "A revised storyline about a very hungry pet.")
         self.assertEqual(stored["review"]["english"], "reviewed")
         self.assertEqual(stored["review"]["hebrew"], "stale")
 
@@ -553,15 +537,10 @@ class QuestAdminRouteTestCase(unittest.TestCase):
                 "expected_hash": self._hash(self.episode_one_path),
                 "character_name": [character["name"] for character in characters],
                 "character_role": [character["role"] for character in characters],
-                "character_gender": [
-                    character.get("gender", "") for character in characters
-                ],
-                "target_sense_id": [
-                    str(target["sense_id"]) for target in episode["targets"]
-                ],
+                "character_gender": [character.get("gender", "") for character in characters],
+                "target_sense_id": [str(target["sense_id"]) for target in episode["targets"]],
                 "target_sentence_key": [
-                    target.get("sentence_key") or ""
-                    for target in episode["targets"]
+                    target.get("sentence_key") or "" for target in episode["targets"]
                 ],
             },
         )
@@ -608,7 +587,9 @@ class QuestAdminRouteTestCase(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 302)
         stored = self._episode_payload()
-        self.assertEqual(stored["sentences"][0]["variants"]["en"]["male"], "The pet was extremely hungry.")
+        self.assertEqual(
+            stored["sentences"][0]["variants"]["en"]["male"], "The pet was extremely hungry."
+        )
         self.assertTrue(stored["sentences"][0]["hebrew_stale"])
         self.assertEqual(stored["review"]["english"], "reviewed")
         self.assertEqual(stored["review"]["hebrew"], "stale")
@@ -742,17 +723,17 @@ class QuestAdminRouteTestCase(unittest.TestCase):
             f"/admin/quests/{LINE_ID}/episodes/{EPISODE_ONE}/generate",
             data={"kind": "english"},
         )
-        before = self.db.execute(
-            "SELECT COUNT(*) AS count FROM quest_generation_jobs"
-        ).fetchone()["count"]
+        before = self.db.execute("SELECT COUNT(*) AS count FROM quest_generation_jobs").fetchone()[
+            "count"
+        ]
         response = self.client.post(
             f"/admin/quests/{LINE_ID}/episodes/{EPISODE_ONE}/generate",
             data={"kind": "hebrew"},
         )
         self.assertEqual(response.status_code, 302)
-        after = self.db.execute(
-            "SELECT COUNT(*) AS count FROM quest_generation_jobs"
-        ).fetchone()["count"]
+        after = self.db.execute("SELECT COUNT(*) AS count FROM quest_generation_jobs").fetchone()[
+            "count"
+        ]
         self.assertEqual(before, after)
 
     def test_summary_job_and_jobs_polling_json(self):

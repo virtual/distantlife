@@ -51,9 +51,7 @@ class SqliteVocabularyResolver:
         try:
             tables = {
                 row["name"]
-                for row in self._db.execute(
-                    "SELECT name FROM sqlite_master WHERE type = 'table'"
-                )
+                for row in self._db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
             }
         except sqlite3.Error as exc:
             self._db.close()
@@ -62,8 +60,7 @@ class SqliteVocabularyResolver:
         if not required.issubset(tables):
             self._db.close()
             raise ValueError(
-                "vocabulary database is missing tables: "
-                + ", ".join(sorted(required - tables))
+                "vocabulary database is missing tables: " + ", ".join(sorted(required - tables))
             )
         self._has_word_type = "word_type" in tables
 
@@ -81,9 +78,7 @@ class SqliteVocabularyResolver:
             "wt.type AS part_of_speech" if self._has_word_type else "NULL AS part_of_speech"
         )
         pos_join = (
-            "LEFT JOIN word_type wt ON wt.id = s.part_of_speech"
-            if self._has_word_type
-            else ""
+            "LEFT JOIN word_type wt ON wt.id = s.part_of_speech" if self._has_word_type else ""
         )
         row = self._db.execute(
             f"""
@@ -109,8 +104,7 @@ class SqliteVocabularyResolver:
             gloss=row["gloss"] if isinstance(row["gloss"], str) else None,
             part_of_speech=(
                 str(row["part_of_speech"]).strip()
-                if isinstance(row["part_of_speech"], str)
-                and row["part_of_speech"].strip()
+                if isinstance(row["part_of_speech"], str) and row["part_of_speech"].strip()
                 else None
             ),
         )

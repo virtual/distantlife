@@ -12,13 +12,7 @@ from questgen.cli import cli
 from questgen.store import read_json, write_json
 from questgen.validate import validate_line_directory
 
-FIXTURE_LINES = (
-    Path(__file__).parent
-    / "fixtures"
-    / "questgen"
-    / "content"
-    / "quest-lines"
-)
+FIXTURE_LINES = Path(__file__).parent / "fixtures" / "questgen" / "content" / "quest-lines"
 FIXTURE_LINE = FIXTURE_LINES / "garden-adventure"
 EPISODE_ONE = "episodes/garden-adventure-ep01.json"
 
@@ -96,9 +90,7 @@ class LineValidationTestCase(unittest.TestCase):
 
         report = validate_line_directory(self.line_dir)
 
-        issue = next(
-            issue for issue in report.errors if issue.code == "unknown_target_sentence"
-        )
+        issue = next(issue for issue in report.errors if issue.code == "unknown_target_sentence")
         self.assertEqual(f"{EPISODE_ONE}:targets[0].sentence_key", issue.path)
 
     def test_supporting_character_needs_a_gender(self):
@@ -122,20 +114,14 @@ class LineValidationTestCase(unittest.TestCase):
 
     def test_approved_hebrew_allows_pet_name_placeholder(self):
         def change(episode):
-            episode["sentences"][0]["variants"]["he"]["male"] = (
-                "{{pet_name}} היה רעב מאוד."
-            )
-            episode["sentences"][0]["variants"]["he"]["female"] = (
-                "{{pet_name}} הייתה רעבה מאוד."
-            )
+            episode["sentences"][0]["variants"]["he"]["male"] = "{{pet_name}} היה רעב מאוד."
+            episode["sentences"][0]["variants"]["he"]["female"] = "{{pet_name}} הייתה רעבה מאוד."
 
         self.edit(EPISODE_ONE, change)
 
         report = validate_line_directory(self.line_dir)
 
-        self.assertNotIn(
-            "hebrew_latin_text", {issue.code for issue in report.errors}
-        )
+        self.assertNotIn("hebrew_latin_text", {issue.code for issue in report.errors})
 
     def test_approved_hebrew_summary_rejects_latin_letters(self):
         def change(line):
@@ -156,9 +142,7 @@ class LineValidationTestCase(unittest.TestCase):
 
         report = validate_line_directory(self.line_dir)
 
-        self.assertNotIn(
-            "hebrew_latin_text", {issue.code for issue in report.errors}
-        )
+        self.assertNotIn("hebrew_latin_text", {issue.code for issue in report.errors})
 
     def test_schema_errors_have_a_field_path(self):
         def change(line):

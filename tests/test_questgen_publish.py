@@ -29,13 +29,7 @@ from tests.questgen_vocab_support import create_vocabulary_db
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LINE = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "content"
-    / "quest-lines"
-    / "garden-adventure"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "content" / "quest-lines" / "garden-adventure"
 )
 LINE_ID = "garden-adventure"
 EPISODE_ONE = "garden-adventure-ep01"
@@ -53,22 +47,14 @@ class PublishTestCase(unittest.TestCase):
         shutil.copytree(FIXTURE_LINE, self.line_dir)
 
         first = json.loads(
-            (self.line_dir / "episodes" / f"{EPISODE_ONE}.json").read_text(
-                encoding="utf-8"
-            )
+            (self.line_dir / "episodes" / f"{EPISODE_ONE}.json").read_text(encoding="utf-8")
         )
         second = copy.deepcopy(first)
         second["episode_id"] = EPISODE_TWO
-        self._write_json(
-            self.line_dir / "episodes" / f"{EPISODE_ONE}.json", first
-        )
-        self._write_json(
-            self.line_dir / "episodes" / f"{EPISODE_TWO}.json", second
-        )
+        self._write_json(self.line_dir / "episodes" / f"{EPISODE_ONE}.json", first)
+        self._write_json(self.line_dir / "episodes" / f"{EPISODE_TWO}.json", second)
 
-        line = json.loads(
-            (self.line_dir / "line.json").read_text(encoding="utf-8")
-        )
+        line = json.loads((self.line_dir / "line.json").read_text(encoding="utf-8"))
         line["episode_order"] = [EPISODE_ONE, EPISODE_TWO]
         line["review"]["publish"] = "draft"
         self._write_json(self.line_dir / "line.json", line)
@@ -127,23 +113,14 @@ class PublishTestCase(unittest.TestCase):
     # -- assembly ---------------------------------------------------------
 
     def test_golden_runtime_json(self):
-        payload = build_runtime_quest(
-            self._bundle(), generated_at="2026-12-08T00:00:00Z"
-        )
+        payload = build_runtime_quest(self._bundle(), generated_at="2026-12-08T00:00:00Z")
         golden = self._read_json(
-            REPO_ROOT
-            / "tests"
-            / "fixtures"
-            / "questgen"
-            / "published"
-            / "garden-adventure.json"
+            REPO_ROOT / "tests" / "fixtures" / "questgen" / "published" / "garden-adventure.json"
         )
         self.assertEqual(golden, payload)
 
     def test_build_runtime_quest_shape(self):
-        payload = build_runtime_quest(
-            self._bundle(), generated_at="2026-12-08T00:00:00Z"
-        )
+        payload = build_runtime_quest(self._bundle(), generated_at="2026-12-08T00:00:00Z")
         self.assertEqual("2.0.0", payload["meta"]["schema_version"])
         self.assertEqual("quest_pipeline_v1", payload["meta"]["generator"])
         self.assertEqual("2026-12-08T00:00:00Z", payload["meta"]["generated_at"])
@@ -156,9 +133,9 @@ class PublishTestCase(unittest.TestCase):
             data = payload["locales"][locale]
             self.assertEqual(locale, data["locale"])
             self.assertEqual("vegetables", data["theme"])
-            self.assertEqual([EPISODE_ONE, EPISODE_TWO], [
-                episode["episode_id"] for episode in data["episodes"]
-            ])
+            self.assertEqual(
+                [EPISODE_ONE, EPISODE_TWO], [episode["episode_id"] for episode in data["episodes"]]
+            )
 
     def test_runtime_payload_strips_authoring_fields(self):
         payload = build_runtime_quest(self._bundle())
@@ -226,9 +203,7 @@ class PublishTestCase(unittest.TestCase):
 
     def test_pass_thresholds_are_exported_when_configured(self):
         self._edit_line(lambda line: line.update(pass_threshold=0.8))
-        self._edit_episode(
-            EPISODE_ONE, lambda episode: episode.update(pass_threshold=0.9)
-        )
+        self._edit_episode(EPISODE_ONE, lambda episode: episode.update(pass_threshold=0.9))
 
         payload = build_runtime_quest(self._bundle())
         self.assertEqual(0.8, payload["pass_threshold"])
@@ -249,23 +224,17 @@ class PublishTestCase(unittest.TestCase):
         self.assertIn("summary_not_approved", {i.code for i in report.errors})
 
     def test_english_gate(self):
-        self._edit_episode(
-            EPISODE_ONE, lambda ep: ep["review"].update(english="generated")
-        )
+        self._edit_episode(EPISODE_ONE, lambda ep: ep["review"].update(english="generated"))
         report = validate_publish(self.config, self._bundle())
         self.assertIn("not_approved", {i.code for i in report.errors})
 
     def test_hebrew_gate(self):
-        self._edit_episode(
-            EPISODE_ONE, lambda ep: ep["review"].update(hebrew="generated")
-        )
+        self._edit_episode(EPISODE_ONE, lambda ep: ep["review"].update(hebrew="generated"))
         report = validate_publish(self.config, self._bundle())
         self.assertIn("not_approved", {i.code for i in report.errors})
 
     def test_quiz_gate(self):
-        self._edit_episode(
-            EPISODE_ONE, lambda ep: ep["review"]["quiz"].update(he="generated")
-        )
+        self._edit_episode(EPISODE_ONE, lambda ep: ep["review"]["quiz"].update(he="generated"))
         report = validate_publish(self.config, self._bundle())
         self.assertIn("not_approved", {i.code for i in report.errors})
 
@@ -343,15 +312,11 @@ class PublishTestCase(unittest.TestCase):
         path = quest_publish_path(self.config, LINE_ID)
         self.assertIsNone(published_episode_order(path))
         self._publish()
-        self.assertEqual(
-            [EPISODE_ONE, EPISODE_TWO], published_episode_order(path)
-        )
+        self.assertEqual([EPISODE_ONE, EPISODE_TWO], published_episode_order(path))
 
     def test_reordering_a_published_line_is_blocked(self):
         self._publish()
-        self._edit_line(
-            lambda line: line.update(episode_order=[EPISODE_TWO, EPISODE_ONE])
-        )
+        self._edit_line(lambda line: line.update(episode_order=[EPISODE_TWO, EPISODE_ONE]))
         report = validate_publish(self.config, self._bundle())
         self.assertIn("episode_order_locked", {i.code for i in report.errors})
         with self.assertRaises(PublishError):
@@ -359,17 +324,12 @@ class PublishTestCase(unittest.TestCase):
 
     def test_explicit_reorder_allows_republish(self):
         self._publish()
-        self._edit_line(
-            lambda line: line.update(episode_order=[EPISODE_TWO, EPISODE_ONE])
-        )
+        self._edit_line(lambda line: line.update(episode_order=[EPISODE_TWO, EPISODE_ONE]))
         result = self._publish(allow_reorder=True)
         payload = self._read_json(result.path)
         self.assertEqual(
             [EPISODE_TWO, EPISODE_ONE],
-            [
-                episode["episode_id"]
-                for episode in payload["locales"]["en"]["episodes"]
-            ],
+            [episode["episode_id"] for episode in payload["locales"]["en"]["episodes"]],
         )
 
     def test_appending_a_new_episode_is_allowed(self):
@@ -378,18 +338,13 @@ class PublishTestCase(unittest.TestCase):
         third["episode_id"] = EPISODE_THREE
         self._write_json(self._episode_path(EPISODE_THREE), third)
         self._edit_line(
-            lambda line: line.update(
-                episode_order=[EPISODE_ONE, EPISODE_TWO, EPISODE_THREE]
-            )
+            lambda line: line.update(episode_order=[EPISODE_ONE, EPISODE_TWO, EPISODE_THREE])
         )
         result = self._publish()
         payload = self._read_json(result.path)
         self.assertEqual(
             [EPISODE_ONE, EPISODE_TWO, EPISODE_THREE],
-            [
-                episode["episode_id"]
-                for episode in payload["locales"]["en"]["episodes"]
-            ],
+            [episode["episode_id"] for episode in payload["locales"]["en"]["episodes"]],
         )
 
     def test_removing_a_published_episode_is_blocked(self):
@@ -443,9 +398,7 @@ class PublishTestCase(unittest.TestCase):
         self.assertTrue(quest_publish_path(self.config, LINE_ID).is_file())
 
     def test_cli_publish_blocks_failed_gate(self):
-        self._edit_episode(
-            EPISODE_ONE, lambda ep: ep["review"].update(english="generated")
-        )
+        self._edit_episode(EPISODE_ONE, lambda ep: ep["review"].update(english="generated"))
         result = CliRunner().invoke(
             cli,
             ["publish", LINE_ID, "--config", str(self._write_config())],

@@ -23,8 +23,7 @@ class FakeLLMClient:
     ) -> None:
         self._responses = list(responses or [])
         self._models = [
-            ModelInfo(name=model) if isinstance(model, str) else model
-            for model in (models or [])
+            ModelInfo(name=model) if isinstance(model, str) else model for model in (models or [])
         ]
         self.calls: list[dict[str, Any]] = []
 

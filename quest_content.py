@@ -75,9 +75,7 @@ def list_quest_ids(root_dir="quests"):
     files = [
         p
         for p in root.rglob("*.json")
-        if p.is_file()
-        and p.parent.name == p.stem
-        and CANONICAL_QUEST_ID.fullmatch(p.stem)
+        if p.is_file() and p.parent.name == p.stem and CANONICAL_QUEST_ID.fullmatch(p.stem)
     ]
     # Return unique stems
     ids = sorted({p.stem for p in files})
@@ -516,11 +514,7 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests", *, now=None
                 if not switchable
                 else f"Available if you switch to {allowed_pet_label}"
             )
-        elif (
-            admin_bypass
-            or not allowed_pet_type_ids
-            or active_pet_type_id in allowed_pet_type_ids
-        ):
+        elif admin_bypass or not allowed_pet_type_ids or active_pet_type_id in allowed_pet_type_ids:
             state = "available"
             switchable = False
             lock_reason_label = ""
@@ -545,15 +539,11 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests", *, now=None
             (
                 episode
                 for episode in episodes
-                if not has_completed_episode(
-                    user_id, quest_id, episode["episode_id"]
-                )
+                if not has_completed_episode(user_id, quest_id, episode["episode_id"])
             ),
             None,
         )
-        next_index = (
-            episodes.index(next_episode) if next_episode is not None else None
-        )
+        next_index = episodes.index(next_episode) if next_episode is not None else None
         quest_line_id = quest.get("quest_line_id") or quest_id
         cooldown = get_quest_cooldown(user_id, quest_line_id, now=now)
         cooldown_seconds = int(cooldown["remaining_seconds"] or 0)
@@ -569,9 +559,7 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests", *, now=None
             availability = "cooldown"
 
         episode_count = len(episodes)
-        progress_percent = (
-            round(completed_count * 100 / episode_count) if episode_count else 0
-        )
+        progress_percent = round(completed_count * 100 / episode_count) if episode_count else 0
         locked = availability in ("locked", "cooldown")
 
         # Add the quest entry with all relevant details and computed state
@@ -589,12 +577,8 @@ def get_quest_board_entries(user_id, locale="en", root_dir="quests", *, now=None
                 "episode_count": episode_count,
                 "completed_count": completed_count,
                 "progress_percent": progress_percent,
-                "next_episode_id": (
-                    next_episode.get("episode_id") if next_episode else None
-                ),
-                "next_episode_title": (
-                    next_episode.get("title") if next_episode else None
-                ),
+                "next_episode_id": (next_episode.get("episode_id") if next_episode else None),
+                "next_episode_title": (next_episode.get("title") if next_episode else None),
                 "cooldown_remaining_seconds": cooldown_seconds,
                 "cooldown_label": cooldown_label,
                 "next_unlock_at": cooldown["next_unlock_at"],
@@ -677,13 +661,9 @@ def _validate_question_shape(question, episode_id, question_index):
         options = question.get("options")
         answer = question.get("answer")
         if not isinstance(options, list) or len(options) < 2:
-            errors.append(
-                f"{q_type} options must be a list with at least 2 entries in {location}"
-            )
+            errors.append(f"{q_type} options must be a list with at least 2 entries in {location}")
         if answer not in options:
-            errors.append(
-                f"{q_type} answer must be one of the provided options in {location}"
-            )
+            errors.append(f"{q_type} answer must be one of the provided options in {location}")
 
     # Additional question types like reorder and count_sequence
     # can be validated here as needed.
@@ -713,8 +693,7 @@ def _validate_question_shape(question, episode_id, question_index):
             or any(not isinstance(option, list) or len(option) < 2 for option in options)
         ):
             errors.append(
-                "count_sequence options must be a list of at least 2 ordered "
-                f"lists in {location}"
+                f"count_sequence options must be a list of at least 2 ordered lists in {location}"
             )
 
         if not isinstance(answer, list) or len(answer) < 2:
@@ -757,9 +736,7 @@ def validate_quest_content(quest):
     if "quest_id" not in quest or not isinstance(quest.get("quest_id"), str):
         errors.append("quest_id must be a non-empty string")
 
-    threshold_error = _validate_optional_threshold(
-        quest.get("pass_threshold"), "quest"
-    )
+    threshold_error = _validate_optional_threshold(quest.get("pass_threshold"), "quest")
     if threshold_error:
         errors.append(threshold_error)
 
@@ -846,8 +823,7 @@ def validate_quest_content(quest):
             vocab_ids = episode.get("vocabulary_target_ids")
             if vocab_ids is not None:
                 if not isinstance(vocab_ids, list) or not all(
-                    isinstance(v, int) and not isinstance(v, bool) and v > 0
-                    for v in vocab_ids
+                    isinstance(v, int) and not isinstance(v, bool) and v > 0 for v in vocab_ids
                 ):
                     errors.append(
                         f"vocabulary_target_ids must be a list of positive integers in episode '{episode_id}' (locale '{locale_code}')"

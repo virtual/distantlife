@@ -85,8 +85,7 @@ def create_vocabulary_db(path: Path) -> Path:
             ],
         )
         db.executemany(
-            "INSERT INTO sense_translation (id, source_sense_id, target_sense_id) "
-            "VALUES (?, ?, ?)",
+            "INSERT INTO sense_translation (id, source_sense_id, target_sense_id) VALUES (?, ?, ?)",
             [
                 (1, 20, 10),
                 (2, 30, 11),

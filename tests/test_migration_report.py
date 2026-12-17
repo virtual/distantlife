@@ -6,7 +6,6 @@ from pathlib import Path
 
 import migration_report
 
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -22,21 +21,15 @@ class MigrationReportTestCase(unittest.TestCase):
         for sql in migration_report.REPORT_QUERIES.values():
             for token in legacy_tokens:
                 self.assertNotIn(token, sql)
-        self.assertNotIn(
-            "word IS", migration_report.REPORT_QUERIES["words_learned_without_sense"]
-        )
+        self.assertNotIn("word IS", migration_report.REPORT_QUERIES["words_learned_without_sense"])
 
     def test_report_runs_against_clean_canonical_schema(self):
         db = sqlite3.connect(":memory:")
         db.row_factory = sqlite3.Row
         try:
+            db.executescript((REPO_ROOT / "schema_current.sql").read_text(encoding="utf-8"))
             db.executescript(
-                (REPO_ROOT / "schema_current.sql").read_text(encoding="utf-8")
-            )
-            db.executescript(
-                (REPO_ROOT / "tests" / "fixtures" / "min_seed.sql").read_text(
-                    encoding="utf-8"
-                )
+                (REPO_ROOT / "tests" / "fixtures" / "min_seed.sql").read_text(encoding="utf-8")
             )
             with redirect_stdout(io.StringIO()) as output:
                 has_errors = migration_report.run_report(db)

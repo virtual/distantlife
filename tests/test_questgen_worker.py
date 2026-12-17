@@ -25,13 +25,7 @@ from tests.test_questgen_summary import EN_SUMMARY
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LINE = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "content"
-    / "quest-lines"
-    / "garden-adventure"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "content" / "quest-lines" / "garden-adventure"
 )
 EPISODE_ONE = "episodes/garden-adventure-ep01.json"
 EPISODE_TWO = "episodes/garden-adventure-ep02.json"
@@ -417,17 +411,14 @@ class WorkerCliTestCase(unittest.TestCase):
 
         legacy = Stream("cp949")
         legacy_err = Stream("cp949")
-        with mock.patch.object(cli_module.sys, "stdout", legacy), mock.patch.object(
-            cli_module.sys, "stderr", legacy_err
+        with (
+            mock.patch.object(cli_module.sys, "stdout", legacy),
+            mock.patch.object(cli_module.sys, "stderr", legacy_err),
         ):
             cli_module._use_utf8_console()
 
-        self.assertEqual(
-            [{"encoding": "utf-8", "errors": "backslashreplace"}], legacy.calls
-        )
-        self.assertEqual(
-            [{"encoding": "utf-8", "errors": "backslashreplace"}], legacy_err.calls
-        )
+        self.assertEqual([{"encoding": "utf-8", "errors": "backslashreplace"}], legacy.calls)
+        self.assertEqual([{"encoding": "utf-8", "errors": "backslashreplace"}], legacy_err.calls)
 
     def test_utf8_console_leaves_utf8_streams_alone(self):
         from questgen import cli as cli_module
@@ -438,8 +429,9 @@ class WorkerCliTestCase(unittest.TestCase):
             def reconfigure(self, **kwargs):  # pragma: no cover - must not run
                 raise AssertionError("utf-8 streams should not be reconfigured")
 
-        with mock.patch.object(cli_module.sys, "stdout", Stream()), mock.patch.object(
-            cli_module.sys, "stderr", Stream()
+        with (
+            mock.patch.object(cli_module.sys, "stdout", Stream()),
+            mock.patch.object(cli_module.sys, "stderr", Stream()),
         ):
             cli_module._use_utf8_console()
 

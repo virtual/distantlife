@@ -958,11 +958,7 @@ def _quest_utc_now(now=None):
 
 
 def _quest_timestamp(value):
-    return (
-        _quest_utc_now(value)
-        .isoformat(timespec="seconds")
-        .replace("+00:00", "Z")
-    )
+    return _quest_utc_now(value).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def get_quest_progress(user_id, quest_line_id):

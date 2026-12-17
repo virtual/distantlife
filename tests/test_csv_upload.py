@@ -176,7 +176,9 @@ class CsvUploadTestCase(unittest.TestCase):
                 "DELETE FROM sense_translation WHERE source_sense_id IN (?, ?) OR target_sense_id IN (?, ?)",
                 (source_sense_id, target_sense_id, source_sense_id, target_sense_id),
             )
-            self.db.execute("DELETE FROM sense WHERE id IN (?, ?)", (source_sense_id, target_sense_id))
+            self.db.execute(
+                "DELETE FROM sense WHERE id IN (?, ?)", (source_sense_id, target_sense_id)
+            )
             self.db.execute(
                 "DELETE FROM lemma_form WHERE lemma_id IN (?, ?)",
                 (source_lemma_id, target_lemma_id),
@@ -211,9 +213,7 @@ class CsvUploadTestCase(unittest.TestCase):
             ).fetchall()
             self.assertEqual([sense_id], [int(row["sense_id"]) for row in rows])
         finally:
-            self.db.execute(
-                "DELETE FROM words_learned WHERE sets_learned_id = ?", (learned_id,)
-            )
+            self.db.execute("DELETE FROM words_learned WHERE sets_learned_id = ?", (learned_id,))
             self.db.execute("DELETE FROM sets_learned WHERE id = ?", (learned_id,))
             self.db.commit()
 

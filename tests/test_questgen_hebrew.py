@@ -20,21 +20,10 @@ from questgen.vocabulary import VocabularyTarget
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LINE = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "content"
-    / "quest-lines"
-    / "garden-adventure"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "content" / "quest-lines" / "garden-adventure"
 )
 GOLDEN_PROMPT = (
-    REPO_ROOT
-    / "tests"
-    / "fixtures"
-    / "questgen"
-    / "prompts"
-    / "hebrew_translate_golden.txt"
+    REPO_ROOT / "tests" / "fixtures" / "questgen" / "prompts" / "hebrew_translate_golden.txt"
 )
 
 TARGETS = [

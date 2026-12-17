@@ -1074,32 +1074,24 @@ class AdminRouteTestCase(unittest.TestCase):
         try:
             sense_id = self._primary_sense_id(lemma_id)
 
-            response = self.client.get(
-                f"/edit/word/?sense_id={sense_id}", follow_redirects=False
-            )
+            response = self.client.get(f"/edit/word/?sense_id={sense_id}", follow_redirects=False)
             self.assertEqual(response.status_code, 302)
             self.assertTrue(
-                response.headers["Location"].endswith(
-                    f"/admin/vocabulary/edit/{lemma_id}/"
-                )
+                response.headers["Location"].endswith(f"/admin/vocabulary/edit/{lemma_id}/")
             )
 
             legacy_param = self.client.get(
                 f"/edit/word/?word_id={sense_id}", follow_redirects=False
             )
             self.assertEqual(legacy_param.status_code, 302)
-            self.assertTrue(
-                legacy_param.headers["Location"].endswith("/admin/vocabulary/")
-            )
+            self.assertTrue(legacy_param.headers["Location"].endswith("/admin/vocabulary/"))
         finally:
             self._delete_temp_lemma(lemma_id)
 
     def test_delete_word_set_word_uses_canonical_sense_id(self):
         self._login_as(self.admin_id, self.admin_username)
 
-        lemma_id = self._create_temp_lemma(
-            self._suffix(), language_id=1, value_prefix="set-delete"
-        )
+        lemma_id = self._create_temp_lemma(self._suffix(), language_id=1, value_prefix="set-delete")
         try:
             sense_id = self._primary_sense_id(lemma_id)
             self.db.execute(

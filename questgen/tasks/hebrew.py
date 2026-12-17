@@ -88,8 +88,8 @@ def translate_hebrew(
     stale_only: bool = False,
     max_attempts: int | None = None,
 ) -> HebrewTranslation:
-    """Translate missing or stale sentences as close to the original sentence as possible, 
-    output language should only include the language translated to, 
+    """Translate missing or stale sentences as close to the original sentence as possible,
+    output language should only include the language translated to,
     all other languages should not be used; preserve keys and array order."""
     if episode.review.english != "approved":
         report = ValidationReport()
@@ -117,9 +117,7 @@ def translate_hebrew(
             attempts=0,
         )
 
-    attempts_per_sentence = (
-        max_attempts if max_attempts is not None else config.llm.max_retries + 1
-    )
+    attempts_per_sentence = max_attempts if max_attempts is not None else config.llm.max_retries + 1
     attempts_per_sentence = max(1, attempts_per_sentence)
     options = LLMOptions(
         temperature=config.generation.temperature,
@@ -224,10 +222,7 @@ def build_hebrew_prompt_context(
     sentence: Sentence,
     targets: Sequence[VocabularyTarget],
 ) -> dict[str, object]:
-    characters = [
-        {"name": c.name, "role": c.role, "gender": c.gender}
-        for c in episode.characters
-    ]
+    characters = [{"name": c.name, "role": c.role, "gender": c.gender} for c in episode.characters]
     if not characters:
         characters = [{"name": PET_NAME_TOKEN, "role": "pet", "gender": None}]
 
@@ -421,8 +416,7 @@ def _check_target_coverage(
             if sentence is None or sentence.variants.he is None:
                 report.error(
                     "hebrew_target_pin_missing",
-                    f"pinned target {target.sense_id} has no Hebrew sentence "
-                    f"{sentence_key}",
+                    f"pinned target {target.sense_id} has no Hebrew sentence {sentence_key}",
                     path=f"targets[sense_id={target.sense_id}]",
                 )
                 continue
